@@ -6425,9 +6425,10 @@ async function initFirebase() {
     if (first) {
       const remote = normalizeD(JSON.parse(first.json));
       await _lsZReady;   // iPhone: รอแตกสำเนาบีบอัดในเครื่องก่อน (#420)
-      if (unsynced() && _dReal) { D = mergeRemote(D, remote); _pushAfter = true; }   // มีของบันทึกแล้วยังไม่ถึง cloud — ห้ามโหลดทับ (เฉพาะ D จริง #421)
+      if (unsynced() && _dReal) { await docBaseBoot(); D = mergeRemote(D, remote); _pushAfter = true; }   // มีของบันทึกแล้วยังไม่ถึง cloud — ห้ามโหลดทับ (เฉพาะ D จริง #421)
       else { D = remote; lsPut(LS_UNSYNC_K,null); }
       stkBaseSet(remote);   // #443
+      docBaseSet(first.json);   // #528
       _dReal = true;
       tickMemoClear();
       _lastUpdated = first.updated;lsDataAt(first.updated);
@@ -6493,6 +6494,7 @@ async function initFirebase() {
         if (unsynced() && _dReal) { D = mergeRemote(D, remote); setTimeout(save, 0); }   // มีของค้างส่ง — รวม ไม่ทับ (#420)
         else D = remote;
         stkBaseSet(remote);   // #443
+        docBaseSet(r.json);   // #528
         _dReal = true;
         tickMemoClear();
         _lastUpdated = r.updated;lsDataAt(r.updated);
@@ -7168,6 +7170,7 @@ function mergePondHeader(p,rp){
 function mergeRemote(local, remote) {
   rescueDeadIds(local); rescueDeadIds(remote);   // #439 ต้องก่อน union deletedIds — ใช้ tombstone ของแต่ละฝั่งเอง
   const merged = cln(local);
+  rebaseLocal(merged, remote);   // #528 ของที่เครื่องนี้ไม่ได้แก้ → ใช้ของ cloud (ยอดสต็อกยังคิดจาก local เดิมใน stkMergeQty)
   // tombstone: union รายการที่ถูกลบจากทุกเครื่อง → กรองออกหลัง merge
   merged.deletedIds = [...new Set([...(local.deletedIds||[]), ...(remote.deletedIds||[])])];
   const dead = new Set(merged.deletedIds);
@@ -7341,6 +7344,58 @@ function stkMergeQty(items,local,remote){
     if(sq||it.shopQty!=null)it.shopQty=sq;
   });
 }
+// ══ #528 merge 3 ทาง ทั้งก้อน — เครื่องค้างส่งได้เฉพาะ "ของที่เครื่องนี้แก้จริง" ══
+//    เดิม mergeRemote ให้เครื่องชนะทุกรายการที่ id ตรงกัน → เครื่องที่ยังไม่ได้ดึงของใหม่กดบันทึก ส่งของเก่าทับที่อีกเครื่องแก้
+//    (A.1 A.2 วันลงเด้งกลับ #525 · แก้รอบที่ปิด/อาหาร/พาเชียล/ราคาสินค้า ก็โดนได้แบบเดียวกัน)
+//    _docBase = ข้อมูล cloud ชุดล่าสุดที่เครื่องนี้รู้ (ตั้งที่เดียวกับ _stkBase: โหลด · ดึง · เขียนสำเร็จ)
+//    ตอน merge: รายการ/ช่องที่เครื่องนี้ "ไม่ได้แก้" (เท่ากับ base) → ใช้ของ cloud · แก้จริง → ของเครื่องชนะเหมือนเดิม
+//    ไม่มี base (เปิดแอปใหม่แล้วหา base ไม่เจอ) = แบบเดิมทุกอย่าง
+const LS_DOC_BASE_Z='tw_docBaseZ',LS_DOC_BASE_U='tw_docBaseU';
+let _docBaseJson=null,_docBaseObj=null,_docBaseSeq=0;
+function docBaseSet(json){_docBaseJson=json||null;_docBaseObj=null;}
+function docBaseKeep(upd){   // บันทึกไม่สำเร็จ → เก็บ base ลงเครื่อง เผื่อปิดแอปแล้วเปิดใหม่ทั้งที่มีของค้างส่ง (เครื่องเต็มไม่เก็บ กันแย่งที่สำเนาหลัก)
+  if(!_docBaseJson||!upd||_lsFull)return;
+  const my=++_docBaseSeq,json=_docBaseJson;
+  zPack(json).then(z=>{if(my!==_docBaseSeq)return;try{localStorage.setItem(LS_DOC_BASE_Z,z);localStorage.setItem(LS_DOC_BASE_U,upd);}catch(e){try{localStorage.removeItem(LS_DOC_BASE_Z);localStorage.removeItem(LS_DOC_BASE_U);}catch(e2){}}}).catch(()=>{});
+}
+function docBaseDrop(){_docBaseSeq++;try{localStorage.removeItem(LS_DOC_BASE_Z);localStorage.removeItem(LS_DOC_BASE_U);}catch(e){}}
+async function docBaseBoot(){   // ใช้ได้เฉพาะ base ที่ตรงกับสำเนาในเครื่อง (LS_BASE_K = updated ที่สำเนานี้แตกมา)
+  if(_docBaseJson)return;
+  try{const u=localStorage.getItem(LS_DOC_BASE_U),lb=localStorage.getItem(LS_BASE_K),z=localStorage.getItem(LS_DOC_BASE_Z);
+    if(u&&z&&u===lb)_docBaseJson=await zUnpack(z);}catch(e){_docBaseJson=null;}
+}
+function docBaseObj(){
+  if(!_docBaseObj&&_docBaseJson){try{_docBaseObj=normalizeD(JSON.parse(_docBaseJson));}catch(e){_docBaseJson=null;_docBaseObj=null;}}
+  return _docBaseObj;
+}
+function rbSame(a,b){return a===b||JSON.stringify(a)===JSON.stringify(b);}
+function rbHasIds(a){return Array.isArray(a)&&a.some(x=>x&&typeof x==='object'&&x.id!=null);}
+function rbIsObj(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
+function rbItems(l,b,r){   // รายการที่มี id: เครื่องนี้ไม่ได้แตะ → ของ cloud (cloud ลบไปแล้ว = ลบตาม) · แตะ → ไล่ระดับช่อง
+  const bm=new Map(),rm=new Map();
+  b.forEach(x=>{if(x&&x.id!=null)bm.set(String(x.id),x);});r.forEach(x=>{if(x&&x.id!=null)rm.set(String(x.id),x);});
+  for(let i=l.length-1;i>=0;i--){
+    const x=l[i];if(!x||x.id==null)continue;
+    const k=String(x.id),bx=bm.get(k);if(!bx)continue;   // ของใหม่ของเครื่องนี้
+    const rx=rm.get(k);
+    if(rbSame(x,bx)){if(rx)l[i]=cln(rx);else l.splice(i,1);}
+    else if(rx&&rbIsObj(x)&&rbIsObj(bx)&&rbIsObj(rx))rbObj(x,bx,rx);
+  }
+}
+const RB_SKIP=new Set(['deletedIds','deletedPondNames']);   // union อยู่แล้ว
+function rbObj(x,bx,rx,skip){
+  new Set([...Object.keys(x),...Object.keys(rx)]).forEach(k=>{
+    if(skip&&skip.has(k))return;
+    const lv=x[k],bv=bx[k],rv=rx[k];
+    if(rbSame(lv,bv)){if(rv===undefined)delete x[k];else x[k]=cln(rv);}
+    else if(rbHasIds(lv)&&Array.isArray(bv)&&Array.isArray(rv))rbItems(lv,bv,rv);
+    else if(rbIsObj(lv)&&rbIsObj(bv)&&rbIsObj(rv))rbObj(lv,bv,rv);
+  });
+}
+function rebaseLocal(m,remote){   // m = สำเนาของเครื่อง (แก้ในตัว)
+  const b=docBaseObj();if(!b||!remote)return false;
+  try{rbObj(m,b,remote,RB_SKIP);return true;}catch(e){console.warn('[#528] rebase ไม่สำเร็จ → merge แบบเดิม',e);return false;}
+}
 let _dReal=(()=>{try{return !!(localStorage.getItem(SK)&&localStorage.getItem('tw_skBase2'));}catch(e){return false;}})();
 try{localStorage.removeItem('tw_unsynced');}catch(e){}
 function lsSetD(json){
@@ -7427,16 +7482,19 @@ async function saveCore() {
         const remote = normalizeD(JSON.parse(r.json));
         D = mergeRemote(D, remote);tickMemoClear();
         stkBaseSet(remote);   // #443 เขียนไม่สำเร็จ = cloud ยังเป็นชุดนี้
+        docBaseSet(r.json);   // #528
       }
     }
     const json = JSON.stringify(D), wBase = stkQtyMap(D);   // #445 base = ยอดของ JSON ที่ส่งจริง
     lsSetD(json);
     await writeRemote(json);
     stkBaseApply(wBase);   // #443 cloud = JSON ที่ส่ง
+    docBaseSet(json);docBaseDrop();   // #528
     setSyncStatus('sync-ok', '✅ บันทึกสำเร็จ');
     syncedOk();
     return true;
   } catch(e) {
+    docBaseKeep(_lastUpdated);   // #528 เปิดแอปใหม่ทั้งที่ค้างส่ง ยัง merge 3 ทางได้
     setSyncStatus('sync-err', '⚠️ บันทึกไม่ได้: ' + e.message);
     unsyncBar('err');
     return false;
@@ -7458,9 +7516,10 @@ async function saveForce(){
     const json=JSON.stringify(D),wBase=stkQtyMap(D);
     await writeRemote(json);
     stkBaseApply(wBase);   // #443 #445
+    docBaseSet(json);docBaseDrop();   // #528
     setSyncStatus('sync-ok','✅ บันทึกสำเร็จ');
     syncedOk();return true;
-  }catch(e){setSyncStatus('sync-err','⚠️ บันทึกไม่ได้: '+e.message);unsyncBar('err');return false;}
+  }catch(e){docBaseKeep(_lastUpdated);setSyncStatus('sync-err','⚠️ บันทึกไม่ได้: '+e.message);unsyncBar('err');return false;}
 }
 function cln(x){return JSON.parse(JSON.stringify(x))}
 function pond(id){return D.ponds.find(p=>p.id===id)}
