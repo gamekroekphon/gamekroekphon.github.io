@@ -3495,6 +3495,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
   <div class="sync-bar" id="sync-bar" hidden aria-live="polite"></div>
 </div>
 <div class="sync-bar err audit-bar" id="audit-bar" hidden></div>
+<div class="sync-bar audit-bar" id="ver-bar" hidden></div>
 <div class="tabs-wrap">
 <button class="tabs-arrow left" id="tabs-arrow-l" onclick="document.getElementById('mainTabs').scrollBy({left:-200,behavior:'smooth'})">‹</button>
 <div class="tabs" id="mainTabs">
@@ -5754,6 +5755,9 @@ const FIREBASE_CONFIG = {
   projectId:   "tawanfarm-efd8b"
 };
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
+// #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
+//    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
+const APP_BUILD = 532;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -5812,9 +5816,14 @@ async function fetchRemoteJson(){
 }
 // ── เขียนทั้งก้อน: z + updated ในครั้งเดียว (set = แทนทั้ง node · json เต็มรูปแบบเก่าถูกลบไปด้วย #422) ──
 //    บีบไม่ได้ (โหลด pako ไม่ได้ ฯลฯ) → เขียน json แบบไม่บีบแทน อ่านกลับได้เหมือนเดิม
-async function writeRemote(json){
+// #531 บันทึกแบบมีเงื่อนไข: prev = เวอร์ชัน cloud ที่ D รวมมาแล้ว · กฎ Firebase รับเฉพาะ prev ตรงกับ updated ปัจจุบัน
+//      (มีเครื่องอื่นบันทึกแทรก → PERMISSION_DENIED → saveCore ดึงมารวมแล้วส่งใหม่) · b = APP_BUILD (#532 กฎกันแอปเก่า)
+//      ไม่ส่ง prev = เขียนได้เฉพาะตอน cloud ยังไม่มีข้อมูล (สร้างครั้งแรก)
+function isDenied(e){return !!e&&(e.code==='PERMISSION_DENIED'||/permission[_ ]denied/i.test(String(e.message||e)));}
+async function writeRemote(json,prev){
   const updated=new Date().toISOString();
-  const rec={updated};
+  const rec={updated,b:APP_BUILD};
+  if(prev)rec.prev=prev;
   try{rec.z={u:updated,d:await zPack(json)};}catch(e){console.warn('zPack failed → เขียน json แบบไม่บีบ',e);rec.json=json;}
   await firebase.database().ref(RTDB_PATH).set(rec);
   _lastUpdated=updated;lsDataAt(updated);
@@ -6479,6 +6488,7 @@ async function initFirebase() {
     if (_pushAfter) setTimeout(save, 0);
     else { fix444Run(); fix530Run(); }   // #444 แก้ยอดครั้งเดียว (admin) · #530 กู้ของที่ถูกทับ 20 พ.ย.
     auditBarLoad();   // #530 ผลตรวจทุกคืน (admin)
+    verCheck('load');   // #532 เปิดแอปมาเจอโค้ดเก่าในแคช → โหลดตัวใหม่
     // ── Real-time listener — ฟังแค่ updated (ไม่กี่ไบต์) พอเปลี่ยนค่อยดึงตัวบีบอัด (entry #297)
     //    เดิมฟังทั้ง node → ทุกครั้งที่ใครบันทึก ทุกเครื่องที่เปิดอยู่โหลด 2 MB ──
     if (_unsubscribe) _unsubscribe();
@@ -7564,7 +7574,32 @@ function auditBarOk(){
   const a=window._auditLast;try{localStorage.setItem('tw_auditSeen',(a&&a.day)||'');}catch(e){}
   const b=document.getElementById('audit-bar');if(b)b.hidden=true;
 }
+// ══ #532 แอปเวอร์ชันใหม่ — เครื่องที่เปิดค้างไว้หลายวันไม่ได้โหลดโค้ดใหม่ (ต้นเหตุข้อมูลโดนทับ 20/26/30 พ.ย. 69)
+//    เช็ค version.json (ไม่ใช้แคช) ตอนเปิดแอป · กลับเข้าแอป · ทุก 30 นาที · ตอนกฎ Firebase ไม่รับการบันทึก
+//    เปิดแอป/กลับเข้าแอป/ถูกปฏิเสธ และไม่ได้พิมพ์ค้าง → โหลดตัวใหม่เอง · นอกนั้นขึ้นแถบให้แตะ
+//    ของที่ยังไม่ส่ง อยู่ในเครื่อง (ธงค้างส่ง) เปิดใหม่แล้วรวม+ส่งเอง · กันวนโหลด: เวอร์ชันเดียวกันโหลดเองได้ครั้งเดียวต่อแท็บ ══
+let _verLatest=0;
+async function verCheck(mode){
+  try{
+    const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;
+    const b=+((await r.json()).build)||0;if(!(b>APP_BUILD))return false;
+    _verLatest=b;
+    let tried='';try{tried=sessionStorage.getItem('tw_verReload')||'';}catch(e){}
+    const auto=mode!=='timer'&&tried!==String(b)&&!isEditingField();
+    if(auto)verReload();
+    else{const bar=document.getElementById('ver-bar');if(bar){bar.innerHTML='🔄 มีแอปเวอร์ชันใหม่ <button type="button" class="sync-retry" onclick="verReload()">อัปเดต</button>';bar.hidden=false;}}
+    return true;
+  }catch(e){return false;}
+}
+function verReload(){
+  const b=_verLatest||APP_BUILD;
+  try{sessionStorage.setItem('tw_verReload',String(b));}catch(e){}
+  const go=()=>location.replace(location.pathname+'?v='+b+location.hash);
+  if(unsynced())setTimeout(go,1500);else go();   // ให้สำเนาในเครื่อง (บีบอัด) เขียนเสร็จก่อน
+}
+setInterval(()=>{if(document.visibilityState==='visible')verCheck('timer');},30*60000);
 function twResumePull(){
+  verCheck('resume');   // #532
   try{
     if(typeof window._twPull!=='function'||navigator.onLine===false)return;
     if(!firebase.apps.length||!firebase.auth().currentUser)return;
@@ -7606,19 +7641,30 @@ async function saveCore() {
   try {
     // ── เช็กแค่ updated (ไม่กี่ไบต์) ก่อน — ถ้ายังเป็นเวอร์ชันที่ D มีครบอยู่แล้ว ไม่ต้องดึงทั้งก้อนมา merge (entry #297)
     //    มีคนอื่นบันทึกแทรกมา (updated ไม่ตรง / ไม่รู้เวอร์ชัน) → ดึงมา merge แบบเดิม ──
-    const remoteUpd = (await firebase.database().ref(RTDB_PATH).child('updated').once('value')).val();
-    if (remoteUpd && remoteUpd !== _lastUpdated) {
-      const r = await fetchRemoteJson();
-      if (r) {
-        const remote = normalizeD(JSON.parse(r.json));
-        D = mergeRemote(D, remote);tickMemoClear();ufRefSet();   // #530
-        stkBaseSet(remote);   // #443 เขียนไม่สำเร็จ = cloud ยังเป็นชุดนี้
-        docBaseSet(r.json);   // #528
+    //    #531 ส่งแบบมีเงื่อนไข (prev) — มีเครื่องอื่นบันทึกแทรกระหว่างรวม/ส่ง → กฎ Firebase ปฏิเสธ → วนดึงมารวมใหม่ (สูงสุด 5 รอบ)
+    let wBase, json;
+    for (let attempt = 0; ; attempt++) {
+      const remoteUpd = (await firebase.database().ref(RTDB_PATH).child('updated').once('value')).val();
+      if (remoteUpd && remoteUpd !== _lastUpdated) {
+        const r = await fetchRemoteJson();
+        if (r) {
+          const remote = normalizeD(JSON.parse(r.json));
+          D = mergeRemote(D, remote);tickMemoClear();ufRefSet();   // #530
+          stkBaseSet(remote);   // #443 เขียนไม่สำเร็จ = cloud ยังเป็นชุดนี้
+          docBaseSet(r.json);   // #528
+          _lastUpdated = r.updated;lsDataAt(r.updated);   // #531 D รวมเวอร์ชันนี้แล้ว = prev ของรอบส่งนี้
+        }
+      }
+      json = JSON.stringify(D); wBase = stkQtyMap(D);   // #445 base = ยอดของ JSON ที่ส่งจริง
+      lsSetD(json);
+      try { await writeRemote(json, _lastUpdated); break; }
+      catch (e) {
+        if (!isDenied(e) || attempt >= 4) throw e;
+        const now = (await firebase.database().ref(RTDB_PATH).child('updated').once('value')).val();
+        if (now === _lastUpdated) { verCheck('save'); throw new Error('แอปเวอร์ชันเก่า — กำลังโหลดตัวใหม่'); }   // ไม่ได้ชนกัน = cloud ไม่รับแอปตัวนี้ (#532)
+        console.info('[#531] มีเครื่องอื่นบันทึกแทรก → รวมใหม่แล้วส่งซ้ำ', attempt + 1);
       }
     }
-    const json = JSON.stringify(D), wBase = stkQtyMap(D);   // #445 base = ยอดของ JSON ที่ส่งจริง
-    lsSetD(json);
-    await writeRemote(json);
     stkBaseApply(wBase);   // #443 cloud = JSON ที่ส่ง
     docBaseSet(json);docBaseDrop();   // #528
     setSyncStatus('sync-ok', '✅ บันทึกสำเร็จ');
@@ -7646,12 +7692,15 @@ async function saveForce(){
   setSyncStatus('sync-load','กำลังบันทึก...');
   try{
     const json=JSON.stringify(D),wBase=stkQtyMap(D);
-    await writeRemote(json);
+    await writeRemote(json,_lastUpdated);
     stkBaseApply(wBase);   // #443 #445
     docBaseSet(json);docBaseDrop();   // #528
     setSyncStatus('sync-ok','✅ บันทึกสำเร็จ');
     syncedOk();return true;
-  }catch(e){docBaseKeep(_lastUpdated);setSyncStatus('sync-err','⚠️ บันทึกไม่ได้: '+e.message);unsyncBar('err');return false;}
+  }catch(e){
+    if(isDenied(e))return save();   // #531 มีเครื่องอื่นบันทึกแทรก → ใช้ทางรวมข้อมูลปกติ (ลบแล้วมี tombstone + _uf กันของกลับ)
+    docBaseKeep(_lastUpdated);setSyncStatus('sync-err','⚠️ บันทึกไม่ได้: '+e.message);unsyncBar('err');return false;
+  }
 }
 function cln(x){return JSON.parse(JSON.stringify(x))}
 function pond(id){return D.ponds.find(p=>p.id===id)}
