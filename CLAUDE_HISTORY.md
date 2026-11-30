@@ -7391,3 +7391,12 @@ CP3S → 7703S   ·   CP4S → 7704S   ·   CO4S → 7704S   ·   โภคา4 
 - แก้: เพิ่ม `harvestDate`,`pendingHarvest` เข้า `POND_HDR_KEYS` · ตั้ง `p.hdrAt=Date.now()` ทุกที่ที่เขียน 2 ช่องนี้ (saveCloseHarvest · บันทึกขั้นที่ 1 ในโมดัลปิดรอบ · cancelHarvestPending · finalizePendingCrop ที่ไม่มี pending · confirmCloseCrop มีอยู่แล้ว)
 - ข้อจำกัด: ผลจับที่บันทึกก่อน #529 (ไม่มี hdrAt) ยังกันไม่ได้ · A.7 ต้องให้พี่กรอกผลจับใหม่ (ค่าเก็บไว้ใน scratchpad A7_pending_backup_1338.json)
 - ทดสอบข้อมูลจริง: เครื่องค้างส่งไม่มี base → ผลจับอยู่ · มี base → อยู่ · ยกเลิกล้างบ่อที่ใหม่กว่า → ยกเลิกจริง · วันลง A.7 ไม่เปลี่ยน
+
+## #530 กันเครื่องค้างส่งทับทั้งระบบ — ช่องที่แก้ทีหลังชนะ (30 พ.ย. 69)
+- สแกนสำรอง 46 คืน: 20 พ.ย. 16:14 เครื่องค้างส่งทับบิลปาล์ม 17 ใบ (พี่แก้ตามบิล 19 พ.ย. 17:36–17:56) + ชื่อ/หมวด/ราคาสินค้า 7 ช่อง · 26 พ.ย. วันลง A.1 A.2 · 30 พ.ย. ผลจับ A.7 (#529) — รายการไม่หายทั้งแถว แต่ค่าถูกเขียนกลับ
+- ① `ufStamp()` ใน save/saveForce: เทียบ D กับ `_ufRef` → ช่องที่เปลี่ยน `_uf[ช่อง]=เวลา` (แถวใหม่ไม่ประทับ · รายการย่อยที่มี id ไล่แยกแถว · ค่าไฟใช้ elecKey · root ข้าม deletedIds/deletedPondNames) · `ufRefSet()` ทุกที่ที่ D ถูกแทน (เปิดแอป · initFirebase · pullRemote · saveCore merge · lsZBoot · นำเข้าไฟล์)
+- ② `ufMergeLocal()` ใน mergeRemote หลัง rebaseLocal: ช่องที่ cloud ประทับใหม่กว่า → ของ cloud · ไม่มี/เท่ากัน = แบบเดิม · mergePondHeader ข้ามช่องที่มี _uf
+- ③ กลับเข้าแอป (visibilitychange/pageshow/online) → `twResumePull()` ดึงของใหม่ + ส่งของค้าง
+- ④ `fix530Run()` admin ถามครั้งเดียว กู้บิลปาล์ม 17 + สินค้า 7 ช่อง จากสำรอง 20 พ.ย. (เฉพาะช่องที่ยังเป็นค่าเก่า) · ทำแล้วใส่ 'fix530' ใน deletedIds
+- ⑤ functions/audit.js + nightlyBackup: เทียบสำรอง 3 คืน (A→B→A + เวลาแก้ถอยหลัง) → /tawan_audit/latest · กฎ tawan_audit อ่านได้เฉพาะ admin · แอป admin ขึ้นแถบ "⚠️ ข้อมูลถูกเขียนกลับ N ช่อง [ดู][รับทราบ]" (ต้อง deploy functions + rules)
+- ทดสอบข้อมูลจริง: เครื่องสดแก้ราคา/ลาน/ชื่อสินค้า/หัวบ่อ/ลบช่อง + เครื่องค้างเบิกของ/แก้หมายเหตุ → รวมได้ครบทั้งสองฝั่ง ทั้งสองทิศ · ไม่มีเวลา = แบบเดิม · cropHistory/feedLog/ค่าไฟ/settings · มี base #528 · hdrAt กับ _uf · A.7 · ufStamp ~55 ms/ufRefSet ~64 ms บนคอม · ตัวตรวจคืน 20→21 พ.ย. เจอ 41 ช่อง วันปกติ 0

@@ -13,7 +13,8 @@ const {onRequest} = require("firebase-functions/v2/https");
 const {onValueCreated} = require("firebase-functions/v2/database");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {billEventText, stockEmptyText} = require("./billNotify");
-const {backupRecord, pruneKeys} = require("./backup");
+const {backupRecord, pruneKeys, addDays} = require("./backup");
+const {unz, findReverts} = require("./audit");
 const {handleAiChat} = require("./ai");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
@@ -305,6 +306,22 @@ exports.nightlyBackup = onSchedule(
       });
       await admin.database().ref("tawan_backups").update(del);
       logger.info("backup ok", day, "ponds", rec.ponds, "z", rec.z.length);
+      // #530 ตรวจค่าที่ถูกเขียนกลับ (ก่อน 2 คืน → เมื่อคืน → คืนนี้) · พังก็ไม่กระทบการสำรอง
+      try {
+        const get = async (k) => (await admin.database().ref(`tawan_backups/${k}/z`).get()).val();
+        const [za, zb] = await Promise.all([get(addDays(day, -2)), get(addDays(day, -1))]);
+        if (za && zb) {
+          const rows = findReverts(unz(za), unz(zb), JSON.parse(json));
+          await admin.database().ref("tawan_audit/latest").set({
+            day, at: new Date().toISOString(), n: rows.length, rows: rows.slice(0, 40),
+          });
+          logger.info("audit", day, "reverts", rows.length);
+        } else {
+          logger.warn("audit: ไม่มีสำรองคืนก่อน — ข้าม", day);
+        }
+      } catch (e) {
+        logger.error("audit failed", e);
+      }
     },
 );
 

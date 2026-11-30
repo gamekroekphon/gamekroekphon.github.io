@@ -3023,6 +3023,8 @@ body.role-admin .mob-sheet-item.admin-only{display:flex!important}
 .sync-retry{margin-left:auto;border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:8px;padding:2px 10px;min-height:32px;font-family:inherit;font-weight:700;font-size:calc(13px * var(--ui-scale));cursor:pointer}
 .sync-bar.ok{background:#DCFCE7;color:#14532D;border-bottom-color:#BBF7D0}
 .sync-bar.err{background:#FEE2E2;color:#7F1D1D;border-bottom-color:#FECACA}
+.sync-bar.audit-bar{position:static}   /* #530 แถบเตือนตรวจทุกคืน — อยู่ใต้หัว ไม่ทับแถบซิงค์ */
+.sync-bar.audit-bar[hidden]{display:none}
 .sync-bar .lg-spin{width:14px;height:14px;border-color:rgba(120,53,15,.25);border-top-color:#B45309}
 @media (prefers-reduced-motion:reduce){.lg-spin,.lg-bar i{animation:none}}
 .lg-hint{text-align:center;font-size:calc(13px * var(--ui-scale));font-weight:600;margin-top:9px}
@@ -3492,6 +3494,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
   </div>
   <div class="sync-bar" id="sync-bar" hidden aria-live="polite"></div>
 </div>
+<div class="sync-bar err audit-bar" id="audit-bar" hidden></div>
 <div class="tabs-wrap">
 <button class="tabs-arrow left" id="tabs-arrow-l" onclick="document.getElementById('mainTabs').scrollBy({left:-200,behavior:'smooth'})">‹</button>
 <div class="tabs" id="mainTabs">
@@ -6427,6 +6430,7 @@ async function initFirebase() {
       await _lsZReady;   // iPhone: รอแตกสำเนาบีบอัดในเครื่องก่อน (#420)
       if (unsynced() && _dReal) { await docBaseBoot(); D = mergeRemote(D, remote); _pushAfter = true; }   // มีของบันทึกแล้วยังไม่ถึง cloud — ห้ามโหลดทับ (เฉพาะ D จริง #421)
       else { D = remote; lsPut(LS_UNSYNC_K,null); }
+      ufRefSet();   // #530
       stkBaseSet(remote);   // #443
       docBaseSet(first.json);   // #528
       _dReal = true;
@@ -6473,7 +6477,8 @@ async function initFirebase() {
 
     lgLoaded(true);
     if (_pushAfter) setTimeout(save, 0);
-    else fix444Run();   // #444 แก้ยอดครั้งเดียว (admin)
+    else { fix444Run(); fix530Run(); }   // #444 แก้ยอดครั้งเดียว (admin) · #530 กู้ของที่ถูกทับ 20 พ.ย.
+    auditBarLoad();   // #530 ผลตรวจทุกคืน (admin)
     // ── Real-time listener — ฟังแค่ updated (ไม่กี่ไบต์) พอเปลี่ยนค่อยดึงตัวบีบอัด (entry #297)
     //    เดิมฟังทั้ง node → ทุกครั้งที่ใครบันทึก ทุกเครื่องที่เปิดอยู่โหลด 2 MB ──
     if (_unsubscribe) _unsubscribe();
@@ -6493,6 +6498,7 @@ async function initFirebase() {
         const remote = normalizeD(JSON.parse(r.json));
         if (unsynced() && _dReal) { D = mergeRemote(D, remote); setTimeout(save, 0); }   // มีของค้างส่ง — รวม ไม่ทับ (#420)
         else D = remote;
+        ufRefSet();   // #530
         stkBaseSet(remote);   // #443
         docBaseSet(r.json);   // #528
         _dReal = true;
@@ -6512,6 +6518,7 @@ async function initFirebase() {
         if (_pullAgain) { _pullAgain = false; setTimeout(pullRemote, 0); }
       }
     };
+    window._twPull = pullRemote;   // #530 ดึงของใหม่ทันทีที่กลับเข้าแอป
     updRef.on('value', snap => {
       const u = snap.val();
       if (!u || u === _lastUpdated) return;          // echo ของที่เราเพิ่งเขียน หรือยังเป็นเวอร์ชันเดิม
@@ -7166,13 +7173,17 @@ function healClosedHeader(p){
 const POND_HDR_KEYS=['name','stock','stockBonus','size','startDate','hatchery','plType','plWeight','costFry','costTransport','cropNote','zone','cropNum','cropYear','harvestDate','pendingHarvest','hdrAt'];
 function mergePondHeader(p,rp){
   if(!p||!rp||!((+rp.hdrAt||0)>(+p.hdrAt||0)))return false;
-  POND_HDR_KEYS.forEach(k=>{if(rp[k]===undefined)delete p[k];else p[k]=rp[k];});
+  POND_HDR_KEYS.forEach(k=>{
+    if(k!=='hdrAt'&&(ufT(p,k)||ufT(rp,k)))return;   // #530 ช่องที่ประทับเวลาแล้ว ufMergeLocal ตัดสินแล้ว
+    if(rp[k]===undefined)delete p[k];else p[k]=rp[k];
+  });
   return true;
 }
 function mergeRemote(local, remote) {
   rescueDeadIds(local); rescueDeadIds(remote);   // #439 ต้องก่อน union deletedIds — ใช้ tombstone ของแต่ละฝั่งเอง
   const merged = cln(local);
   rebaseLocal(merged, remote);   // #528 ของที่เครื่องนี้ไม่ได้แก้ → ใช้ของ cloud (ยอดสต็อกยังคิดจาก local เดิมใน stkMergeQty)
+  ufMergeLocal(merged, remote);   // #530 ช่องที่ cloud แก้ทีหลัง (_uf ใหม่กว่า) → ใช้ของ cloud แม้ไม่มี base
   // tombstone: union รายการที่ถูกลบจากทุกเครื่อง → กรองออกหลัง merge
   merged.deletedIds = [...new Set([...(local.deletedIds||[]), ...(remote.deletedIds||[])])];
   const dead = new Set(merged.deletedIds);
@@ -7297,6 +7308,34 @@ function fix444Run(){
   save();
   try{if(document.getElementById('sec-stock')?.classList.contains('on')){renderStockKPI();renderStockWarn();renderStockItems();}}catch(e){}
 }
+// ══ #530 กู้ของที่เครื่องค้างส่งทับ 20 พ.ย. 69 16:14 — พี่แก้บิลปาล์ม 17 ใบตามบิล + ชื่อ/หมวด/ราคาสินค้า 7 ช่อง (19 พ.ย. 17:36–17:56) แล้วถูกทับกลับเป็นค่าเก่า
+//    ค่าที่ถูกต้องจากสำรอง /tawan_backups/2026-11-20 · กันพลาด: ช่องต้องยังเป็นค่าเก่า (was) ทุกช่อง ไม่ตรง = ข้ามแถวนั้น (มีคนแก้ทีหลังแล้ว)
+//    ถาม admin ครั้งเดียวต่อการเปิดแอป · กู้แล้ว/ไม่มีอะไรต้องกู้ = ใส่ 'fix530' ใน deletedIds (union ข้ามเครื่อง) · save() ประทับเวลา _uf ให้เอง → ชนะเครื่องค้างส่ง
+function fix530Data(){return {"palm":[{"id":"pm1785332706904_e8zk","set":{"amount":12225,"bunchKg":1330,"bunchPrice":8.9,"editedAt":"2026-11-19T10:56:05.692Z","editedBy":"เกม","lane":"ธนาปาล์ม","looseKg":40,"loosePrice":9.7,"pricePerKg":8.9234},"was":{"amount":12252,"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":9.1}},{"id":"pm1785332735181_ychq","set":{"bunchKg":980,"bunchPrice":9,"editedAt":"2026-11-19T10:55:07.709Z","editedBy":"เกม","lane":"ธนาปาล์ม","looseKg":40,"loosePrice":10,"pricePerKg":9.0392},"was":{"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":9}},{"id":"pm1785332755705_fv8j","set":{"bunchKg":3155,"bunchPrice":7.2,"editedAt":"2026-11-19T10:52:55.500Z","editedBy":"เกม","lane":"ธนาปาล์ม","looseKg":80,"loosePrice":8.8,"pricePerKg":7.2396,"weightKg":3235},"was":{"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":7.2,"weightKg":3225}},{"id":"pm1785332775137_x2pt","set":{"bunchKg":3300,"bunchPrice":7.5,"editedAt":"2026-11-19T10:50:46.625Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":75,"loosePrice":9,"pricePerKg":7.5333},"was":{"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":7.5}},{"id":"pm1785332868046_x224","set":{"bunchKg":4110,"bunchPrice":8.6,"cutFee":4198,"editedAt":"2026-11-19T10:43:45.755Z","editedBy":"เกม","lane":"ธนาปาล์ม","looseKg":95,"loosePrice":10.5,"note":"","pricePerKg":8.6429},"was":{"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"note":"หักค่าตัด 4198 บาท","pricePerKg":8.6}},{"id":"pm1785332889790_ty32","set":{"bunchKg":1540,"bunchPrice":8.6,"cutFee":1749,"editedAt":"2026-11-19T10:44:32.705Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":75,"loosePrice":9.7,"note":"","pricePerKg":8.6511},"was":{"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"note":"หักค่าตัด 1749","pricePerKg":8.6}},{"id":"pm1785337057226_0edx","set":{"amount":12656,"bunchKg":1540,"bunchPrice":8.1,"editedAt":"2026-11-19T10:47:44.527Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":20,"loosePrice":9.1,"pricePerKg":8.1128,"weightKg":1560},"was":{"amount":27280,"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":8.2,"weightKg":3320}},{"id":"pm1785997912306_3rg2","set":{"bunchKg":3210,"bunchPrice":9,"cutFee":3141,"editedAt":"2026-11-19T10:41:04.190Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":50,"loosePrice":10.1,"note":"","pricePerKg":9.0169},"was":{"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"note":"หักค่าตัดแล้ว 3141","pricePerKg":9}},{"id":"pm1785998083086_n3yh","set":{"bunchKg":1210,"bunchPrice":9,"cutFee":1239,"editedAt":"2026-11-19T10:42:12.053Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":30,"loosePrice":10,"note":"","pricePerKg":9.0242},"was":{"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"note":"หักค่าตัดแล้ว 1239","pricePerKg":9}},{"id":"pm1787026449373_84hb","set":{"amount":5546,"bunchKg":725,"bunchPrice":8.4,"cutFee":544,"editedAt":"2026-11-19T10:39:41.485Z","editedBy":"เกม","lane":"ธนาปาล์ม","note":"","plotId":"pp1790840667531_j3ga"},"was":{"amount":5547,"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"note":"หักค่าตัดแล้ว 544","plotId":"pp1785314051077_lo3a"}},{"id":"pm1787896989148_yy9y","set":{"bunchKg":4180,"bunchPrice":8.6,"cutFee":4257,"date":"2026-08-26","editedAt":"2026-11-19T10:38:48.912Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":100,"loosePrice":9.9,"note":"","pricePerKg":8.6304},"was":{"bunchKg":null,"bunchPrice":null,"cutFee":null,"date":"2026-08-27","editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"note":"หักค่าตัดแล้ว 4157","pricePerKg":8.6}},{"id":"pm1788743450221_1wub","set":{"bunchKg":600,"bunchPrice":8.7,"cutFee":450,"editedAt":"2026-11-19T10:38:35.064Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","note":"","plotId":"pp1790840667531_j3ga"},"was":{"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"note":"หักค่าตัดแล้ว 450","plotId":"pp1785314051077_lo3a"}},{"id":"pm1789536694096_7q01","set":{"amount":25661.5,"bunchKg":3290,"bunchPrice":8.6,"cutFee":3289,"editedAt":"2026-11-19T10:39:26.996Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":65,"loosePrice":10.1,"note":"","pricePerKg":8.6291},"was":{"amount":25661,"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"note":"หักค่าตัดแล้ว 3289","pricePerKg":8.6}},{"id":"pm1790320396544_681h","set":{"amount":4813.5,"bunchKg":655,"bunchPrice":8.1,"cutFee":492,"editedAt":"2026-11-19T10:38:08.938Z","editedBy":"เกม","lane":"ธนาปาล์ม","plotId":"pp1790840667531_j3ga"},"was":{"amount":4815,"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"plotId":"pp1785314051077_lo3a"}},{"id":"pm1791263732450_izox","set":{"amount":18653,"bunchKg":2710,"bunchPrice":7.7,"editedAt":"2026-11-19T10:37:55.598Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":45,"loosePrice":10,"pricePerKg":7.7376},"was":{"amount":18652,"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":7.7}},{"id":"pm1793764663903_0zg7","set":{"amount":24717,"bunchKg":3200,"bunchPrice":8.5,"editedAt":"2026-11-19T10:37:20.295Z","editedBy":"เกม","lane":"ธนาปาล์ม","looseKg":75,"loosePrice":10.6,"pricePerKg":8.5481},"was":{"amount":24718,"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":8.5}},{"id":"pm1795067091249_vbqm","set":{"amount":18436,"bunchKg":2720,"bunchPrice":7.5,"editedAt":"2026-11-19T10:36:26.344Z","editedBy":"เกม","lane":"ธนาปาล์ม","looseKg":95,"loosePrice":10.2,"pricePerKg":7.5911},"was":{"amount":18437,"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":7.5}}],"inv":[["cat1783083936056_xsot_โซดา","category","chemWater","lime"],["cat1783083936056_s7nv_ไบโอ","name","ไบโอติก (ADVANCE)","ไบโอติก"],["cat1783083936056_s7nv_ไบโอ","category","probioOral","probioWater"],["cat1783083936056_f7ty_เนอร","name","เนอร์ส bac","เนอร์สแบค"],["cat1783083936056_ok2m_อมิโ","name","อมิโน (วังเคมี)","อมิโน"],["sk1784958528613_2wa4","shopPrice",2250,2200],["cat1787820647513_phia_ไลโซ","category","chemWater","chemOral"]]};}
+function fix530Same(a,b){return JSON.stringify(a===undefined?null:a)===JSON.stringify(b===undefined?null:b);}
+function fix530Plan(){
+  const d=fix530Data(),pm={},it={},palm=[],inv=[];
+  (D.palmMoney||[]).forEach(x=>{if(x&&x.id)pm[x.id]=x;});
+  (D.inventoryItems||[]).forEach(x=>{if(x&&x.id)it[x.id]=x;});
+  d.palm.forEach(r=>{const x=pm[r.id];if(x&&Object.keys(r.was).every(k=>fix530Same(x[k],r.was[k])))palm.push([x,r.set]);});
+  d.inv.forEach(([id,k,was,to])=>{const x=it[id];if(x&&fix530Same(x[k],was))inv.push([x,k,to]);});
+  return {palm,inv};
+}
+function fix530Run(){
+  if(APP_ROLE!=='admin'||!_dReal||unsynced())return;
+  if((D.deletedIds||[]).includes('fix530'))return;
+  try{if(sessionStorage.getItem('tw_fix530Asked'))return;sessionStorage.setItem('tw_fix530Asked','1');}catch(e){}
+  const pl=fix530Plan();
+  const done=()=>{D.deletedIds=D.deletedIds||[];if(!D.deletedIds.includes('fix530'))D.deletedIds.push('fix530');};
+  if(!pl.palm.length&&!pl.inv.length){done();save();return;}
+  if(!confirm('🛠️ กู้ข้อมูลที่ถูกเครื่องค้างส่งทับ (20 พ.ย.)\n\n• บิลปาล์ม '+pl.palm.length+' ใบ\n• ชื่อ/หมวด/ราคาสินค้า '+pl.inv.length+' ช่อง\n\nกลับเป็นค่าที่พี่แก้ไว้ 19 พ.ย.\nกด OK เพื่อกู้'))return;
+  pl.palm.forEach(([x,set])=>Object.keys(set).forEach(k=>{if(set[k]===null)delete x[k];else x[k]=set[k];}));
+  pl.inv.forEach(([x,k,to])=>{x[k]=to;});
+  done();
+  console.info('#530 กู้คืน',pl.palm.length,'บิล',pl.inv.length,'ช่องสินค้า');
+  save();populateAll();renderOv();
+  try{showToast('✅ กู้คืนแล้ว · บิลปาล์ม '+pl.palm.length+' · สินค้า '+pl.inv.length,'');}catch(e){}
+}
 function fix440DropFeedOrphans(d){
   if(!d||!Array.isArray(d.inventoryLog))return 0;
   const ids=new Set(fix440Ids()),n0=d.inventoryLog.length;
@@ -7398,6 +7437,59 @@ function rebaseLocal(m,remote){   // m = สำเนาของเครื่
   const b=docBaseObj();if(!b||!remote)return false;
   try{rbObj(m,b,remote,RB_SKIP);return true;}catch(e){console.warn('[#528] rebase ไม่สำเร็จ → merge แบบเดิม',e);return false;}
 }
+// ══ #530 ช่องที่แก้ทีหลังชนะ — ทุกช่องที่แก้ประทับเวลาไว้ใน _uf ของแถวนั้น ══
+//    เดิม: รายการที่ id ตรงกัน เครื่องที่ส่งชนะทั้งแถว · ไม่มี base (#528) = เครื่องค้างส่งทับของใหม่ทั้งแถว
+//    (20 พ.ย. 69 บิลปาล์ม 17 ใบ + ชื่อสินค้า หายเงียบ · 26 พ.ย. วันลง A.1 A.2 · 30 พ.ย. ผลจับ A.7)
+//    ① ufStamp() ตอน save: เทียบ D กับ _ufRef (สภาพตอนโหลด/บันทึกครั้งก่อน) → ช่องที่เปลี่ยน _uf[ช่อง]=เวลานี้
+//       แถวใหม่ไม่ประทับ (มีฝั่งเดียว union อยู่แล้ว) · ช่องที่เป็นรายการย่อยมี id (เช่น feedLog ในบ่อ) ไล่ลงไปแยกแถว
+//    ② ufMergeLocal() ใน mergeRemote: ช่องที่ cloud ประทับใหม่กว่า → ใช้ของ cloud · เท่ากัน/ไม่มี = แบบเดิม
+//    ⚠️ ทุกที่ที่ D ถูกแทนทั้งก้อน (โหลด · ดึง · merge) ต้องเรียก ufRefSet() — ไม่งั้นของจาก cloud ถูกนับเป็นแก้เอง
+var _ufRef=null;
+const UF_ROOT_SKIP=new Set(['deletedIds','deletedPondNames','electricityBills']);
+function ufIsChild(v){return Array.isArray(v)&&v.some(x=>x&&typeof x==='object'&&!Array.isArray(x)&&x.id!=null);}
+function ufKeyOf(x,k){if(!x||typeof x!=='object')return null;if(x.id!=null)return String(x.id);return (k==='electricityBills'&&x.month)?elecKey(x):null;}
+function ufLists(o,root){const out=[];for(const k in o){const v=o[k];if(k==='_uf'||!Array.isArray(v))continue;if(ufIsChild(v)||(root&&k==='electricityBills'))out.push(k);}return out;}
+function ufOwn(o,root){const r={};for(const k in o){if(k==='_uf'||(root&&UF_ROOT_SKIP.has(k)))continue;const v=o[k];if(v===undefined||ufIsChild(v))continue;r[k]=v;}return r;}
+function ufWalk(o,path,root,cb){
+  cb(path,o,root);
+  ufLists(o,root).forEach(k=>o[k].forEach(x=>{const id=ufKeyOf(x,k);if(id!=null)ufWalk(x,path+'/'+k+'/'+id,false,cb);}));
+}
+function ufRefSet(){try{const m=new Map();ufWalk(D,'',true,(p,x,r)=>m.set(p,JSON.stringify(ufOwn(x,r))));_ufRef=m;}catch(e){_ufRef=null;console.warn('[#530] ufRefSet',e);}}
+function ufStamp(){
+  if(!_ufRef){ufRefSet();return 0;}
+  const now=Date.now(),next=new Map();let n=0;
+  try{
+    ufWalk(D,'',true,(p,x,r)=>{
+      const own=ufOwn(x,r),sig=JSON.stringify(own);next.set(p,sig);
+      const old=_ufRef.get(p);if(old===undefined||old===sig)return;   // แถวใหม่ไม่ประทับ
+      const o=JSON.parse(old);
+      new Set([...Object.keys(own),...Object.keys(o)]).forEach(k=>{
+        if(JSON.stringify(own[k])!==JSON.stringify(o[k])){(x._uf||(x._uf={}))[k]=now;n++;}
+      });
+    });
+    _ufRef=next;
+  }catch(e){console.warn('[#530] ufStamp',e);ufRefSet();}
+  return n;
+}
+function ufT(x,k){return (x&&x._uf&&+x._uf[k])||0;}
+function ufMergeObj(x,rx,root){
+  if(!x||!rx||typeof x!=='object'||typeof rx!=='object')return;
+  new Set([...Object.keys(x),...Object.keys(rx)]).forEach(k=>{
+    if(k==='_uf'||(root&&k!=='electricityBills'&&UF_ROOT_SKIP.has(k)))return;
+    const lv=x[k],rv=rx[k];
+    if(ufIsChild(lv)||ufIsChild(rv)||(root&&k==='electricityBills')){
+      if(Array.isArray(lv)&&Array.isArray(rv)){
+        const rm=new Map();rv.forEach(y=>{const id=ufKeyOf(y,k);if(id!=null)rm.set(id,y);});
+        lv.forEach(y=>{const id=ufKeyOf(y,k);if(id!=null&&rm.has(id))ufMergeObj(y,rm.get(id),false);});
+      }
+      return;
+    }
+    const rt=ufT(rx,k);
+    if(rt&&rt>ufT(x,k)){if(rv===undefined)delete x[k];else x[k]=cln(rv);(x._uf||(x._uf={}))[k]=rt;}
+  });
+}
+function ufMergeLocal(m,remote){try{ufMergeObj(m,remote,true);return true;}catch(e){console.warn('[#530] merge ช่อง ไม่สำเร็จ → แบบเดิม',e);return false;}}
+ufRefSet();   // #530 สำเนาในเครื่องตอนเปิดแอป (let D=loadData() อยู่ก่อนหน้านี้)
 let _dReal=(()=>{try{return !!(localStorage.getItem(SK)&&localStorage.getItem('tw_skBase2'));}catch(e){return false;}})();
 try{localStorage.removeItem('tw_unsynced');}catch(e){}
 function lsSetD(json){
@@ -7417,7 +7509,7 @@ function lsZBoot(){
   if(!z)return;
   _lsZReady=zUnpack(z).then(json=>{
     if(_lastUpdated)return;   // cloud มาก่อนแล้ว ไม่ต้องใช้
-    D=loadData(json);_dReal=true;tickMemoClear();populateAll();renderOv();
+    D=loadData(json);_dReal=true;tickMemoClear();ufRefSet();populateAll();renderOv();   // #530
   }).catch(e=>console.warn('แตกสำเนาในเครื่องไม่ได้',e));
 }
 function lsJson(k){try{return JSON.parse(localStorage.getItem(k)||'[]')||[];}catch(e){return[];}}
@@ -7447,6 +7539,42 @@ function billBar(st){
 }
 // ส่งซ้ำเองเมื่อเน็ตกลับมา + ทุก 60 วิ ระหว่างมีของค้าง
 window.addEventListener('online',()=>{if(unsynced()&&firebase.apps.length&&firebase.auth().currentUser)save();});
+// #530 กลับเข้าแอป (สลับแอป/เปิดจอ/เน็ตกลับ) → ดึงของใหม่ก่อน — มือถือที่เปิดค้างไว้หลายวัน listener อาจหลุดโดยไม่รู้ตัว
+//      pullRemote เช็ก updated ก่อน (ไม่กี่ไบต์) ไม่เปลี่ยน = ไม่โหลด · มีของค้างส่ง = รวมแล้วส่งเอง
+// #530 แถบเตือน admin: บอทสำรองทุกคืน (functions/audit.js) เจอช่องที่แก้แล้วกลับเป็นค่าเก่า → /tawan_audit/latest
+async function auditBarLoad(){
+  if(APP_ROLE!=='admin')return;
+  try{
+    const a=(await firebase.database().ref('tawan_audit/latest').once('value')).val();
+    if(!a||!a.n)return;
+    let seen='';try{seen=localStorage.getItem('tw_auditSeen')||'';}catch(e){}
+    if(seen===a.day)return;
+    window._auditLast=a;
+    const b=document.getElementById('audit-bar');if(!b)return;
+    b.innerHTML='⚠️ ข้อมูลถูกเขียนกลับ '+a.n+' ช่อง <button type="button" class="sync-retry" onclick="auditBarList()">ดู</button><button type="button" class="sync-retry" style="margin-left:0" onclick="auditBarOk()">รับทราบ</button>';
+    b.hidden=false;
+  }catch(e){}
+}
+function auditBarList(){
+  const a=window._auditLast;if(!a)return;
+  const rows=(a.rows||[]).slice(0,15).map(r=>'• '+r.l+'\n   '+r.b+' → '+r.c).join('\n');
+  alert('ตรวจคืน '+fD(a.day)+' · แก้แล้วกลับเป็นค่าเก่า\n\n'+rows+(a.n>15?'\n… อีก '+(a.n-15)+' ช่อง':'')+'\n\nให้ผู้ช่วย (Claude) ตรวจ/กู้คืนได้');
+}
+function auditBarOk(){
+  const a=window._auditLast;try{localStorage.setItem('tw_auditSeen',(a&&a.day)||'');}catch(e){}
+  const b=document.getElementById('audit-bar');if(b)b.hidden=true;
+}
+function twResumePull(){
+  try{
+    if(typeof window._twPull!=='function'||navigator.onLine===false)return;
+    if(!firebase.apps.length||!firebase.auth().currentUser)return;
+    window._twPull();
+    if(unsynced()&&!_saveInflight)save();
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')twResumePull();});
+window.addEventListener('pageshow',e=>{if(e.persisted)twResumePull();});
+window.addEventListener('online',twResumePull);
 setInterval(()=>{if(unsynced()&&!_saveInflight&&navigator.onLine!==false&&firebase.apps.length&&firebase.auth().currentUser)save();},60000);
 // ── #445 บันทึกทีละรอบ (ต่อคิว) — 4 พ.ย. 69 ลบ 4 รายการแล้วกรอกใหม่ ยอดลดซ้ำ 2–3 เท่า: save หลายรอบวิ่งซ้อนกัน + pullRemote merge ระหว่างที่ยังเขียนไม่เสร็จ
 //    ทำให้ _stkBase (#443) ไม่ตรงกับของที่อยู่บน cloud จริง → ส่วนต่างถูกบวกซ้ำ · ตอนนี้: เขียนลงเครื่องทันทีเหมือนเดิม แต่ส่งขึ้น cloud ทีละรอบ
@@ -7460,6 +7588,7 @@ async function save() {
   tickMemoClear();   // ข้อมูลเพิ่งเปลี่ยน — แคชระหว่างวาด (#363) ต้องล้าง
   let _real;try{_real=_dReal;}catch(e){return false;}   // #454 seedPonds() เรียกตอนโหลดสคริปต์ก่อน `let _dReal` (TDZ) — เดิม reject ขึ้น console ทุกครั้งที่เปิดแอป
   if (!_real) { console.warn('ยังไม่ได้โหลดข้อมูลจริง — ไม่บันทึก (#421)'); return Promise.resolve(false); }
+  ufStamp();   // #530 ประทับเวลาช่องที่แก้ตั้งแต่บันทึกครั้งก่อน
   lsSetD(JSON.stringify(D));
   lsPut(LS_UNSYNC_K,'1');   // ยังไม่ถึง cloud จนกว่า writeRemote จะสำเร็จ (#420)
   if (!firebase.apps.length) return Promise.resolve(false);
@@ -7482,7 +7611,7 @@ async function saveCore() {
       const r = await fetchRemoteJson();
       if (r) {
         const remote = normalizeD(JSON.parse(r.json));
-        D = mergeRemote(D, remote);tickMemoClear();
+        D = mergeRemote(D, remote);tickMemoClear();ufRefSet();   // #530
         stkBaseSet(remote);   // #443 เขียนไม่สำเร็จ = cloud ยังเป็นชุดนี้
         docBaseSet(r.json);   // #528
       }
@@ -7509,6 +7638,7 @@ async function saveForce(){
   tickMemoClear();
   // เขียน D ลง Firebase โดยไม่ merge กับ remote — ใช้สำหรับ delete operations ที่ต้องการให้ local ชนะ
   if(!_dReal){console.warn('ยังไม่ได้โหลดข้อมูลจริง — ไม่บันทึก (#421)');return false;}
+  ufStamp();   // #530
   lsSetD(JSON.stringify(D));
   lsPut(LS_UNSYNC_K,'1');
   if(!firebase.apps.length)return false;
@@ -22151,7 +22281,7 @@ function exportJSON(){dl(JSON.stringify(D,null,2),'application/json',`TawanFarm_
 function importJSON(inp){
   const f=inp.files[0];if(!f)return;
   const reader=new FileReader();
-  reader.onload=e=>{try{const data=JSON.parse(e.target.result);if(data.ponds){data.ponds.forEach(p=>{['feedLog','samples','waterLog','chemLog','labResults','partialHarvests'].forEach(k=>{if(!p[k])p[k]=[]})});D=data;save();alert(`นำเข้าสำเร็จ! ${data.ponds.length} บ่อ`);populateAll();renderOv()}}catch{alert('ไฟล์ JSON ไม่ถูกต้อง')}};
+  reader.onload=e=>{try{const data=JSON.parse(e.target.result);if(data.ponds){data.ponds.forEach(p=>{['feedLog','samples','waterLog','chemLog','labResults','partialHarvests'].forEach(k=>{if(!p[k])p[k]=[]})});D=data;ufRefSet();save();alert(`นำเข้าสำเร็จ! ${data.ponds.length} บ่อ`);populateAll();renderOv()}}catch{alert('ไฟล์ JSON ไม่ถูกต้อง')}};
   reader.readAsText(f);
 }
 // ===== POND MANAGEMENT =====
