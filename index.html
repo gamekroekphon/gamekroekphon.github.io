@@ -7161,7 +7161,9 @@ function healClosedHeader(p){
 //    เครื่องที่ยังไม่ได้ดึงของใหม่ (เช่น เครื่องเบี้ยเบิกของ) กดบันทึก → ส่งหัวบ่อเก่าทับ
 //    (A.1 A.2 พี่แก้วันลง 25/26 พ.ย. 2 รอบ เด้งกลับเป็น 7 ธ.ค. ทุกครั้ง → ค่าน้ำ/ของที่เบิกก่อนวันลงหายจากหน้ารอบ)
 //    กติกา: ฝั่งที่ hdrAt ใหม่กว่าชนะ · ไม่มี hdrAt = 0 (ข้อมูลเก่า) ──
-const POND_HDR_KEYS=['name','stock','stockBonus','size','startDate','hatchery','plType','plWeight','costFry','costTransport','cropNote','zone','cropNum','cropYear','hdrAt'];
+// #529 ผลจับปิดบ่อ (harvestDate/pendingHarvest) อยู่ในหัวบ่อด้วย — 30 พ.ย. 69 เครื่องเบี้ยค้างส่งตั้งแต่ 29 พ.ย. ส่งสถานะ A.7 เก่าทับ ผลจับหาย
+//    ทุกที่ที่เขียน 2 ช่องนี้ต้องตั้ง p.hdrAt=Date.now()
+const POND_HDR_KEYS=['name','stock','stockBonus','size','startDate','hatchery','plType','plWeight','costFry','costTransport','cropNote','zone','cropNum','cropYear','harvestDate','pendingHarvest','hdrAt'];
 function mergePondHeader(p,rp){
   if(!p||!rp||!((+rp.hdrAt||0)>(+p.hdrAt||0)))return false;
   POND_HDR_KEYS.forEach(k=>{if(rp[k]===undefined)delete p[k];else p[k]=rp[k];});
@@ -23447,6 +23449,7 @@ function saveHarvestPending(){
   p.harvestDate=closeDate;
   // เก็บยอดที่ตัวช่วยคำนวณไว้ ณ ตอนนั้นด้วย — ใช้ตัดสินตอนเรียกกลับว่ารายได้ที่เก็บไว้มาจากปุ่มตัวช่วย หรือพี่กรอกเอง (entry #243)
   p.pendingHarvest={savedAt:today(),fields,grades:JSON.parse(JSON.stringify(_cmGrades||[])),calcAllAtSave:(window._cmCalcAll!=null?Math.round(_cmCalcAll):null)};
+  p.hdrAt=Date.now();   // #529
   save();fbSave();
   closeCropModal();
   populateAll();renderOv();renderManage();
@@ -23460,14 +23463,14 @@ function cancelHarvestPending(pid){
   if(APP_ROLE!=='admin')return;
   const p=pond(pid);if(!p||!p.harvestDate)return;
   if(!confirm(`ยกเลิกสถานะ "ล้างบ่อ" ของบ่อ ${p.name}?\n\nบ่อจะกลับไปเป็น "กำลังเลี้ยง" และกลับมาแชร์ค่าไฟ/ค่าแรงต่อ`))return;
-  p.harvestDate=null;p.pendingHarvest=null;
+  p.harvestDate=null;p.pendingHarvest=null;p.hdrAt=Date.now();   // #529
   save();fbSave();populateAll();renderOv();renderManage();
 }
 // ── ปิดรอบที่ค้างสถานะล้างบ่อให้จบ — เปิดโมดัล (เติมค่าที่ค้างไว้ให้เอง) แล้วกดปิดตามเส้นทางปกติ
 //    ใช้โค้ดชุดเดียวกับการกดปิดเอง ไม่เขียนตรรกะเก็บประวัติซ้ำสองชุด ──
 function finalizePendingCrop(pid){
   const p=pond(pid);if(!p||!p.harvestDate)return false;
-  if(!p.pendingHarvest){p.harvestDate=null;return false;}
+  if(!p.pendingHarvest){p.harvestDate=null;p.hdrAt=Date.now();return false;}   // #529
   openCropModal(pid);
   confirmCloseCrop();
   return !p.harvestDate;
@@ -24334,6 +24337,7 @@ function saveCloseHarvest(){
     closeAmount:(amount!=null?amount:null),   // ยอดของการจับปิดบ่อครั้งนี้ล้วนๆ (entry #261)
     live,                                      // เก็บลักษณะการจับด้วย ให้แก้ไขย้อนหลังแล้วได้ค่าเดิมครบ
     soft};                                     // #514 %กุ้งนิ่มของการจับปิดบ่อ
+  p.hdrAt=Date.now();   // #529 เครื่องที่ค้างสถานะเก่าห้ามส่งทับผลจับ
   save();fbSave();
   showMsg('hv-msg','ok','🏁 บันทึกผลจับปิดบ่อ '+p.name+' แล้ว — บ่อขึ้นสถานะ "รอทำสรุป"');
   ['hv-buyer','hv-live','hv-size','hv-weight','hv-price','hv-soft','hv-notes','hv-amount'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
