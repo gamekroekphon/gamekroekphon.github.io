@@ -1141,6 +1141,8 @@ table.lu-t tr.base td{background:var(--sf2)}
 .sl-tag{display:inline-block;font-size:calc(11.5px * var(--ui-scale));font-weight:700;border-radius:7px;padding:0 7px}
 .sl-tag.s{background:var(--ib);color:var(--in)}.sl-tag.f{background:var(--ob);color:var(--ok)}
 .sl-bill{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin-bottom:6px;font-size:calc(14px * var(--ui-scale))}
+.sl-bill .r{display:flex;justify-content:space-between;gap:8px;font-size:calc(13px * var(--ui-scale));font-weight:700;margin-top:4px;color:var(--d)}   /* #536 ของคืน */
+.sl-ret{border:1.5px solid var(--bd);background:var(--sf);border-radius:9px;padding:2px 9px;min-height:30px;font:inherit;font-size:calc(12.5px * var(--ui-scale));font-weight:700;cursor:pointer;color:var(--tx)}
 .sl-bill .a{display:flex;justify-content:space-between;gap:8px;font-weight:700}.sl-bill .b{display:flex;justify-content:space-between;gap:8px;font-size:calc(13px * var(--ui-scale));font-weight:600;margin-top:2px}
 .sc-top{padding:10px 14px;border-bottom:1px solid var(--bd);display:flex;flex-direction:column;gap:8px}
 .sc-prog{display:flex;align-items:center;gap:8px;font-size:calc(13.5px * var(--ui-scale));font-weight:600}
@@ -3852,6 +3854,14 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <div class="sc-foot" id="sl-foot"></div>
   </div>
 </div>
+<div class="modal-bg" id="retModal">
+  <div class="modal bill-modal sc-modal">
+    <div class="bill-mh"><div><b>↩️ รับคืนจากลูกค้า</b><small id="rt-sub"></small></div>
+      <button type="button" class="bill-x" aria-label="ปิด" onclick="closeRet()">✕</button></div>
+    <div class="sc-list" id="rt-list"></div>
+    <div class="sc-foot" id="rt-foot"></div>
+  </div>
+</div>
 <div class="modal-bg" id="scModal">
   <div class="modal bill-modal sc-modal">
     <div class="bill-mh"><div><b id="sc-title">🧮 นับสต็อก</b><small>นับของในฟาร์ม · ส่งให้ออฟฟิศตรวจ</small></div>
@@ -5759,7 +5769,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 534;
+const APP_BUILD = 535;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -7310,7 +7320,7 @@ function fix444Run(){
   const since={};
   (D.inventoryLog||[]).forEach(l=>{
     const m=/^(?:sl_fd_|sl|adj)(\d{13})/.exec((l&&l.id)||'');if(!m||+m[1]<=FIX444_T1)return;
-    const q=parseFloat(l.qty)||0,e=(l.type==='in'||l.type==='adj')?q:(['out','shared','sale','toShop'].includes(l.type)?-q:0);
+    const q=parseFloat(l.qty)||0,e=(l.type==='in'||l.type==='adj'||l.type==='ret')?q:(['out','shared','sale','toShop'].includes(l.type)?-q:0);
     since[l.itemId]=(since[l.itemId]||0)+e;
   });
   const done=[],skip=[];
@@ -12593,8 +12603,8 @@ function renderShop(){
     const LA=shopLogArr().slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
     const HM=histMonths(LA.map(l=>l.date),_shopMo);_shopMo=HM.val;
     const L=_shopMo?LA.filter(l=>String(l.date||'').startsWith(_shopMo)):LA.slice(0,80);
-    const T={in:'📥 รับขนส่งเข้าบุญชู',xfer:'🏪→🦐 บุญชูเข้าฟาร์ม',fromFarm:'🦐→🏪 ฟาร์มกลับบุญชู',adj:'✏️ นับ',sale:'🛒 ขาย'};
-    s+='<div class="card"><select class="fi" style="width:150px;margin-bottom:10px" onchange="_shopMo=this.value;renderShop()" aria-label="เลือกเดือน">'+HM.opts+'</select>'+(L.length?L.map(l=>{const plus=l.type==='in'||l.type==='fromFarm'||(l.type==='adj'&&l.qty>0);
+    const T={in:'📥 รับขนส่งเข้าบุญชู',xfer:'🏪→🦐 บุญชูเข้าฟาร์ม',fromFarm:'🦐→🏪 ฟาร์มกลับบุญชู',adj:'✏️ นับ',sale:'🛒 ขาย',ret:'↩️ รับคืน'};
+    s+='<div class="card"><select class="fi" style="width:150px;margin-bottom:10px" onchange="_shopMo=this.value;renderShop()" aria-label="เลือกเดือน">'+HM.opts+'</select>'+(L.length?L.map(l=>{const plus=l.type==='in'||l.type==='fromFarm'||l.type==='ret'||(l.type==='adj'&&l.qty>0);
       return'<div class="shp-log"><span><b>'+mpEsc(l.itemName||'-')+'</b><small>'+fD(l.date)+' · '+(T[l.type]||l.type)+' · '+mpEsc(l.by||'-')+'</small></span>'
         +'<span style="display:flex;align-items:center;gap:4px"><b class="'+(plus?'p':'m')+'">'+(plus?'+':'−')+Math.abs(l.qty)+' '+mpEsc(l.unit||'')+'</b>'
         +'<button type="button" class="btn-sm btn-del" onclick="deleteShopLog(\''+l.id+'\')" aria-label="ลบ">🗑️</button></span></div>';}).join('')
@@ -12645,7 +12655,7 @@ function deleteShopLog(id){
   const q=parseFloat(l.qty)||0;
   D.deletedIds=D.deletedIds||[];
   if(i){
-    if(l.type==='in'||l.type==='adj')i.shopQty=Math.round(Math.max(0,shopQ(i)-q)*100)/100;
+    if(l.type==='in'||l.type==='adj'||l.type==='ret')i.shopQty=Math.round(Math.max(0,shopQ(i)-q)*100)/100;   // #536 ลบรับคืน = หักกลับ
     if(l.type==='sale')i.shopQty=Math.round((shopQ(i)+q)*100)/100;   // #434 ขายจากบุญชู → คืนยอด
     if(l.type==='xfer'){i.shopQty=Math.round((shopQ(i)+q)*100)/100;i.qty=Math.round(Math.max(0,(parseFloat(i.qty)||0)-q)*100)/100;}
     if(l.type==='fromFarm'){i.shopQty=Math.round(Math.max(0,shopQ(i)-q)*100)/100;i.qty=Math.round(((parseFloat(i.qty)||0)+q)*100)/100;}
@@ -13667,15 +13677,22 @@ function saveSale(){
 // บิล = รวมรายการที่ saleId เดียวกัน (ข้อมูลก่อน #434 ไม่มี saleId = บิลละรายการ)
 function slBills(rows){
   const m=new Map();
-  rows.forEach(l=>{const k=(l.saleId||l.id)+'|'+l.src;const b=m.get(k)||{key:k,saleId:l.saleId||null,src:l.src,date:l.date,cust:l.custName||'-',by:l.by||'',lines:[],total:0,cost:0};
-    b.lines.push(l);b.total+=(+l.sellPrice||0)*(+l.qty||0);b.cost+=(+l.unitCost||0)*(+l.qty||0);m.set(k,b);});
+  rows.forEach(l=>{const k=(l.saleId||l.id)+'|'+l.src;const b=m.get(k)||{key:k,saleId:l.saleId||null,src:l.src,date:l.date,cust:l.custName||'-',by:l.by||'',lines:[],rets:[],total:0,cost:0};
+    const sg=slSign(l);if(sg<0)b.rets.push(l);else{b.lines.push(l);b.date=l.date;b.by=l.by||b.by;}   // #536 บิลใช้วันที่/คนขายของบรรทัดขาย
+    b.total+=sg*(+l.sellPrice||0)*(+l.qty||0);b.cost+=sg*(+l.unitCost||0)*(+l.qty||0);m.set(k,b);});
   return[...m.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.key).localeCompare(String(a.key)));
 }
 function slBillHtml(b,noTag){   // noTag: หน้ายอดขายแยกหน้าร้าน/ฟาร์มแล้ว ไม่ต้องติดป้ายซ้ำ (#526)
-  const adm=APP_ROLE==='admin',Q=String.fromCharCode(39);
-  return'<div class="sl-bill"><div class="a"><span>'+fD(b.date)+' · '+mpEsc(b.cust)+'</span><span>฿'+Math.round(b.total).toLocaleString()+'</span></div>'
-    +'<div class="b"><span>'+(noTag?'':'<span class="sl-tag '+(b.src==='shop'?'s':'f')+'">'+(b.src==='shop'?'บุญชู':'ฟาร์ม')+'</span> ')+mpEsc(b.lines.map(l=>l.itemName+' '+skcN(+l.qty||0)).join(' · '))+'</span>'
-    +'<span>'+mpEsc(b.by)+(adm?' · กำไร '+(b.total-b.cost>=0?'+':'')+Math.round(b.total-b.cost).toLocaleString()+' <button type="button" class="btn-sm btn-del" onclick="slDelBill('+Q+b.key+Q+')" aria-label="ลบบิล">🗑️</button>':'')+'</span></div></div>';
+  const adm=APP_ROLE==='admin',Q=String.fromCharCode(39),rets=b.retsAll||b.rets||[],lines=b.lines.length?b.lines:(b.allLines||[]);
+  const retAmt=rets.reduce((a,l)=>a+(+l.sellPrice||0)*(+l.qty||0),0);
+  const canRet=lines.length&&(adm||b.src==='farm');   // #536 คืนได้คนเดียวกับที่ขายได้ (staff = ขายจากฟาร์ม)
+  return'<div class="sl-bill"><div class="a"><span>'+fD(b.date)+' · '+mpEsc(b.cust)+'</span><span>'+(b.total<0?'−':'')+'฿'+Math.abs(Math.round(b.total)).toLocaleString()+'</span></div>'
+    +'<div class="b"><span>'+(noTag?'':'<span class="sl-tag '+(b.src==='shop'?'s':'f')+'">'+(b.src==='shop'?'บุญชู':'ฟาร์ม')+'</span> ')+(b.lines.length?'':'บิลขาย '+fD(lines[0]?lines[0].date:b.date)+' · ')+mpEsc(lines.map(l=>l.itemName+' '+skcN(+l.qty||0)).join(' · '))+'</span>'
+    +'<span>'+mpEsc(b.by)+(adm?' · กำไร '+(b.total-b.cost>=0?'+':'')+Math.round(b.total-b.cost).toLocaleString():'')
+    +(canRet?' <button type="button" class="sl-ret" onclick="openRet('+Q+b.key+Q+')">↩️ คืน</button>':'')
+    +(adm?' <button type="button" class="btn-sm btn-del" onclick="slDelBill('+Q+b.key+Q+')" aria-label="ลบบิล">🗑️</button>':'')+'</span></div>'
+    +(rets.length?'<div class="r"><span>↩️ คืน '+mpEsc(rets.map(l=>fD(l.date).replace(/ \d+$/,'')+' '+l.itemName+' '+skcN(+l.qty||0)).join(' · '))+'</span>'+(adm?'<span>−฿'+Math.round(retAmt).toLocaleString()+'</span>':'')+'</div>':'')
+    +'</div>';
 }
 function slTodayHtml(){
   const B=slBills(saleLogs().filter(l=>l.date===today()));if(!B.length)return'';
@@ -13685,12 +13702,76 @@ function slTodayHtml(){
 function slDelBill(key){
   if(APP_ROLE!=='admin')return;
   const b=slBills(saleLogs()).find(x=>x.key===key);if(!b)return;
-  if(!confirm('ลบบิลขายนี้? ('+b.lines.length+' รายการ · ฿'+Math.round(b.total).toLocaleString()+')\nยอด'+(b.src==='shop'?'บุญชู':'ฟาร์ม')+'จะถูกคืน'))return;
-  const items=Object.fromEntries((D.inventoryItems||[]).map(i=>[i.id,i])),ids=new Set(b.lines.map(l=>l.id));D.deletedIds=D.deletedIds||[];
-  b.lines.forEach(l=>{const it=items[l.itemId],q=parseFloat(l.qty)||0;if(it){if(b.src==='shop')it.shopQty=Math.round((shopQ(it)+q)*100)/100;else it.qty=Math.round(((parseFloat(it.qty)||0)+q)*100)/100;}D.deletedIds.push(l.id);});
+  if(!confirm('ลบบิลขายนี้? ('+b.lines.length+' รายการ · ฿'+Math.round(b.total).toLocaleString()+')'+((b.rets||[]).length?'\nรวมรายการรับคืน '+b.rets.length+' รายการ':'')+'\nยอด'+(b.src==='shop'?'บุญชู':'ฟาร์ม')+'จะถูกคืน'))return;
+  const all=b.lines.concat(b.rets||[]);
+  const items=Object.fromEntries((D.inventoryItems||[]).map(i=>[i.id,i])),ids=new Set(all.map(l=>l.id));D.deletedIds=D.deletedIds||[];
+  all.forEach(l=>{const it=items[l.itemId],q=slSign(l)*(parseFloat(l.qty)||0);if(it){if(b.src==='shop')it.shopQty=Math.round(Math.max(0,shopQ(it)+q)*100)/100;else it.qty=Math.round(Math.max(0,(parseFloat(it.qty)||0)+q)*100)/100;}D.deletedIds.push(l.id);});   // #536 ขาย = บวกคืน · ของคืน = หักออก
   if(b.src==='shop')D.shopLog=shopLogArr().filter(x=>!ids.has(x.id));else D.inventoryLog=(D.inventoryLog||[]).filter(x=>!ids.has(x.id));
   if(typeof tickMemoClear==='function')tickMemoClear();
   save();initSaleMonthPills();renderSalesReport();try{renderShop();}catch(e){}try{renderStockKPI();renderStockItems();}catch(e){}
+}
+
+// ══ #536 รับคืนของที่ขาย (พี่สั่ง 1 ธ.ค. 69 — ลูกค้าเต้ยเจอตัวแดง คืนอาหาร) ══
+//    แถว type:'ret' ผูก saleId บิลเดิม · ฟาร์ม = inventoryLog (ยอดฟาร์ม +) · บุญชู = shopLog (ยอดบุญชู +) · ราคาคืน = ราคาที่ขาย
+//    ยอดขาย/ต้นทุน/กำไร/CSV = ขาย − คืน (slSign) · คืนได้ไม่เกินที่ขายในบิลนั้น · ลบบิล = ลบของคืนด้วย · ลบแถวคืนในประวัติ = ยอดลดกลับ
+let _rt={key:null,q:{},date:''};
+function rtLines(b){   // รวมตาม ของ+ราคา: ขายไป/คืนแล้ว/คืนได้อีก
+  const m=new Map(),k=l=>l.itemId+'|'+(+l.sellPrice||0);
+  b.lines.forEach(l=>{const r=m.get(k(l))||{k:k(l),itemId:l.itemId,name:l.itemName,unit:l.unit||'',price:+l.sellPrice||0,cost:+l.unitCost||0,sold:0,ret:0};r.sold+=+l.qty||0;m.set(r.k,r);});
+  (b.rets||[]).forEach(l=>{const r=m.get(k(l));if(r)r.ret+=+l.qty||0;});
+  return[...m.values()].map(r=>({...r,left:Math.round((r.sold-r.ret)*100)/100}));
+}
+function rtBill(){return _rt.key?slBills(saleLogs()).find(x=>x.key===_rt.key):null;}
+function openRet(key){
+  _rt={key,q:{},date:today()};
+  const b=rtBill();if(!b)return;
+  if(!(APP_ROLE==='admin'||b.src==='farm'))return;
+  document.getElementById('retModal').classList.add('on');renderRet();
+}
+function closeRet(){
+  if(Object.values(_rt.q).some(v=>+v>0)&&!confirm('ปิดโดยไม่บันทึก?'))return;
+  _rt={key:null,q:{},date:''};document.getElementById('retModal').classList.remove('on');
+}
+function rtQty(k,d){const b=rtBill();const r=b&&rtLines(b).find(x=>x.k===k);if(!r)return;_rt.q[k]=Math.min(r.left,Math.max(0,Math.round(((+_rt.q[k]||0)+d)*100)/100));renderRet();}
+function rtQtySet(k,v){const b=rtBill();const r=b&&rtLines(b).find(x=>x.k===k);if(!r)return;_rt.q[k]=v===''?'':Math.max(0,parseFloat(v)||0);rtFoot();}
+function renderRet(){
+  const b=rtBill();if(!b)return;
+  const adm=APP_ROLE==='admin',src=b.src==='shop'?'บุญชู':'ฟาร์ม',Q=String.fromCharCode(39);
+  document.getElementById('rt-sub').textContent=mpEsc(b.cust)+' · บิล '+fD(b.date)+' · คืนเข้าสต็อก'+src;
+  document.getElementById('rt-list').innerHTML=rtLines(b).map(r=>'<div class="sl-it"><div class="t"><b>'+mpEsc(r.name)+'</b><span class="'+(b.src==='shop'?'s':'f')+'">ขาย '+skcN(r.sold)+(r.ret?' · คืนแล้ว '+skcN(r.ret):'')+' '+mpEsc(r.unit)+'</span></div>'
+    +(r.left>0?'<div class="sl-row"><span class="sl-qty"><button type="button" onclick="rtQty('+Q+r.k+Q+',-1)" aria-label="ลด">−</button><input type="number" inputmode="decimal" min="0" step="any" value="'+mpEsc(_rt.q[r.k]??'')+'" placeholder="0" oninput="rtQtySet('+Q+r.k+Q+',this.value)" aria-label="จำนวนคืน '+mpEsc(r.name)+'"><button type="button" onclick="rtQty('+Q+r.k+Q+',1)" aria-label="เพิ่ม">+</button></span>'
+      +'<span style="font-weight:700">คืนได้อีก '+skcN(r.left)+(adm?' · ฿'+r.price.toLocaleString()+'/'+mpEsc(r.unit||'หน่วย'):'')+'</span></div>'
+      :'<div class="sl-row" style="font-weight:700">คืนครบแล้ว</div>')+'</div>').join('')
+    +'<div class="fg" style="margin-top:6px"><label class="fl" for="rt-date">วันที่รับคืน</label><input class="fi" id="rt-date" type="date" min="'+b.date+'" max="'+today()+'" value="'+(_rt.date||today())+'" oninput="_rt.date=this.value;syncDateHint(this)" onchange="_rt.date=this.value;syncDateHint(this)"></div>';
+  {const de=document.getElementById('rt-date');if(de)syncDateHint(de);}
+  rtFoot();
+}
+function rtFoot(){
+  const b=rtBill();if(!b)return;
+  const L=rtLines(b).filter(r=>+_rt.q[r.k]>0),amt=L.reduce((a,r)=>a+r.price*(+_rt.q[r.k]),0),src=b.src==='shop'?'บุญชู':'ฟาร์ม';
+  document.getElementById('rt-foot').innerHTML='<div class="sl-tot"><span>คืน '+L.length+' รายการ</span><span>'+(APP_ROLE==='admin'?'−฿'+Math.round(amt).toLocaleString():'')+'</span></div>'
+    +'<button type="button" class="btn btn-p" '+(L.length?'':'disabled ')+'onclick="saveRet()">💾 บันทึกรับคืน · เข้าสต็อก'+src+'</button>';
+}
+function saveRet(){
+  const b=rtBill();if(!b)return;
+  if(!(APP_ROLE==='admin'||b.src==='farm'))return;
+  const rows=rtLines(b),L=rows.filter(r=>+_rt.q[r.k]>0);if(!L.length)return;
+  const over=L.find(r=>+_rt.q[r.k]>r.left+1e-9);if(over){alert('คืน "'+over.name+'" ได้ไม่เกิน '+skcN(over.left)+' '+over.unit);return;}
+  const d=_rt.date&&_rt.date<=today()?(_rt.date<b.date?b.date:_rt.date):today();
+  const items=Object.fromEntries((D.inventoryItems||[]).map(i=>[i.id,i])),by=curUserLabel(),saleId=b.saleId||b.lines[0].id;
+  L.forEach(r=>{
+    const it=items[r.itemId],q=Math.round((+_rt.q[r.k])*100)/100;
+    const base={itemId:r.itemId,itemName:r.name,type:'ret',qty:q,date:d,unit:r.unit,by,custName:b.cust,sellPrice:r.price,unitCost:r.cost,saleId};
+    if(b.src==='shop'){if(it)it.shopQty=Math.round((shopQ(it)+q)*100)/100;shopLogArr().push({id:'sh'+Date.now()+'_'+Math.random().toString(36).slice(2,6),...base,balanceAfter:it?it.shopQty:null});}
+    else{if(it)it.qty=Math.round(((parseFloat(it.qty)||0)+q)*100)/100;(D.inventoryLog=D.inventoryLog||[]).push({id:'sl'+Date.now()+'_'+Math.random().toString(36).slice(2,6),...base,note:'รับคืน',pondId:'',balanceAfter:it?it.qty:null});}
+  });
+  const amt=L.reduce((a,r)=>a+r.price*(+_rt.q[r.k]),0);
+  _rt={key:null,q:{},date:''};
+  if(typeof tickMemoClear==='function')tickMemoClear();
+  save();
+  document.getElementById('retModal').classList.remove('on');
+  showToast('บันทึกรับคืนแล้ว',(b.src==='shop'?'บุญชู':'ฟาร์ม')+' · '+L.length+' รายการ'+(APP_ROLE==='admin'?' · −฿'+Math.round(amt).toLocaleString():''));
+  try{initSaleMonthPills();renderSalesReport();}catch(e){}try{renderShop();}catch(e){}try{renderStockKPI();renderStockItems();}catch(e){}
 }
 
 // ══════ 🔬 ผลแล็บ × ของที่ใช้ลงบ่อ (#435 พี่สั่ง 19 ต.ค. 69 · mockup_แล็บกับของที่ใช้.html) — admin ══════
@@ -14908,7 +14989,7 @@ function skcAllRows(start,end){
     const r=agg[l.itemId];if(!r||!l.date)return;
     const q=parseFloat(l.qty)||0;
     // ⚠️ 'adj' = ปรับยอดจากการนับ (#409) เก็บค่ามีเครื่องหมาย (+ เกิน / − ขาด) — ห้ามนับเป็นการตัดสต็อกแบบ type อื่น
-    const sg=l.type==='in'||l.type==='adj'?q:-q;
+    const sg=l.type==='in'||l.type==='adj'||l.type==='ret'?q:-q;   // #536 รับคืน = ของเข้า
     if(l.date>=start&&l.date<=end){if(sg>=0)r.inQ+=sg;else r.outQ+=-sg;r.logs.push(l);}
     else if(l.date>end)r.after+=sg;
   });
@@ -15043,7 +15124,7 @@ function skcCntSet(id,v){
 //   + สินค้าที่นับแล้วต่าง 0 (ไม่มี adj) = countedAt วันเดียวกัน · ยอดนับ = balanceAfter (มี adj) / ยอด ณ ตอนกดบันทึก (ต่าง 0)
 //   ย้าย: ลบ adj เดิม (ย้อนยอด) → ต่างใหม่ = นับ − ยอดระบบ ณ สิ้นรอบที่แล้ว → adj ลงวันที่สิ้นรอบ · ของที่เบิกหลังวันนั้นอยู่ครบ
 function skcLogTs(l){const m=String((l&&l.id)||'').match(/(\d{13})/);return m?+m[1]:0;}
-function skcSgn(l){const q=parseFloat(l.qty)||0;return l.type==='in'||l.type==='adj'?q:-q;}
+function skcSgn(l){const q=parseFloat(l.qty)||0;return l.type==='in'||l.type==='adj'||l.type==='ret'?q:-q;}   // #536
 function skcWrongBatches(start,end){
   const lim=addDaysStr(start,4);
   const L=(D.inventoryLog||[]).filter(l=>l&&l.type==='adj'&&l.note==='ปรับยอดจากการนับ'&&l.date>=start&&l.date<=end&&l.date<=lim).sort((a,b)=>skcLogTs(a)-skcLogTs(b));
@@ -15116,9 +15197,9 @@ function skcSaveCount(){
 }
 function skcDetailHtml(r){
   return '<div class="skc-det-in">'+r.logs.map(l=>{
-    const where=l.type==='adj'?'ปรับยอดจากการนับ':l.type==='in'?(l.from==='shop'?'บุญชูเข้าฟาร์ม':'รับเข้าสต็อกกลาง'):l.type==='toShop'?'ฟาร์มกลับบุญชู':l.type==='shared'?'อุปกรณ์นอก':l.type==='sale'?('ขาย '+(l.custName||'ลูกค้านอก')):
+    const where=l.type==='adj'?'ปรับยอดจากการนับ':l.type==='in'?(l.from==='shop'?'บุญชูเข้าฟาร์ม':'รับเข้าสต็อกกลาง'):l.type==='toShop'?'ฟาร์มกลับบุญชู':l.type==='shared'?'อุปกรณ์นอก':l.type==='sale'?('ขาย '+(l.custName||'ลูกค้านอก')):l.type==='ret'?('รับคืนจาก '+(l.custName||'ลูกค้านอก')):
       (l.pondId?'เบิกลงบ่อ '+pondNameById(l.pondId):'เบิกออก')+(String(l.id||'').startsWith('sl_fd_')?' <span class="skc-auto">อัตโนมัติ</span>':'');
-    const pos=l.type==='in'||(l.type==='adj'&&(parseFloat(l.qty)||0)>0);
+    const pos=l.type==='in'||l.type==='ret'||(l.type==='adj'&&(parseFloat(l.qty)||0)>0);
     return '<div class="r"><span>'+fD(l.date)+' · '+where+'</span><b>'+(pos?'+':'−')+skcN(Math.abs(parseFloat(l.qty)||0))+' '+(l.unit||'')+'</b></div>';
   }).join('')+'</div>';
 }
@@ -15199,10 +15280,12 @@ function renderSaleSrc(){
   el.innerHTML=[['shop','s','🏪 ขายหน้าร้าน'],['farm','f','🏠 ขายที่ฟาร์ม']].map(([k,c,t])=>'<button type="button" class="'+c+(k===_saleSrc?' on':'')+'" onclick="selectSaleSrc(&quot;'+k+'&quot;)">'+t+'</button>').join('');
 }
 function selectSaleSrc(k){_saleSrc=k;renderSaleSrc();initSaleMonthPills();renderSalesReport();}
-function saleLogs(){   // #434 ขาย 2 ที่: ฟาร์ม = inventoryLog 'sale' · บุญชู = shopLog 'sale' (ห้ามปนกัน)
-  return (D.inventoryLog||[]).filter(l=>l&&l.type==='sale').map(l=>({...l,src:'farm'}))
-    .concat(shopLogArr().filter(l=>l&&l.type==='sale').map(l=>({...l,src:'shop'})));
+function saleLogs(){   // #434 ขาย 2 ที่: ฟาร์ม = inventoryLog 'sale' · บุญชู = shopLog 'sale' (ห้ามปนกัน) · #536 + 'ret' ของคืน (หักในบิลเดิม)
+  const S=t=>t==='sale'||t==='ret';
+  return (D.inventoryLog||[]).filter(l=>l&&S(l.type)).map(l=>({...l,src:'farm'}))
+    .concat(shopLogArr().filter(l=>l&&S(l.type)).map(l=>({...l,src:'shop'})));
 }
+function slSign(l){return l&&l.type==='ret'?-1:1;}   // #536
 function initSaleMonthPills(){
   const wrap=document.getElementById('sksr-months');if(!wrap)return;
   renderSaleSrc();
@@ -15225,14 +15308,16 @@ function renderSalesReport(){
   const isMoney=APP_ROLE==='admin';
   const rows=saleSrcRows().filter(l=>_saleMonth==='all'||(l.date||'').slice(0,7)===_saleMonth);
   const staffNote=document.getElementById('sksr-staffnote');if(staffNote)staffNote.style.display=isMoney?'none':'';
-  const B=slBills(rows),amt=src=>B.filter(b=>b.src===src).reduce((a,b)=>a+b.total,0),cnt=src=>B.filter(b=>b.src===src).length;
-  const cost=rows.reduce((a,l)=>a+(+l.unitCost||0)*(+l.qty||0),0),sales=amt(_saleSrc),profit=sales-cost;
+  const B=slBills(rows),amt=src=>B.filter(b=>b.src===src).reduce((a,b)=>a+b.total,0),cnt=src=>B.filter(b=>b.src===src&&b.lines.length).length;
+  const cost=rows.reduce((a,l)=>a+slSign(l)*(+l.unitCost||0)*(+l.qty||0),0),sales=amt(_saleSrc),profit=sales-cost;   // #536 ของคืนหักออก
   const cust=new Set(B.map(b=>b.cust).filter(Boolean)).size;
   kpiEl.innerHTML='<div class="kpi-card"><div class="kpi-lbl">ยอดขาย</div><div class="kpi-val" style="color:'+(_saleSrc==='shop'?'var(--in)':'var(--ok)')+'">'+(sales?Math.round(sales).toLocaleString():'-')+'</div><div class="kpi-sub">บาท</div></div>'
     +'<div class="kpi-card"><div class="kpi-lbl">บิล</div><div class="kpi-val">'+cnt(_saleSrc)+'</div><div class="kpi-sub">ลูกค้า '+cust+' ราย</div></div>'
     +(isMoney?'<div class="kpi-card"><div class="kpi-lbl">ต้นทุน</div><div class="kpi-val">'+(cost?Math.round(cost).toLocaleString():'-')+'</div><div class="kpi-sub">บาท</div></div>'
       +'<div class="kpi-card"><div class="kpi-lbl">กำไร</div><div class="kpi-val" style="color:'+(profit>=0?'var(--ok)':'var(--d)')+'">'+(profit>=0?'+':'')+Math.round(profit).toLocaleString()+'</div><div class="kpi-sub">บาท</div></div>':'');
   if(!B.length){tblEl.innerHTML='<p style="padding:20px;text-align:center;font-weight:600">ไม่มีรายการขายในช่วงที่เลือก</p>';return;}
+  {const full=new Map(slBills(saleSrcRows()).map(x=>[x.key,x]));   // #536 บิลโชว์ของคืนทุกครั้ง (ยอดเงินนับตามเดือนที่เลือก)
+   B.forEach(b=>{const f=full.get(b.key);if(f){b.retsAll=f.rets;b.allLines=f.lines;}});}
   tblEl.innerHTML=B.map(b=>slBillHtml(b,1)).join('');
 }
 function exportSaleCSV(){
@@ -15241,9 +15326,9 @@ function exportSaleCSV(){
   if(!rows.length){alert('ไม่มีข้อมูลสำหรับ export');return;}
   const hdr='วันที่,ขายจาก,ลูกค้า,สินค้า,จำนวน,หน่วย,ราคาขาย,ยอดขาย,ต้นทุน,กำไร,ผู้บันทึก';
   const csv=hdr+'\n'+rows.map(l=>{
-    const sales=(l.sellPrice||0)*(l.qty||0);
-    const cost=(l.unitCost||0)*(l.qty||0);
-    return [l.date,l.src==='shop'?'บุญชู':'ฟาร์ม',l.custName||'',l.itemName||'',l.qty,l.unit||'',l.sellPrice||0,sales,cost,sales-cost,l.by||''].join(',');
+    const sg=slSign(l),sales=sg*(l.sellPrice||0)*(l.qty||0);   // #536 ของคืน = ติดลบ
+    const cost=sg*(l.unitCost||0)*(l.qty||0);
+    return [l.date,(l.src==='shop'?'บุญชู':'ฟาร์ม')+(sg<0?' (คืน)':''),l.custName||'',l.itemName||'',sg*l.qty,l.unit||'',l.sellPrice||0,sales,cost,sales-cost,l.by||''].join(',');
   }).join('\n');
   const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='TawanFarm_ขาย'+(_saleSrc==='shop'?'หน้าร้าน':'ฟาร์ม')+'_'+(_saleMonth==='all'?'all':_saleMonth)+'.csv';a.click();URL.revokeObjectURL(url);
