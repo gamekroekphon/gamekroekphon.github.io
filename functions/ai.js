@@ -128,7 +128,7 @@ async function handleAiChat(req, res, deps) {
     return;
   }
   const role = (await admin.database().ref("users/" + uid + "/role").get()).val();
-  if (role !== "admin") {
+  if (role !== "admin" && role !== "superadmin") {   // #534
     res.status(403).json({error: "เฉพาะ admin"});
     return;
   }

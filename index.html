@@ -5735,6 +5735,8 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
 <script>
 const SK='tawan_v3';
 let APP_ROLE='staff';
+let IS_SUPER=false;   // #534 Super admin = เจ้าของที่เขียนโค้ด (APP_ROLE เป็น 'admin' + เห็นงานระบบ: แถบตรวจทุกคืน · ขนาดข้อมูล · กู้ข้อมูล · ตั้ง Super admin)
+const OWNER_UID='pA5fkKuRsjc2tfGIMVWHoaDlE4A2';   // #534 บัญชีเกม — ตั้ง/ถอด Super admin ได้เสมอ (กันล็อกตัวเอง) · ตรงกับ firebase_rules.json
 let IS_VIP=false;   // #486 role VIP: APP_ROLE เป็น 'admin' (เห็นทุกอย่าง) แต่ save() ไม่บันทึก
 // ── ชื่อผู้ใช้ที่ล็อกอินอยู่ ณ ขณะนี้ — ใช้แปะไว้กับ log ที่ต้องรู้ว่าใครเป็นคนบันทึก (เช่น ประวัติสต็อก) ──
 function curUserLabel(){
@@ -5757,7 +5759,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 532;
+const APP_BUILD = 534;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -5917,6 +5919,8 @@ document.addEventListener('focusout', () => {
 const FINANCE_TABS=['tab-harvest','tab-harveststat','tab-labor','tab-elec','tab-pl','tab-manage','tab-hatchery'];
 const FINANCE_SECS=['sec-harvest','sec-harveststat','sec-labor','sec-elec','sec-pl','sec-manage','sec-hatchery'];
 function applyRole(role){
+  IS_SUPER=role==='superadmin';if(IS_SUPER)role='admin';   // #534
+  document.body.classList.toggle('role-super',IS_SUPER);
   IS_VIP=role==='vip';   // #486 VIP = เห็นทุกอย่างเท่า admin แต่ดูอย่างเดียว
   document.body.classList.toggle('role-vip',IS_VIP);
   if(IS_VIP)role='admin';
@@ -5925,10 +5929,11 @@ function applyRole(role){
   if(role==='admin'){
     document.getElementById('btn-add-pond')?.style.setProperty('display','');
     document.getElementById('hdr-role-badge').className='hdr-role-badge role-admin';
-    document.getElementById('hdr-role-badge').textContent='Admin';
+    const rl=IS_SUPER?'Super admin':'Admin';   // #534
+    document.getElementById('hdr-role-badge').textContent=rl;
     document.body.classList.add('role-admin');
-    const sr=document.getElementById('sn-role');if(sr)sr.textContent='Admin';
-    const ms=document.getElementById('mhd-sub');if(ms)ms.textContent='ตะวันฟาร์ม · Admin';
+    const sr=document.getElementById('sn-role');if(sr)sr.textContent=rl;
+    const ms=document.getElementById('mhd-sub');if(ms)ms.textContent='ตะวันฟาร์ม · '+rl;
     if(IS_VIP){
       const b=document.getElementById('hdr-role-badge');b.className='hdr-role-badge role-vip';b.textContent='VIP · ดูอย่างเดียว';
       if(sr)sr.textContent='VIP · ดูอย่างเดียว';if(ms)ms.textContent='ตะวันฟาร์ม · VIP ดูอย่างเดียว';
@@ -6201,12 +6206,15 @@ function renderUsers(){
     rows.sort((a,b)=>(a.email||'').localeCompare(b.email||''));
     if(!rows.length){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--tx3)">ยังไม่มีผู้ใช้ในระบบ — กด เพิ่มผู้ใช้ใหม่ ด้านบน</td></tr>';return;}
     const meUid=firebase.auth().currentUser?.uid;
+    const canSuper=IS_SUPER||meUid===OWNER_UID;   // #534 ตั้ง/แก้ Super admin ได้เฉพาะ Super admin (หรือบัญชีเจ้าของ)
     const esc=s=>String(s||'').replace(/'/g,'').replace(/</g,'');
     tbody.innerHTML=rows.map(r=>{
       const initial=(r.displayName||r.email||'?').trim().charAt(0).toUpperCase()||'?';
       const isMe=r.uid===meUid;
       const roleBadge=!r.role
         ?'<span style="display:inline-flex;padding:3px 10px;border-radius:20px;font-size:var(--fs115);font-weight:700;background:var(--db);color:var(--d)">ไม่มีสิทธิ์</span>'
+        :r.role==='superadmin'
+        ?'<span style="display:inline-flex;padding:3px 10px;border-radius:20px;font-size:var(--fs115);font-weight:700;background:#1F2937;color:#FDE68A">Super admin</span>'
         :r.role==='admin'
         ?'<span style="display:inline-flex;padding:3px 10px;border-radius:20px;font-size:var(--fs115);font-weight:700;background:var(--pl);color:var(--p)">Admin</span>'
         :r.role==='vip'
@@ -6219,13 +6227,14 @@ function renderUsers(){
           <span><b style="display:block;font-size:calc(13px * var(--ui-scale))">${esc(r.displayName)||'(ไม่มีชื่อ)'}</b><small style="color:var(--tx3);font-size:var(--fs115)">${esc(r.email)||r.uid}${isMe?' · (คุณ)':''}</small></span>
         </div></td>
         <td style="padding:10px">${roleBadge}</td>
-        <td style="padding:10px"><select class="fi" style="padding:6px 8px;font-size:calc(12.5px * var(--ui-scale));width:auto" onchange="changeUserRole('${r.uid}',this.value,'${esc(r.email)}')">
-          <option value="staff"${r.role!=='admin'&&r.role!=='vip'?' selected':''}>staff</option>
+        <td style="padding:10px"><select class="fi" style="padding:6px 8px;font-size:calc(12.5px * var(--ui-scale));width:auto" onchange="changeUserRole('${r.uid}',this.value,'${esc(r.email)}')"${r.role==='superadmin'&&!canSuper?' disabled':''}>
+          <option value="staff"${r.role!=='admin'&&r.role!=='vip'&&r.role!=='superadmin'?' selected':''}>staff</option>
           <option value="vip"${r.role==='vip'?' selected':''}>VIP</option>
           <option value="admin"${r.role==='admin'?' selected':''}>admin</option>
+          ${canSuper||r.role==='superadmin'?`<option value="superadmin"${r.role==='superadmin'?' selected':''}>Super admin</option>`:''}
         </select></td>
         <td style="padding:10px;font-size:calc(12px * var(--ui-scale))">${lastLogin}</td>
-        <td style="padding:10px"><button class="btn btn-s" style="padding:4px 10px;font-size:var(--fs115)" onclick="removeUserEntry('${r.uid}','${esc(r.email)}')">🗑️ ลบ</button></td>
+        <td style="padding:10px">${r.role==='superadmin'&&!canSuper?'':`<button class="btn btn-s" style="padding:4px 10px;font-size:var(--fs115)" onclick="removeUserEntry('${r.uid}','${esc(r.email)}')">🗑️ ลบ</button>`}</td>
       </tr>`;
     }).join('');
   },err=>{
@@ -7295,7 +7304,7 @@ function fix440Ids(){return ["sl_fd_1790561245577_90hq","sl_fd_1790561245579_hbz
 const FIX444_T1=Date.parse('2026-11-04T06:39:52.582Z');
 function fix444Rows(){return [["cat1783083936056_3yp7_บลัง", -59.2, -112.6], ["cat1783083936056_mead_บลัง", 143.4, 30.4], ["cat1783083936056_331j_ไอแบ", 22, 20], ["cat1783083936056_746i_แอคต", 39.5, 32], ["cat1783083936056_bt6c_โซเด", 50, 46], ["cat1783083936056_h4un_โปตั", 15, 14], ["cat1783083936056_x70k_แอสม", 41.5, 34], ["cat1783083936056_xzmw_แลคโ", 319.63, 296.63], ["cat1783083936056_nppb_บิ๊ก", 62, 58], ["cat1783083936056_omtr_ข้อต", 16, 4], ["cat1783083936056_x8mp_ยอยก", 5, 1], ["cat1783083936056_o6w4_ทุ่น", 107, 104], ["cat1783083936056_wygw_บ่าท", 108, 103], ["cat1783083936056_b0p3_ใบพั", 195, 166], ["cat1783083936056_bckh_บู๊ต", 400, 300], ["cat1783083936056_2ghz_ทุ่น", 15, 6], ["sk1783142695358_9wx1", 2, 0], ["cat1787820647513_phia_ไลโซ", 15.5, 14], ["sk1789739607544_new1", 0, 79], ["cat1792218332258_u9t8_แลคโ", 51, 48]];}   // [id, ยอด ณ 13:39, ยอดที่ควรเป็น ณ 13:39]
 function fix444Run(){
-  if(APP_ROLE!=='admin'||!_dReal||unsynced())return;
+  if(!IS_SUPER||!_dReal||unsynced())return;   // #534
   if((D.deletedIds||[]).includes('fix444'))return;
   const items={};(D.inventoryItems||[]).forEach(i=>{if(i&&i.id)items[i.id]=i;});
   const since={};
@@ -7332,7 +7341,7 @@ function fix530Plan(){
   return {palm,inv};
 }
 function fix530Run(){
-  if(APP_ROLE!=='admin'||!_dReal||unsynced())return;
+  if(!IS_SUPER||!_dReal||unsynced())return;   // #534
   if((D.deletedIds||[]).includes('fix530'))return;
   try{if(sessionStorage.getItem('tw_fix530Asked'))return;sessionStorage.setItem('tw_fix530Asked','1');}catch(e){}
   const pl=fix530Plan();
@@ -7553,22 +7562,36 @@ window.addEventListener('online',()=>{if(unsynced()&&firebase.apps.length&&fireb
 //      pullRemote เช็ก updated ก่อน (ไม่กี่ไบต์) ไม่เปลี่ยน = ไม่โหลด · มีของค้างส่ง = รวมแล้วส่งเอง
 // #530 แถบเตือน admin: บอทสำรองทุกคืน (functions/audit.js) เจอช่องที่แก้แล้วกลับเป็นค่าเก่า → /tawan_audit/latest
 async function auditBarLoad(){
-  if(APP_ROLE!=='admin')return;
+  if(!IS_SUPER)return;   // #534 งานระบบ — Super admin เท่านั้น
   try{
     const a=(await firebase.database().ref('tawan_audit/latest').once('value')).val();
-    if(!a||!a.n)return;
-    let seen='';try{seen=localStorage.getItem('tw_auditSeen')||'';}catch(e){}
-    if(seen===a.day)return;
-    window._auditLast=a;
+    if(!a)return;
     const b=document.getElementById('audit-bar');if(!b)return;
-    b.innerHTML='⚠️ ข้อมูลถูกเขียนกลับ '+a.n+' ช่อง <button type="button" class="sync-retry" onclick="auditBarList()">ดู</button><button type="button" class="sync-retry" style="margin-left:0" onclick="auditBarOk()">รับทราบ</button>';
-    b.hidden=false;
+    let seen='';try{seen=localStorage.getItem('tw_auditSeen')||'';}catch(e){}
+    if(a.n&&seen!==a.day){
+      window._auditLast=a;b.className='sync-bar err audit-bar';
+      b.innerHTML='⚠️ ข้อมูลถูกเขียนกลับ '+a.n+' ช่อง <button type="button" class="sync-retry" onclick="auditBarList()">ดู</button><button type="button" class="sync-retry" style="margin-left:0" onclick="auditBarOk()">รับทราบ</button>';
+      b.hidden=false;return;
+    }
+    // #533 ข้อมูลที่ส่งทุกครั้งที่บันทึกโตเกินเกณฑ์ → ถึงเวลาย้ายข้อมูลเก่าออก (เตือนเดือนละครั้ง)
+    let sSeen='';try{sSeen=localStorage.getItem('tw_sizeSeen')||'';}catch(e){}
+    if(+a.mb>=SIZE_WARN_MB&&sSeen!==String(a.day).slice(0,7)){
+      window._auditLast=a;
+      b.className='sync-bar audit-bar';
+      b.innerHTML='📦 ข้อมูลโต '+a.mb+' MB · ถึงเวลาย้ายข้อมูลเก่า <button type="button" class="sync-retry" onclick="sizeBarOk()">รับทราบ</button>';
+      b.hidden=false;
+    }
   }catch(e){}
 }
 function auditBarList(){
   const a=window._auditLast;if(!a)return;
   const rows=(a.rows||[]).slice(0,15).map(r=>'• '+r.l+'\n   '+r.b+' → '+r.c).join('\n');
   alert('ตรวจคืน '+fD(a.day)+' · แก้แล้วกลับเป็นค่าเก่า\n\n'+rows+(a.n>15?'\n… อีก '+(a.n-15)+' ช่อง':'')+'\n\nให้ผู้ช่วย (Claude) ตรวจ/กู้คืนได้');
+}
+const SIZE_WARN_MB=1.2;   // #533 ~เม.ย. 70 (โต ~0.135 MB/เดือน · 30 พ.ย. 69 = 0.60) · 1.5 MB ≈ มือถือ 4G ส่ง ~12 วิ
+function sizeBarOk(){
+  const a=window._auditLast;try{localStorage.setItem('tw_sizeSeen',String((a&&a.day)||'').slice(0,7));}catch(e){}
+  const b=document.getElementById('audit-bar');if(b)b.hidden=true;
 }
 function auditBarOk(){
   const a=window._auditLast;try{localStorage.setItem('tw_auditSeen',(a&&a.day)||'');}catch(e){}

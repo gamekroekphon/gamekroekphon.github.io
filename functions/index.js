@@ -307,20 +307,25 @@ exports.nightlyBackup = onSchedule(
       await admin.database().ref("tawan_backups").update(del);
       logger.info("backup ok", day, "ponds", rec.ponds, "z", rec.z.length);
       // #530 ตรวจค่าที่ถูกเขียนกลับ (ก่อน 2 คืน → เมื่อคืน → คืนนี้) · พังก็ไม่กระทบการสำรอง
+      // #533 + ขนาดข้อมูลที่แอปส่งทุกครั้งที่บันทึก (gzip base64 = เท่ากับ tawan_app/z/d) · แอปเตือนเมื่อเกิน SIZE_WARN_MB
+      const mb = Math.round(rec.z.length / 1048576 * 100) / 100;
+      let rows = [];
       try {
         const get = async (k) => (await admin.database().ref(`tawan_backups/${k}/z`).get()).val();
         const [za, zb] = await Promise.all([get(addDays(day, -2)), get(addDays(day, -1))]);
-        if (za && zb) {
-          const rows = findReverts(unz(za), unz(zb), JSON.parse(json));
-          await admin.database().ref("tawan_audit/latest").set({
-            day, at: new Date().toISOString(), n: rows.length, rows: rows.slice(0, 40),
-          });
-          logger.info("audit", day, "reverts", rows.length);
-        } else {
-          logger.warn("audit: ไม่มีสำรองคืนก่อน — ข้าม", day);
-        }
+        if (za && zb) rows = findReverts(unz(za), unz(zb), JSON.parse(json));
+        else logger.warn("audit: ไม่มีสำรองคืนก่อน — ข้าม", day);
       } catch (e) {
         logger.error("audit failed", e);
+      }
+      try {
+        await admin.database().ref("tawan_audit/latest").set({
+          day, at: new Date().toISOString(), mb, n: rows.length, rows: rows.slice(0, 40),
+        });
+        await admin.database().ref(`tawan_audit/size/${day}`).set(mb);   // ไว้ดูแนวโน้ม
+        logger.info("audit", day, "reverts", rows.length, "MB", mb);
+      } catch (e) {
+        logger.error("audit write failed", e);
       }
     },
 );

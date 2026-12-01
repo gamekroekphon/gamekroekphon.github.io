@@ -3,21 +3,21 @@
     "users": {
       ".read": "auth != null && root.child('users').child(auth.uid).child('role').exists()",
       "$uid": {
-        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'superadmin' || auth.uid === 'pA5fkKuRsjc2tfGIMVWHoaDlE4A2' || (root.child('users').child(auth.uid).child('role').val() === 'admin' && data.child('role').val() !== 'superadmin' && newData.child('role').val() !== 'superadmin'))",
         "email": {
-          ".write": "auth != null && (($uid === auth.uid && root.child('users').child($uid).child('role').exists()) || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+          ".write": "auth != null && (($uid === auth.uid && root.child('users').child($uid).child('role').exists()) || (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('users').child(auth.uid).child('role').val() === 'superadmin'))"
         },
         "displayName": {
-          ".write": "auth != null && (($uid === auth.uid && root.child('users').child($uid).child('role').exists()) || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+          ".write": "auth != null && (($uid === auth.uid && root.child('users').child($uid).child('role').exists()) || (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('users').child(auth.uid).child('role').val() === 'superadmin'))"
         },
         "createdAt": {
-          ".write": "auth != null && (($uid === auth.uid && root.child('users').child($uid).child('role').exists()) || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+          ".write": "auth != null && (($uid === auth.uid && root.child('users').child($uid).child('role').exists()) || (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('users').child(auth.uid).child('role').val() === 'superadmin'))"
         },
         "lastLogin": {
           ".write": "auth != null && $uid === auth.uid && root.child('users').child($uid).child('role').exists()"
         },
         "role": {
-          ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'"
+          ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'superadmin' || auth.uid === 'pA5fkKuRsjc2tfGIMVWHoaDlE4A2' || (root.child('users').child(auth.uid).child('role').val() === 'admin' && data.val() !== 'superadmin' && newData.val() !== 'superadmin'))"
         }
       }
     },
@@ -30,7 +30,7 @@
       ".write": "auth != null && root.child('users').child(auth.uid).child('role').exists() && root.child('users').child(auth.uid).child('role').val() !== 'vip'"
     },
     "tawan_audit": {
-      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'"
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'superadmin'"
     },
     "tawan_events": {
       "$eventId": {
