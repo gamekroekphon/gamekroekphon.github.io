@@ -32,80 +32,70 @@ function itemLabel(x) {
   return x.name || x.itemName || x.date || x.month || x.weekEnd || x.closeDate || String(x.id);
 }
 
-// path (ไว้เทียบ) → {label (ไว้โชว์), v (JSON)}
-function flat(o, path, label, out) {
-  if (o && typeof o === "object" && !Array.isArray(o)) {
-    for (const k of Object.keys(o)) {
-      if (SKIP_LEAF.has(k)) continue;
-      flat(o[k], path + "/" + k, label ? label + " · " + k : k, out);
-    }
-  } else if (isIdArr(o)) {
-    for (const x of o) {
-      flat(x, path + "/#" + x.id, label + " · " + itemLabel(x), out);
-    }
-  } else {
-    out.set(path, {label, v: JSON.stringify(o === undefined ? null : o)});
-  }
-}
+// ไม่มีช่อง = false = ว่าง (เช่น useOnArrival ไม่ติ๊ก) นับเป็นค่าเดียวกัน กันแจ้งเตือนเกิน
+const J = (v) => JSON.stringify(v === undefined || v === false || v === "" ? null : v);
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const ufT = (o, k) => (isObj(o) && isObj(o._uf) && +o._uf[k]) || 0;
+const fmtT = (t) => new Date(t + 7 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
 
-function flatDoc(d) {
-  const out = new Map();
-  for (const k of Object.keys(d || {})) {
-    if (SKIP_TOP.has(k)) continue;
-    if (k === "ponds") {
-      for (const p of d.ponds || []) flat(p, "/ponds/" + p.id, "บ่อ " + p.name, out);
-      continue;
-    }
-    if (k === "electricityBills" && Array.isArray(d[k])) {
-      for (const b of d[k]) flat(b, "/elec/" + b.month + (b.tid || ""), "ค่าไฟ " + b.month, out);
-      continue;
-    }
-    flat(d[k], "/" + k, TOP_TH[k] || k, out);
-  }
-  return out;
-}
-
-// เวลาแก้รายช่อง (_uf) ทั้งก้อน: "path|ช่อง" → {t, l} · "path|*" = มีแถวนี้อยู่
-function ufDoc(d) {
-  const out = new Map();
-  const walk = (o, path, label) => {
-    if (!o || typeof o !== "object") return;
-    if (Array.isArray(o)) {
-      if (isIdArr(o)) o.forEach((x) => walk(x, path + "/#" + x.id, label + " · " + itemLabel(x)));
-      return;
-    }
-    out.set(path + "|*", {t: 0, l: label});
-    if (o._uf) for (const k of Object.keys(o._uf)) out.set(path + "|" + k, {t: +o._uf[k] || 0, l: label + " · " + k});
-    for (const k of Object.keys(o)) if (k !== "_uf" && Array.isArray(o[k])) walk(o[k], path + "/" + k, label);
-  };
-  for (const k of Object.keys(d || {})) {
-    if (k === "ponds") (d.ponds || []).forEach((p) => walk(p, "/ponds/" + p.id, "บ่อ " + p.name));
-    else if (Array.isArray(d[k]) && isIdArr(d[k])) walk(d[k], "/" + k, TOP_TH[k] || k);
-  }
-  out.set("|*", {t: 0, l: ""});
-  if (d && d._uf) for (const k of Object.keys(d._uf)) out.set("|" + k, {t: +d._uf[k] || 0, l: k});
-  return out;
-}
-
+// #533 เดิมแตกทั้ง 3 ก้อนเป็นตารางทุกช่อง → หน่วยความจำ 256 MB ไม่พอ (คืน 1 ธ.ค. 69 ล่ม)
+//      ตอนนี้ไล่ทีละชั้น ข้ามส่วนที่เมื่อคืนกับคืนนี้ไม่เปลี่ยน (ค่าถูกทับต้องเปลี่ยนเมื่อคืน หรือคืนนี้)
 // a = ก่อน 2 คืน · b = เมื่อคืน · c = คืนนี้ (object ข้อมูลแอป)
 function findReverts(a, b, c) {
-  const fa = flatDoc(a), fb = flatDoc(b), fc = flatDoc(c);
   const rows = [];
-  for (const [p, cv] of fc) {
-    const av = fa.get(p), bv = fb.get(p);
-    if (!av || !bv) continue;
-    if (cv.v === av.v && bv.v !== av.v) rows.push({l: cv.label, b: bv.v.slice(0, 80), c: cv.v.slice(0, 80)});
-  }
-  // #530 หลังมี _uf: ช่องที่เวลาแก้ "ถอยหลัง" (คืนนี้เก่ากว่าเมื่อคืน หรือหายไป) = ถูกเครื่องค้างส่งทับแน่นอน
-  const ub = ufDoc(b), uc = ufDoc(c);
-  for (const [p, t] of ub) {
-    const tc = uc.get(p);
-    if (tc === undefined && !uc.has(p.slice(0, p.lastIndexOf("|")) + "|*")) continue;   // แถวถูกลบทั้งแถว
-    if (p.endsWith("|*")) continue;
-    if (!tc || tc.t < t.t) rows.push({l: t.l, b: "แก้ " + new Date(t.t + 7 * 3600e3).toISOString().slice(0, 16).replace("T", " "), c: "ถูกทับด้วยค่าเก่า"});
+  const walk = (av, bv, cv, label) => {
+    const sb = J(bv), sc = J(cv);
+    if (sb === sc && sb === J(av)) return;
+    if (isIdArr(av) || isIdArr(bv) || isIdArr(cv)) {
+      const m = (arr) => {
+        const r = new Map();
+        (Array.isArray(arr) ? arr : []).forEach((x) => { if (x && x.id != null) r.set(String(x.id), x); });
+        return r;
+      };
+      const ma = m(av), mb = m(bv);
+      for (const [id, xc] of m(cv)) walk(ma.get(id), mb.get(id), xc, label + " · " + itemLabel(xc));
+      return;
+    }
+    if (isObj(av) || isObj(bv) || isObj(cv)) {
+      if (!isObj(cv)) return;   // ทั้งก้อนหาย = ลบ ไม่ใช่ทับ
+      // _uf: เวลาแก้ "ถอยหลัง" = เครื่องค้างส่งเอาของเก่ามาทับแน่นอน
+      if (isObj(bv) && isObj(bv._uf)) {
+        for (const k of Object.keys(bv._uf)) {
+          const t = +bv._uf[k] || 0;
+          if (ufT(cv, k) < t) rows.push({l: label + " · " + k, b: "แก้ " + fmtT(t), c: "ถูกทับด้วยค่าเก่า"});
+        }
+      }
+      const keys = new Set([...Object.keys(isObj(av) ? av : {}), ...Object.keys(isObj(bv) ? bv : {}), ...Object.keys(cv)]);
+      for (const k of keys) {
+        if (SKIP_LEAF.has(k)) continue;
+        if (ufT(cv, k) > ufT(bv, k)) continue;   // คืนนี้มีคนแก้ช่องนี้จริง (ปิดรอบ · แก้กลับเอง) ไม่ใช่ถูกทับ
+        walk(isObj(av) ? av[k] : undefined, isObj(bv) ? bv[k] : undefined, cv[k], label ? label + " · " + k : k);
+      }
+      return;
+    }
+    const sa = J(av);
+    if (sc === sa && sb !== sa) rows.push({l: label, b: sb.slice(0, 80), c: sc.slice(0, 80)});
+  };
+  const elec = (d) => {
+    const o = {};
+    ((d && d.electricityBills) || []).forEach((x) => { if (x && x.month) o[x.month + (x.tid || "")] = x; });
+    return o;
+  };
+  const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {}), ...Object.keys(c || {})]);
+  for (const k of keys) {
+    if (SKIP_TOP.has(k) || k === "_uf") continue;
+    if (k === "ponds") {
+      const m = (d) => new Map(((d && d.ponds) || []).map((p) => [p.id, p]));
+      const ma = m(a), mb = m(b);
+      for (const [id, pc] of m(c)) walk(ma.get(id), mb.get(id), pc, "บ่อ " + pc.name);
+    } else if (k === "electricityBills") {
+      walk(elec(a), elec(b), elec(c), "ค่าไฟ");
+    } else {
+      walk(a && a[k], b && b[k], c && c[k], TOP_TH[k] || k);
+    }
   }
   const seen = new Set();
   return rows.filter((r) => !seen.has(r.l) && seen.add(r.l));
 }
 
-module.exports = {unz, flatDoc, findReverts};
+module.exports = {unz, findReverts};

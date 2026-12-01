@@ -289,7 +289,8 @@ exports.billNotify = onValueCreated(
 // ---------------------------------------------------------------------------
 
 exports.nightlyBackup = onSchedule(
-    {schedule: "0 3 * * *", timeZone: "Asia/Bangkok", region: "asia-southeast1"},
+    // #533 memory: เทียบสำรอง 3 ก้อน (~5 MB ต่อก้อน) — 256 MB เดิมไม่พอ (คืน 1 ธ.ค. 69 ล่ม)
+    {schedule: "0 3 * * *", timeZone: "Asia/Bangkok", region: "asia-southeast1", memory: "1GiB", timeoutSeconds: 300},
     async () => {
       const json = await readAppJson();
       if (!json) {
