@@ -5769,7 +5769,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 536;
+const APP_BUILD = 537;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -8582,6 +8582,16 @@ function pondFeedBaseOnDate(p,d){
   const ph=partialTotals(((p&&p.partialHarvests)||[]).filter(r=>!d||!r.date||r.date<=d)).count;
   return Math.max(0,release-ph);
 }
+// ══ #539 ฐาน "กก./แสน" = ยอดซื้อ (ไม่รวมแถม) — พี่ถาม 1 ธ.ค. 69
+//    10 บ่อปิด: กุ้งที่จับได้ ≈ ยอดซื้อ (เฉลี่ย 101.5%) · แถม 10–27% ไม่สัมพันธ์กับรอด → กก./แสนยอดซื้อ ≈ อาหารต่อแสนตัวที่อยู่จริง
+//    หลังพาเชียลหักตามสัดส่วน (ฐานซื้อ+แถม × ยอดซื้อ ÷ ซื้อ+แถม) ไม่ติดลบ · ใช้เฉพาะตัวเลข กก./แสน — จำนวนกุ้งจริงยังใช้ pondFeedBaseOnDate
+const FEED_BASE_BUY=true;
+function feedBaseFull(p){return FEED_BASE_BUY&&(+p.stock>0)?+p.stock:pRelease(p);}
+function feedBaseOnDate(p,d){
+  const b=pondFeedBaseOnDate(p,d);if(b==null||!FEED_BASE_BUY)return b;
+  const rel=pRelease(p),buy=+p.stock||0;
+  return rel>0&&buy>0?b*buy/rel:b;
+}
 // ── FCR ประเมิน = อาหารสะสม ÷ (กุ้งที่ยังอยู่ในบ่อ + ที่พาเชียลไปแล้ว) — อาหารถูกกินโดยกุ้งทั้ง 2 ส่วน ──
 // ══════ เกณฑ์ FCR ของฟาร์ม (entry #256 → แก้เป็นนับครั้งที่สุ่มใน #402) ══════
 // #478 (15 พ.ย. 69 พี่สั่ง): สุ่มครั้งที่ 1 = 1.0 · ครั้งที่ 2 = 1.1 · +0.1 ทุกครั้งที่สุ่ม (ทุกสัปดาห์) · เพดาน 1.7 แล้วค้างไว้ · ก่อนสุ่ม = 1.0
@@ -10007,8 +10017,8 @@ function renderPondDetail(id){
   const biomass=getLatestBiomass(p);
   const feedLog=sortLogArr('feedLog',p.feedLog||[]);const latFeed=feedLog.length?feedLog[feedLog.length-1]:null;
   // ฐาน กก./แสนตัว = ยอดปล่อย หักตัวที่พาเชียลไปแล้ว ณ วันที่ให้อาหารนั้น
-  const per100kBase=latFeed?pondFeedBaseOnDate(p,latFeed.date):null;
-  const per100kCut=per100kBase!=null&&pRelease(p)>0&&per100kBase<pRelease(p);   // หักพาเชียลไปแล้วหรือยัง
+  const per100kBase=latFeed?feedBaseOnDate(p,latFeed.date):null;   // #539
+  const per100kCut=per100kBase!=null&&feedBaseFull(p)>0&&per100kBase<feedBaseFull(p)-0.5;   // หักพาเชียลไปแล้วหรือยัง
   const per100k=latFeed&&latFeed.totalFeed?feedPer100k(latFeed.totalFeed,per100kBase):null;
   const waterLog=sortLogArr('waterLog',p.waterLog||[]);const latWater=waterLog.length?waterLog[waterLog.length-1]:null;
   const pdg=getPDG(samples);
@@ -10057,9 +10067,9 @@ function renderPondDetail(id){
       <div style="font-size:var(--fs10);color:#16a34a;margin-top:3px">กก.${latFeed?(latFeed.date===today()?' (วันนี้)':' ('+fD(latFeed.date)+')'):''}</div>
     </div>
     <div style="background:#f0fdf4;border:0.5px solid #bbf7d0;border-radius:10px;padding:10px 12px">
-      <div style="font-size:var(--fs10);color:#16a34a;margin-bottom:4px">กก./แสนตัว</div>
+      <div style="font-size:var(--fs10);color:#16a34a;margin-bottom:4px">กก./แสน · ยอดซื้อ</div>
       <div style="font-size:calc(22px * var(--ui-scale));font-weight:500;color:#15803d;line-height:1">${per100k!=null?per100k.toFixed(1):'—'}</div>
-      <div style="font-size:var(--fs10);color:#16a34a;margin-top:3px">${per100kCut?'ฐาน '+Math.round(per100kBase).toLocaleString()+' ตัว (หักพาเชียล)':'กก./แสนตัว'}</div>
+      <div style="font-size:var(--fs10);color:#16a34a;margin-top:3px">${per100k!=null&&FEED_BASE_BUY?'ซื้อ+แถม '+(feedPer100k(latFeed.totalFeed,pondFeedBaseOnDate(p,latFeed.date))||0).toFixed(1)+(per100kCut?' · หักพาเชียล':''):(per100kCut?'ฐาน '+Math.round(per100kBase).toLocaleString()+' ตัว (หักพาเชียล)':'กก./แสนตัว')}</div>
     </div>
     <div style="background:#f0fdf4;border:0.5px solid #bbf7d0;border-radius:10px;padding:10px 12px">
       <div style="font-size:var(--fs10);color:#16a34a;margin-bottom:4px">อาหารรวม</div>
@@ -10240,7 +10250,7 @@ function renderPondDetail(id){
     <div class="pd-k${pdOverRel?' warn':''}"><div class="l">อัตรารอดยอดแถม</div><div class="v">${lat&&lat.survivalRate!=null?lat.survivalRate+'<small>%</small>':'—'}</div>
       <div class="s">${pdOverRel?'<b>⚠️ เกินยอดปล่อย</b> · ':''}${(()=>{const st=parseFloat(p.stock)||0,rel=pRelease(p),sv=lat&&lat.survivalRate!=null?+lat.survivalRate:null;return sv!=null&&st>0&&rel>st?'<span class="nw">อัตรารอดยอดซื้อ <b>'+(Math.round(sv*rel/st*10)/10)+'%</b></span>':'';})()}</div></div>
     <div class="pd-k"><div class="l">อาหารรวม</div><div class="v">${(()=>{const t=pdFeedTotal(p);return t>0?pdT(t):'—';})()}</div>
-      <div class="s">${latFeed&&latFeed.totalFeed!=null?(latFeed.date?fD(latFeed.date).replace(/\s\d{2}$/,'')+' ':'')+'<span class="nw">กิน '+latFeed.totalFeed.toLocaleString()+' กก.</span>':''}${per100k!=null?' · <span class="nw">'+per100k.toFixed(1)+' กก./แสน</span>':''}${fcr!=null?' · FCR <b class="'+(pdFcrT!=null&&parseFloat(fcr)>pdFcrT+0.005?'dn':'')+'">'+fcr+'</b>':''}</div></div>
+      <div class="s">${latFeed&&latFeed.totalFeed!=null?(latFeed.date?fD(latFeed.date).replace(/\s\d{2}$/,'')+' ':'')+'<span class="nw">กิน '+latFeed.totalFeed.toLocaleString()+' กก.</span>':''}${per100k!=null?' · <span class="nw">'+per100k.toFixed(1)+' กก./แสน'+(FEED_BASE_BUY?'ซื้อ':'')+'</span>':''}${fcr!=null?' · FCR <b class="'+(pdFcrT!=null&&parseFloat(fcr)>pdFcrT+0.005?'dn':'')+'">'+fcr+'</b>':''}</div></div>
   </div>`;
   // ── ค่าน้ำแถวเดียว (แทนเกจ 4 อัน) · แดง/ส้มเฉพาะตัวที่ผิด · ไม่มีค่าไม่โชว์
   const pdWqItems=last?[['pH','phM','phA'],['DO','doM','doA'],['ALK','alk',null],['อุณหภูมิ','tM','tA'],['NO₂','no2',null],['NH₄','nh4',null]]
@@ -10754,10 +10764,10 @@ function pdFeedGrowthRows(p){
     const feed=fl.reduce((s,f)=>s+(parseFloat(f.totalFeed)||0),0);
     const fedDays=new Set(fl.map(f=>f.date)).size;
     const fpd=fedDays?feed/fedDays:0;
-    const base=pondFeedBaseOnDate(p,b.date);
+    const base=feedBaseOnDate(p,b.date);
     const kpl=feedPer100k(fpd,base);
     const endD=fl.reduce((m,f)=>f.date>m?f.date:m,'');
-    const kplEnd=endD?feedPer100k(fl.filter(f=>f.date===endD).reduce((s,f)=>s+(parseFloat(f.totalFeed)||0),0),pondFeedBaseOnDate(p,endD)):null;
+    const kplEnd=endD?feedPer100k(fl.filter(f=>f.date===endD).reduce((s,f)=>s+(parseFloat(f.totalFeed)||0),0),feedBaseOnDate(p,endD)):null;
     const adg=(parseFloat(b.abw)-parseFloat(a.abw))/days;
     const bA=sampleInPondBiomass(p,a),bB=sampleInPondBiomass(p,b);
     const fr=(bA!=null&&bB!=null&&(bA+bB)>0)?fpd/((bA+bB)/2)*100:null;
@@ -15618,13 +15628,13 @@ function fcLoadPond(){
   //    เดิมที่นี่ใช้ "บันทึกล่าสุดวันเดียว" ส่วนการ์ดต้นทุนใช้ "เฉลี่ย 7 วัน" → 2 หน้าให้เลขคนละค่าจากข้อมูลชุดเดียวกัน
   //    วันที่ให้อาหารผิดปกติวันเดียวจะเหวี่ยงคาดการณ์ทั้งชุด ถ้ายึดวันเดียว
   const _act=pondFeedPerDay(p);
-  let fdRateNow=_act?(feedPer100k(_act.kg,pondFeedBaseOnDate(p))||0):0;
+  let fdRateNow=_act?(feedPer100k(_act.kg,feedBaseOnDate(p))||0):0;
   let fdSrc=_act?(_act.src==='actual'?('เฉลี่ยที่ให้จริง '+_act.n+' วันล่าสุด'):('จากบันทึกล่าสุด '+fD(_act.date))):'';
   if(!(fdRateNow>0)&&lat&&lat.abw>0&&lat.survivalRate!=null&&pRelease(p)>0){
     const r0=bcFeedRateFormula(age,lat.abw);
     if(r0!=null){
       const bio0=getLatestBiomass(p)||0;   // biomass ในบ่อจริง (หักพาเชียลแล้ว) — กุ้งที่จับไปแล้วไม่ได้กินอาหารวันนี้
-      fdRateNow=feedPer100k(bio0*r0/100,pondFeedBaseOnDate(p))||0;
+      fdRateNow=feedPer100k(bio0*r0/100,feedBaseOnDate(p))||0;
       fdSrc='ยังไม่มีบันทึกอาหาร — ใช้ค่าที่สูตรแนะนำ';
     }
   }
@@ -15671,7 +15681,7 @@ function fcResetField(k){
 }
 // ── สภาพบ่อ ณ วัน d ข้างหน้า (off = ส่วนต่างอัตรารอดที่ลองสมมติ เช่น ±5) ──
 //    ABW ไม่ขึ้นกับอัตรารอด เปลี่ยนแค่จำนวนตัวที่เหลือ
-let _fcPhCount=0;   // จำนวนตัวที่พาเชียลไปแล้วของบ่อที่เลือก (หักออกจากคาดการณ์)
+let _fcPhCount=0,_fcBuyRatio=1;   // #539 _fcBuyRatio = ยอดซื้อ ÷ ซื้อ+แถม (ฐาน กก./แสน ยอดซื้อ)   // จำนวนตัวที่พาเชียลไปแล้วของบ่อที่เลือก (หักออกจากคาดการณ์)
 function fcSnap(d,off){
   const abw=_fcG('fc-abw')+_fcG('fc-pdg')*d;
   const surv=Math.max(0,_fcG('fc-surv')+(off||0)-_fcG('fc-decl')*(d/10));
@@ -15687,7 +15697,7 @@ function fcSnap(d,off){
   //    ให้ตรงกับ pondFeedBaseOnDate() ที่หน้ารายละเอียดบ่อ/กราฟใช้ จะได้เทียบกันได้
   //    ⚠️ ต้องใช้ตัวหารเดียวกันทั้ง 3 จุดในฟังก์ชันนี้ (คำนวณ fd100k / หา factor / แปลงกลับเป็น fdDay)
   //       ไม่งั้นค่าที่ผู้ใช้กรอกกับที่สูตรคำนวณจะอยู่คนละฐาน แล้วอาหาร/วัน เพี้ยน ──
-  const fdBase=Math.max(0,rel-_fcPhCount);
+  const fdBase=Math.max(0,rel-_fcPhCount)*_fcBuyRatio;   // #539 ฐานยอดซื้อ (ตัวหารเดียวกันทั้ง 3 จุด)
   const doc=_fcDOC0+d;
   const rate=bcFeedRateFormula(doc,abw);
   let fdDay=(rate!=null&&bio>0)?bio*rate/100:null;
@@ -15799,7 +15809,8 @@ function fcCalc(){
   const DOC0=docAge(p.startDate,fcAnchor())||0;
   const dNow=Math.max(0,dDiff(fcAnchor(),today()));
   _fcDOC0=DOC0;
-  _fcPhCount=partialTotals(p.partialHarvests).count;   // กุ้งที่พาเชียลไปแล้วต้องไม่ถูกนับว่ายังอยู่ในบ่อ
+  _fcPhCount=partialTotals(p.partialHarvests).count;
+  _fcBuyRatio=FEED_BASE_BUY&&pRelease(p)>0&&+p.stock>0?(+p.stock)/pRelease(p):1;   // #539   // กุ้งที่พาเชียลไปแล้วต้องไม่ถูกนับว่ายังอยู่ในบ่อ
   const pd=_fcPickedDays();
   const sP=fcSnap(pd,0),now=fcSnap(dNow,0);
   const ytgt=_fcG('fc-ytgt')||PARTIAL_YIELD_TARGET;
@@ -18086,7 +18097,7 @@ function renderPdFeedHistory(p){
   if(!rec.length){tbl.innerHTML='<p style="color:var(--tx3);text-align:center;padding:20px;font-style:italic">ยังไม่มีข้อมูลอาหารของบ่อนี้ — บันทึกได้ที่หน้า "อาหาร & FCR"</p>';return;}
   // กก./แสน ของวันนั้น (#369) — อาหารรวมทั้งวัน ÷ ฐานกุ้งวันนั้น (สูตรเดียวกับแท่ง 14 วันใน renderPdFeedSummary)
   const dayKg={};(p.feedLog||[]).forEach(f=>{if(f&&f.date)dayKg[f.date]=(dayKg[f.date]||0)+(parseFloat(f.totalFeed)||0);});
-  const kplTxt=d=>{const v=feedPer100k(dayKg[d],pondFeedBaseOnDate(p,d));return v!=null?v.toFixed(1):'-';};
+  const kplTxt=d=>{const v=feedPer100k(dayKg[d],feedBaseOnDate(p,d));return v!=null?v.toFixed(1):'-';};
   const tableHtml=`<div class="pd-hist-tblwrap"><div style="overflow-x:auto"><table class="tbl"><thead><tr><th></th><th>วันที่</th><th>อายุ</th><th>ยี่ห้อ/เบอร์</th><th style="text-align:right">อาหาร (กก.)</th><th style="text-align:right">กก./แสน</th><th>หมายเหตุ</th></tr></thead><tbody>${
     rec.map((r,i)=>{
       const ageCalc=docAge(p.startDate,r.date)??r.age;
@@ -18141,7 +18152,7 @@ function renderPdFeedSummary(p){
     (byDay[f.date]=byDay[f.date]||{d:f.date,kg:0,recs:[]}).kg+=kg;byDay[f.date].recs.push(f);});
   const fl=Object.values(byDay).sort((a,b)=>a.d.localeCompare(b.d));
   if(!fl.length){el.innerHTML='<div style="color:var(--tx3);font-size:calc(13px * var(--ui-scale));padding:7px 0">ยังไม่มีข้อมูลอาหาร</div>';return;}
-  const kpl=x=>feedPer100k(x.kg,pondFeedBaseOnDate(p,x.d))||0;
+  const kpl=x=>feedPer100k(x.kg,feedBaseOnDate(p,x.d))||0;
   fl.forEach(x=>x.k=kpl(x));
   const last=fl[fl.length-1];
   const lastBrand=pdFeedBrandOf(last.recs[last.recs.length-1]);
@@ -18174,10 +18185,10 @@ function renderPdFeedSummary(p){
     +'<span>รวม <b>'+Math.round(tot).toLocaleString()+'</b> กก.</span>';
   el.innerHTML='<div class="pd-fs-tiles">'
       +'<div><span>ล่าสุด '+fD(last.d)+'</span><b>'+Math.round(last.kg).toLocaleString()+'</b> กก.</div>'
-      +'<div><span>กก./แสน</span><b>'+last.k.toFixed(1)+'</b></div>'
+      +'<div><span>กก./แสน'+(FEED_BASE_BUY?'ซื้อ':'')+'</span><b>'+last.k.toFixed(1)+'</b></div>'
       +'<div class="br"><span>เบอร์</span><b>'+mpEsc(lastBrand)+'</b></div></div>'
     +step
-    +'<div class="pd-fs-lbl">14 วันล่าสุด · กก./แสน</div><div class="pd-fs-bars">'+bars+'</div><div class="pd-fs-bx">'+bx+'</div>'
+    +'<div class="pd-fs-lbl">14 วันล่าสุด · กก./แสน'+(FEED_BASE_BUY?'ซื้อ':'')+'</div><div class="pd-fs-bars">'+bars+'</div><div class="pd-fs-bx">'+bx+'</div>'
     +'<div class="pd-fs-leg">เขียวเข้ม = วันที่ขึ้นอาหาร · ลาย = ไม่ได้กรอก</div>'
     +'<div class="pd-fs-lbl">เบอร์อาหารรอบนี้</div><div class="pd-fs-brand">'+brandBar+'</div><div class="pd-fs-bl">'+brandLeg+'</div>'
     +'<div class="pd-fs-lbl" style="margin-top:14px">ประวัติรายวัน</div>';
@@ -19478,7 +19489,7 @@ const AI_TOOLS={
     const used={};getStockItemsForPond(p.id,pondCostStartDate(p),td).forEach(i=>{const k=i.name;used[k]=used[k]||{item:k,qty:0,unit:i.unit,value:0};used[k].qty+=i.qty||0;used[k].value+=(i.qty||0)*(i.unitPrice||0);});
     return{pond:p.name,zone:pondZone(p),age:pondCurAge(p),start:p.startDate,hatchery:p.hatchery,stock_order:p.stock,release:pRelease(p),rai:p.size,
       samples:sortedSamples(p).map(s=>aiClean({date:s.date,age:recAge(p,s),size_per_kg:s.abw?aiR(1000/s.abw,0):null,abw_g:aiR(s.abw,2),survival_pct:s.survivalRate,pdg:typeof samplePdg==='function'?samplePdg(p.samples,s):null})),
-      feed:sortLogArr('feedLog',(p.feedLog||[]).slice()).filter(inR).map(r=>aiClean({date:r.date,kg:aiR(r.totalFeed,1),brand:feedRecLabel(r),kg_per_100k:aiR(feedPer100k(r.totalFeed,pondFeedBaseOnDate(p,r.date)),1)})),
+      feed:sortLogArr('feedLog',(p.feedLog||[]).slice()).filter(inR).map(r=>aiClean({date:r.date,kg:aiR(r.totalFeed,1),brand:feedRecLabel(r),kg_per_100k:aiR(feedPer100k(r.totalFeed,feedBaseOnDate(p,r.date)),1)})),
       water:(p.records||[]).filter(inR).slice().sort((x,y)=>x.date.localeCompare(y.date)).map(r=>{const o={date:r.date};W.forEach(k=>{if(r[k]!=null&&r[k]!=='')o[k==='mg_'?'mg':k]=r[k];});const wc=wqcParse(r.notes);if(wc.cols.length)o.color=wc.cols.join('+');if(wc.rest)o.note=wc.rest;return o;}),
       mortality:(p.mortalityLog||[]).filter(inR).map(r=>aiClean({date:r.date,dead:r.count,cause:r.cause})),
       lab_latest:(p.labResults||[]).slice().sort((x,y)=>(x.date||'').localeCompare(y.date||'')).slice(-3).map(r=>aiClean({date:r.date,tcbs_green:r.tcbsGreen,tcbs_yellow:r.tcbsYellow,hepato_green:r.hepatoGreen,hepato_yellow:r.hepatoYellow,ehp:r.ehp,ehp_larva:r.ehpLarva,hepato:r.hepato,note:r.notes})),
@@ -20122,7 +20133,7 @@ function feedGridRow(p,d,feedItems){
     <td style="text-align:right">${prev&&prev.totalFeed!=null?prev.totalFeed.toFixed(1):'-'}</td>
     <td style="text-align:right"><input type="number" step="0.1" class="fi" style="width:90px;text-align:right" id="fdg-${rid}-total" value="${suggestedTotal!=null?suggestedTotal:''}" placeholder="0.0" data-prev="${prev&&prev.totalFeed!=null?prev.totalFeed:''}" oninput="fdMixCalc('${rid}')"><div class="fdg-tot" id="fdg-${rid}-tot" hidden></div><div class="fdg-jump" id="fdg-${rid}-jump" hidden></div>${sugV!=null?`<button type="button" class="fdg-sug" id="fdg-${rid}-sug" data-v="${sugV}" onclick="fdUseSug('${rid}')"${suggestedTotal!=null&&suggestedTotal!==prev.totalFeed?' hidden':''}>ลดตามกุ้ง ≈ ${sugV.toLocaleString()} ↵</button>`:''}</td>
     <td style="text-align:right" id="fdg-${rid}-rate">${rateTxt}</td>
-    <td style="text-align:right" id="fdg-${rid}-k100" data-base="${pondFeedBaseOnDate(p,d)||''}">-</td>
+    <td style="text-align:right" id="fdg-${rid}-k100" data-base="${feedBaseOnDate(p,d)||''}">-</td>
     <td><select class="fi" style="width:220px${suggestedStock?'':';border-color:var(--w);background:var(--wb)'}" id="fdg-${rid}-stock" onchange="fdGridStockPick('${rid}')"><option value="">-- เลือกเบอร์อาหาร --</option>${fdFeedOpts(feedItems,suggestedStock,false)}</select><button type="button" class="fdg-mixb" id="fdg-${rid}-mixbtn" onclick="fdMixAdd('${rid}')" title="เพิ่มเบอร์" aria-label="เพิ่มเบอร์อาหาร">＋</button></td>
     ${APP_ROLE==='admin'?`<td style="text-align:right;color:var(--pd);font-weight:600">${pondFeedCost(p)?Math.round(pondFeedCost(p)).toLocaleString()+' บ.':'-'}</td>`:''}
     <td><input type="text" class="fi" style="width:120px" id="fdg-${rid}-notes" value="${existing?.notes||''}" placeholder="-"></td>
@@ -20212,7 +20223,7 @@ function renderFeedGrid(){
   // คอลัมน์ "ต้นทุนอาหารสะสม" เห็นเฉพาะ admin (ข้อมูลการเงิน) — เลขชุดเดียวกับที่ auto-fill ตอนปิดรอบ
   wrap.innerHTML=banner+fdChipsHtml(ponds,d,feedItems)+`<table class="tbl" style="white-space:nowrap"><thead><tr>
     <th>บ่อ</th><th>อายุ</th><th style="text-align:right">Biomass</th><th style="text-align:right">เมื่อวาน</th>
-    <th style="text-align:right">อาหารวันนี้ (กก.)</th><th style="text-align:right">Feed Rate</th><th style="text-align:right">กก./แสน</th>
+    <th style="text-align:right">อาหารวันนี้ (กก.)</th><th style="text-align:right">Feed Rate</th><th style="text-align:right">กก./แสน${FEED_BASE_BUY?'ซื้อ':''}</th>
     <th>สต็อกที่ตัด</th>${APP_ROLE==='admin'?'<th style="text-align:right">ต้นทุนอาหารสะสม</th>':''}<th>หมายเหตุ</th>
   </tr></thead><tbody>${ponds.map(p=>feedGridRow(p,d,feedItems)).join('')}</tbody>${fdGridFoot(ponds,d)}</table>`;
   ponds.forEach(p=>fdMixCalc(p.id));
@@ -20685,7 +20696,7 @@ function renderSampleChart(){
   const pid=spChartPond();if(!pid){if(spCh){spCh.destroy();spCh=null;}return;}   // โซนนี้ยังไม่มีบ่อที่เคยสุ่ม → ล้างกราฟของโซนก่อน
   const p=pond(pid);if(spCh){spCh.destroy();spCh=null;}
   const sizePts=(p.samples||[]).filter(r=>r.plCount).map(r=>({x:recAge(p,r),y:r.plCount}));
-  const feedPts=(p.feedLog||[]).filter(r=>r.totalFeed&&r.date).map(r=>{const v=feedPer100k(r.totalFeed,pondFeedBaseOnDate(p,r.date));return v!=null?{x:recAge(p,r),y:parseFloat(v.toFixed(2))}:null}).filter(Boolean);
+  const feedPts=(p.feedLog||[]).filter(r=>r.totalFeed&&r.date).map(r=>{const v=feedPer100k(r.totalFeed,feedBaseOnDate(p,r.date));return v!=null?{x:recAge(p,r),y:parseFloat(v.toFixed(2))}:null}).filter(Boolean);
   spCh=new Chart(document.getElementById('sampleChart'),{type:'line',data:{datasets:[
     {label:'ไซส์ (ตัว/กก.)',data:sizePts,borderColor:'#0f6e56',backgroundColor:'#0f6e5622',tension:.3,pointRadius:5,fill:true,yAxisID:'y'},
     {label:'การกิน (กก./แสน)',data:feedPts,borderColor:'#EA580C',backgroundColor:'transparent',tension:.3,pointRadius:3,fill:false,borderDash:[4,3],yAxisID:'y2'},
@@ -21613,7 +21624,7 @@ function renderCmpFeed(){
   const lblMap={per100k:'การกิน (กก./แสน)',daily:'อาหารต่อวัน (กก.)',cumulative:'อาหารสะสม (กก.)'};
   const datasets=getSelPonds().map((p,i)=>{
     const col=COLORS[i%COLORS.length];let pts=[];
-    if(metric==='per100k'){pts=(p.feedLog||[]).filter(r=>r.totalFeed&&r.date).map(r=>{const v=feedPer100k(r.totalFeed,pondFeedBaseOnDate(p,r.date));return v!=null?{x:recAge(p,r),y:parseFloat(v.toFixed(2))}:null}).filter(Boolean);}
+    if(metric==='per100k'){pts=(p.feedLog||[]).filter(r=>r.totalFeed&&r.date).map(r=>{const v=feedPer100k(r.totalFeed,feedBaseOnDate(p,r.date));return v!=null?{x:recAge(p,r),y:parseFloat(v.toFixed(2))}:null}).filter(Boolean);}
     else if(metric==='daily'){pts=(p.feedLog||[]).filter(r=>r.totalFeed&&r.date).map(r=>({x:recAge(p,r),y:r.totalFeed}));}
     else{let cum=0;pts=(p.feedLog||[]).filter(r=>r.totalFeed&&r.date).sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(r=>{cum+=r.totalFeed;return{x:recAge(p,r),y:parseFloat(cum.toFixed(1))};});}
     return{label:`บ่อ ${p.name}`,data:pts,borderColor:col,backgroundColor:col+'33',tension:.3,pointRadius:3,fill:false};
@@ -23175,7 +23186,7 @@ function chTimelineHtml(p,c){
     (c.feedLog||[]).filter(r=>r&&r.date&&(parseFloat(r.totalFeed)||0)>0)
       .sort((a,b)=>String(a.date).localeCompare(String(b.date)))
       .forEach(r=>{
-        const base=pondFeedBaseOnDate(c,r.date);
+        const base=feedBaseOnDate(c,r.date);
         if(!base||base<=0)return;
         const per=(parseFloat(r.totalFeed)||0)/(base/100000);
         CH_FEED_STEPS.forEach(st=>{
