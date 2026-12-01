@@ -5769,7 +5769,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 535;
+const APP_BUILD = 536;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -6216,7 +6216,20 @@ function renderUsers(){
     rows.sort((a,b)=>(a.email||'').localeCompare(b.email||''));
     if(!rows.length){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--tx3)">ยังไม่มีผู้ใช้ในระบบ — กด เพิ่มผู้ใช้ใหม่ ด้านบน</td></tr>';return;}
     const meUid=firebase.auth().currentUser?.uid;
-    const canSuper=IS_SUPER||meUid===OWNER_UID;   // #534 ตั้ง/แก้ Super admin ได้เฉพาะ Super admin (หรือบัญชีเจ้าของ)
+    const canSuper=IS_SUPER||meUid===OWNER_UID;
+    {// #538 สรุปเวอร์ชันทุกเครื่อง (Super admin) — เหนือตาราง ดูบนมือถือได้ไม่ต้องเลื่อนขวา
+      const wrap=tbody.closest('.tbl-wrap');let box=document.getElementById('us-ver');
+      if(!IS_SUPER){if(box)box.remove();}
+      else if(wrap){
+        if(!box){box=document.createElement('div');box.id='us-ver';box.style.cssText='margin:0 0 10px;padding:9px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--sf);font-size:calc(13.5px * var(--ui-scale));font-weight:600;line-height:1.7';wrap.parentNode.insertBefore(box,wrap);}
+        const latest=Math.max(APP_BUILD,_verLatest||0),all=Object.values(val).filter(u=>u&&u.role);
+        const ok=all.filter(u=>+u.appBuild>=latest),old=all.filter(u=>u.appBuild&&+u.appBuild<latest),none=all.filter(u=>!u.appBuild);
+        const nm=u=>mpEsc(u.displayName||u.email||'?');
+        box.innerHTML='📱 แอปล่าสุด <b>v'+latest+'</b> · ✅ '+ok.length+' เครื่อง'
+          +(old.length?'<br>⚠️ ตัวเก่า: '+old.map(u=>nm(u)+' (v'+u.appBuild+')').join(' · '):'')
+          +(none.length?'<br>⏳ ยังไม่เปิดแอปตัวใหม่: '+none.map(nm).join(' · '):'');
+      }
+    }   // #534 ตั้ง/แก้ Super admin ได้เฉพาะ Super admin (หรือบัญชีเจ้าของ)
     const esc=s=>String(s||'').replace(/'/g,'').replace(/</g,'');
     tbody.innerHTML=rows.map(r=>{
       const initial=(r.displayName||r.email||'?').trim().charAt(0).toUpperCase()||'?';
@@ -6230,7 +6243,16 @@ function renderUsers(){
         :r.role==='vip'
         ?'<span class="hdr-role-badge role-vip" style="display:inline-flex;padding:3px 10px;font-size:var(--fs115)">VIP · ดูอย่างเดียว</span>'
         :'<span style="display:inline-flex;padding:3px 10px;border-radius:20px;font-size:var(--fs115);font-weight:700;background:var(--sf2);color:var(--tx3)">พนักงาน (staff)</span>';
-      const lastLogin=r.lastLogin?(fD(r.lastLogin.slice(0,10))+' '+(r.lastLogin.slice(11,16)||'')):'-';
+      const _ll=r.lastLogin?new Date(r.lastLogin):null;   // #538 เดิมตัดสตริง UTC = ช้ากว่าเวลาไทย 7 ชม.
+      const lastLogin=_ll&&!isNaN(_ll)?(fD(ymdLocal(_ll))+' '+String(_ll.getHours()).padStart(2,'0')+':'+String(_ll.getMinutes()).padStart(2,'0')):'-';
+      // #538 Super admin: เวอร์ชันแอปที่เครื่องนี้ใช้ + เปิดแอปล่าสุด (เวลาไทย)
+      let verCell='';
+      if(IS_SUPER){
+        const latest=Math.max(APP_BUILD,_verLatest||0),b=+r.appBuild||0;
+        const seen=r.seenAt?new Date(r.seenAt).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+        verCell=b?'<div style="margin-top:3px;font-weight:700;color:'+(b>=latest?'var(--ok)':'var(--d)')+'">'+(b>=latest?'✅':'⚠️')+' v'+b+(b>=latest?'':' เก่า')+' · เปิด '+seen+'</div>'
+          :'<div style="margin-top:3px;font-weight:700">ยังไม่ได้เปิดแอปตัวใหม่</div>';
+      }
       return `<tr>
         <td style="padding:10px"><div style="display:flex;align-items:center;gap:8px">
           <span style="width:30px;height:30px;border-radius:50%;background:var(--pl);color:var(--p);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:calc(13px * var(--ui-scale));flex-shrink:0">${initial}</span>
@@ -6243,7 +6265,7 @@ function renderUsers(){
           <option value="admin"${r.role==='admin'?' selected':''}>admin</option>
           ${canSuper||r.role==='superadmin'?`<option value="superadmin"${r.role==='superadmin'?' selected':''}>Super admin</option>`:''}
         </select></td>
-        <td style="padding:10px;font-size:calc(12px * var(--ui-scale))">${lastLogin}</td>
+        <td style="padding:10px;font-size:calc(12px * var(--ui-scale))">${lastLogin}${verCell}</td>
         <td style="padding:10px">${r.role==='superadmin'&&!canSuper?'':`<button class="btn btn-s" style="padding:4px 10px;font-size:var(--fs115)" onclick="removeUserEntry('${r.uid}','${esc(r.email)}')">🗑️ ลบ</button>`}</td>
       </tr>`;
     }).join('');
@@ -6508,6 +6530,7 @@ async function initFirebase() {
     else { fix444Run(); fix530Run(); }   // #444 แก้ยอดครั้งเดียว (admin) · #530 กู้ของที่ถูกทับ 20 พ.ย.
     auditBarLoad();   // #530 ผลตรวจทุกคืน (admin)
     verCheck('load');   // #532 เปิดแอปมาเจอโค้ดเก่าในแคช → โหลดตัวใหม่
+    verReport();   // #538
     // ── Real-time listener — ฟังแค่ updated (ไม่กี่ไบต์) พอเปลี่ยนค่อยดึงตัวบีบอัด (entry #297)
     //    เดิมฟังทั้ง node → ทุกครั้งที่ใครบันทึก ทุกเครื่องที่เปิดอยู่โหลด 2 MB ──
     if (_unsubscribe) _unsubscribe();
@@ -7631,8 +7654,20 @@ function verReload(){
   if(unsynced())setTimeout(go,1500);else go();   // ให้สำเนาในเครื่อง (บีบอัด) เขียนเสร็จก่อน
 }
 setInterval(()=>{if(document.visibilityState==='visible')verCheck('timer');},30*60000);
+// #538 แต่ละเครื่องรายงานเวอร์ชันแอปของตัวเอง → users/<uid>/appBuild + seenAt (เปิดแอป/กลับเข้าแอป · ไม่ถี่กว่า 10 นาที)
+//      Super admin ดูในหน้าผู้ใช้ว่าเครื่องไหนยังเป็นตัวเก่า / ไม่ได้เปิดแอปนาน · กฎ: เขียนได้เฉพาะของตัวเอง
+function verReport(){
+  try{
+    const u=firebase.apps.length&&firebase.auth().currentUser;if(!u)return;
+    const now=Date.now();let last=0,lb=0;try{last=+localStorage.getItem('tw_seenAt')||0;lb=+localStorage.getItem('tw_seenB')||0;}catch(e){}
+    if(lb===APP_BUILD&&now-last<10*60000)return;
+    firebase.database().ref('users/'+u.uid).update({appBuild:APP_BUILD,seenAt:new Date(now).toISOString()})
+      .then(()=>{try{localStorage.setItem('tw_seenAt',String(now));localStorage.setItem('tw_seenB',String(APP_BUILD));}catch(e){}}).catch(()=>{});
+  }catch(e){}
+}
 function twResumePull(){
   verCheck('resume');   // #532
+  verReport();   // #538
   try{
     if(typeof window._twPull!=='function'||navigator.onLine===false)return;
     if(!firebase.apps.length||!firebase.auth().currentUser)return;
