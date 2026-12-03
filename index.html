@@ -1234,6 +1234,8 @@ table.sc-t td.dn{color:var(--d);font-weight:700}table.sc-t td.up{color:var(--in)
 .bill-mon .ar{flex:0 0 12px}.bill-mon .n{flex:1;font-weight:800}
 .bill-mon .n small{display:block;font-weight:400;font-size:calc(13px * var(--ui-scale));color:var(--tx)}
 .bill-qpin{font-weight:800;color:var(--p);margin:2px 2px 2px}
+.bill-yr{background:var(--bd)}
+.bill-yrin{display:flex;flex-direction:column;gap:4px;padding-left:10px}.bill-yrin>*{flex:none}
 .bill-q:hover{background:var(--sf2)}
 .bill-q.on{background:var(--pl);border-color:#F5D08A}
 .bill-q small{color:var(--tx3);font-size:calc(12px * var(--ui-scale))}
@@ -1244,6 +1246,8 @@ table.sc-t td.dn{color:var(--d);font-weight:700}table.sc-t td.up{color:var(--in)
 .bill-pages{display:flex;gap:6px;margin:6px 0}
 .bill-pages img{width:50px;height:64px;object-fit:cover;border:2px solid transparent;cursor:pointer}
 .bill-pages img.on{border-color:var(--p)}
+.bill-pg-wait{width:50px;height:64px;border:2px dashed var(--bd);border-radius:4px;background:var(--sf2);color:var(--tx3);font:inherit;cursor:pointer}
+.bill-pg-wait.on{border-color:var(--p)}
 .bill-photo-err{padding:20px;background:var(--db);color:var(--d);border-radius:8px;font-size:calc(13px * var(--ui-scale))}
 .bill-tbl td,.bill-tbl th{vertical-align:middle}
 .bill-tbl .num{text-align:right;font-variant-numeric:tabular-nums}
@@ -5777,7 +5781,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 539;
+const APP_BUILD = 540;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -12844,13 +12848,26 @@ async function billUploadPhotos(id,pages){
   await billTimeout(firebase.database().ref(BILL_PHOTO_PATH+'/'+id).set(data),60000,'หมดเวลาส่งรูป (สัญญาณอ่อน)');
 }
 const _billPhotoCache={};
-async function billFetchPhotos(id){
-  if(_billPhotoCache[id])return _billPhotoCache[id];
-  const snap=await billTimeout(firebase.database().ref(BILL_PHOTO_PATH+'/'+id).once('value'),30000,'หมดเวลาโหลดรูป');
-  const v=snap.val()||{};
-  const out=[];for(let i=0;i<(v.n||0);i++)if(v['p'+i])out.push(v['p'+i]);
-  _billPhotoCache[id]=out;
-  return out;
+// #542 รูปบิลหน้าละ ~0.4 MB (3 หน้า ~1.2 MB) — เดิมโหลดทั้งก้อนแล้วค่อยโชว์ (พี่ว่าหน้าบิลหน่วง 3 ธ.ค. 69)
+//      → โหลดหน้า 1 ก่อน โชว์ทันที แล้วค่อยโหลดหน้าที่เหลือ · ช่องที่ยังไม่มา = null (หน้าจอขึ้น "กำลังโหลด")
+const _billPhotoBusy={};
+function billFetchPhotos(id,n){
+  if(_billPhotoBusy[id])return _billPhotoBusy[id];
+  if(_billPhotoCache[id])return Promise.resolve(_billPhotoCache[id]);
+  const ref=firebase.database().ref(BILL_PHOTO_PATH+'/'+id);
+  const get=i=>billTimeout(ref.child('p'+i).once('value'),30000,'หมดเวลาโหลดรูป').then(x=>x.val()||'');
+  const upd=()=>{if(_billRev&&_billRev.id===id)renderBillRevPhoto();};
+  const pr=(async()=>{
+    if(!(n>0))n=(await billTimeout(ref.child('n').once('value'),30000,'หมดเวลาโหลดรูป')).val()||0;
+    const arr=new Array(n).fill(null);
+    if(n){arr[0]=await get(0);_billPhotoCache[id]=arr;upd();}
+    await Promise.all(arr.map((x,i)=>i?get(i).then(v=>{arr[i]=v;upd();}):null));
+    _billPhotoCache[id]=arr;
+    return arr;
+  })();
+  _billPhotoBusy[id]=pr;
+  pr.catch(()=>{delete _billPhotoCache[id];}).finally(()=>{delete _billPhotoBusy[id];});
+  return pr;
 }
 function billUploadErr(e){
   const m=String(e&&e.message||e||'');
@@ -13057,6 +13074,13 @@ const BILL_WD=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
 function billDay(b){return String(b.date||b.createdAt||'').slice(0,10);}
 function billSum(b){return(b.items||[]).reduce((s,x)=>s+(+x.qty||0)*(+x.price||0),0);}
 function billMonToggle(m){const cur=billMonIsOpen(m);_billMonOpen[m]=!cur;renderBillRev();}
+let _billYrOpen={};
+function billYrToggle(y){_billYrOpen[y]=!billYrIsOpen(y);renderBillRev();}
+function billYrIsOpen(y){
+  if(_billYrOpen[y]!=null)return _billYrOpen[y];
+  const sel=_billRev&&billById(_billRev.id);
+  return !!sel&&sel.status==='ok'&&billDay(sel).slice(0,4)===y;
+}
 function billMonIsOpen(m){
   if(_billMonOpen[m]!=null)return _billMonOpen[m];
   const sel=_billRev&&billById(_billRev.id);
@@ -13076,12 +13100,21 @@ function billQueueHtml(){
   const pend=all.filter(b=>b.status!=='ok');
   if(pend.length)h+='<div class="bill-qpin">รอตรวจ / ตีกลับ '+pend.length+' บิล</div>'+pend.map(row).join('');
   const by={};all.filter(b=>b.status==='ok').forEach(b=>{const m=billDay(b).slice(0,7);(by[m]=by[m]||[]).push(b);});
-  Object.keys(by).sort().reverse().forEach(m=>{
+  const monHtml=m=>{
     const bs=by[m],op=billMonIsOpen(m),days=new Set(bs.map(billDay)).size,sum=bs.reduce((s,b)=>s+billSum(b),0);
     const nm=m.length===7?HV_MONTHS_L[+m.slice(5)-1]+' '+(+m.slice(0,4)+543):'ไม่ระบุวันที่';
-    h+='<button type="button" class="bill-mon" aria-expanded="'+op+'" onclick="billMonToggle('+Q+m+Q+')"><span class="ar">'+(op?'▾':'▸')+'</span>'+
-      '<span class="n">'+billEsc(nm)+'<small>'+bs.length+' บิล · '+days+' วันที่รับของ · ฿'+billFmt(Math.round(sum))+'</small></span></button>';
-    if(op)h+=bs.map(row).join('');
+    return'<button type="button" class="bill-mon" aria-expanded="'+op+'" onclick="billMonToggle('+Q+m+Q+')"><span class="ar">'+(op?'▾':'▸')+'</span>'+
+      '<span class="n">'+billEsc(nm)+'<small>'+bs.length+' บิล · '+days+' วันที่รับของ · ฿'+billFmt(Math.round(sum))+'</small></span></button>'+
+      (op?bs.map(row).join(''):'');
+  };
+  // #542 ขึ้นปีใหม่ บิลปีก่อนๆ พับรวมเป็นหัวปีเดียว (พี่สั่ง 3 ธ.ค. 69) — เปิดหัวปีแล้วค่อยเห็นหัวเดือนของปีนั้น
+  const yNow=today().slice(0,4),months=Object.keys(by).sort().reverse();
+  months.filter(m=>m.slice(0,4)>=yNow||m.length!==7).forEach(m=>{h+=monHtml(m);});
+  [...new Set(months.filter(m=>m.length===7&&m.slice(0,4)<yNow).map(m=>m.slice(0,4)))].forEach(y=>{
+    const ms=months.filter(m=>m.slice(0,4)===y),bs=ms.flatMap(m=>by[m]),op=billYrIsOpen(y),sum=bs.reduce((s,b)=>s+billSum(b),0);
+    h+='<button type="button" class="bill-mon bill-yr" aria-expanded="'+op+'" onclick="billYrToggle('+Q+y+Q+')"><span class="ar">'+(op?'▾':'▸')+'</span>'+
+      '<span class="n">📦 ปี '+(+y+543)+'<small>'+bs.length+' บิล · '+ms.length+' เดือน · ฿'+billFmt(Math.round(sum))+'</small></span></button>';
+    if(op)h+='<div class="bill-yrin">'+ms.map(monHtml).join('')+'</div>';
   });
   return h;
 }
@@ -13093,7 +13126,7 @@ function billLoadRev(id){
       return{itemId:x.itemId||null,name:x.name,unit:x.unit||(it?it.unit:''),qty:x.qty,
         price:(x.price!=null&&x.price!=='')?x.price:(it?(+it.unitPrice||0):0)};})}:null;
   renderBillRev();
-  if(b&&b.pages)billFetchPhotos(b.id).then(()=>{if(_billRev&&_billRev.id===b.id)renderBillRevPhoto();})
+  if(b&&b.pages)billFetchPhotos(b.id,b.pages).then(()=>{if(_billRev&&_billRev.id===b.id)renderBillRevPhoto();})
     .catch(e=>{const el=document.getElementById('br-photo');if(el)el.innerHTML='<div class="bill-photo-err">'+billEsc(billUploadErr(e).replace('ส่งรูป','โหลดรูป'))+'</div>';});
 }
 function renderBillRevPhoto(){
@@ -13101,10 +13134,12 @@ function renderBillRevPhoto(){
   const pages=_billPhotoCache[_billRev.id];
   if(!pages){el.innerHTML='<div class="bill-hint" style="padding:30px;text-align:center">กำลังโหลดรูปบิล…</div>';return;}
   if(!pages.length){el.innerHTML='<div class="bill-hint" style="padding:30px;text-align:center">ไม่มีรูปบิล</div>';return;}
-  const p=Math.min(_billRev.page,pages.length-1);
-  el.innerHTML='<img src="'+pages[p]+'" alt="รูปบิล หน้า '+(p+1)+'" onclick="billZoom()">'+
-    (pages.length>1?'<div class="bill-pages">'+pages.map((s,i)=>'<img src="'+s+'" class="'+(i===p?'on':'')+'" alt="หน้า '+(i+1)+'" onclick="_billRev.page='+i+';renderBillRevPhoto()">').join('')+'</div>':'')+
-    '<div class="bill-hint">แตะรูปเพื่อขยาย</div>';
+  const p=Math.min(_billRev.page,pages.length-1),cur=pages[p];
+  const wait=i=>'<div class="bill-hint" style="padding:30px;text-align:center">'+(pages[i]==null?'กำลังโหลดหน้า '+(i+1)+'…':'ไม่มีรูปหน้า '+(i+1))+'</div>';
+  el.innerHTML=(cur?'<img src="'+cur+'" alt="รูปบิล หน้า '+(p+1)+'" onclick="billZoom()">':wait(p))+
+    (pages.length>1?'<div class="bill-pages">'+pages.map((s,i)=>s?'<img src="'+s+'" class="'+(i===p?'on':'')+'" alt="หน้า '+(i+1)+'" onclick="_billRev.page='+i+';renderBillRevPhoto()">'
+      :'<button type="button" class="bill-pg-wait'+(i===p?' on':'')+'" aria-label="หน้า '+(i+1)+'" onclick="_billRev.page='+i+';renderBillRevPhoto()">'+(i+1)+'</button>').join('')+'</div>':'')+
+    (cur?'<div class="bill-hint">แตะรูปเพื่อขยาย</div>':'');
 }
 function billZoom(){
   if(!_billRev)return;const pages=_billPhotoCache[_billRev.id]||[];
