@@ -1219,16 +1219,24 @@ table.sc-t td.dn{color:var(--d);font-weight:700}table.sc-t td.up{color:var(--in)
 @media(max-width:860px){
   /* ⚠️ มือถือ: ห้ามเป็น grid — .bill-mb สูงจำกัด (overflow:auto) แถว auto หดเหลือ 0 ได้เพราะคิวบิลเป็น scroll container (min-height 0)
      ส่วนรายละเอียด/รูปบิลเลยเริ่มทับรายการบิลด้านบน (พี่แจ้ง entry #330) → เรียงเป็น flex คอลัมน์ ห้ามหด */
-  .bill-revgrid{display:flex;flex-direction:column}
+  .bill-revgrid{display:flex;flex-direction:column;align-items:stretch}   /* #541 start = กว้างตามเนื้อหา ล้นจอ */
   .bill-revgrid>*{flex:none;min-width:0}
 }
 .bill-queue{display:flex;flex-direction:column;gap:4px;max-height:72vh;overflow:auto}
-@media(max-width:860px){.bill-queue{max-height:190px}}
-.bill-q{display:flex;flex-direction:column;gap:2px;text-align:left;padding:9px 10px;border-radius:8px;border:1px solid transparent;background:transparent;font:inherit;cursor:pointer;color:var(--tx)}
+@media(max-width:860px){.bill-queue{max-height:420px}}   /* #541 เดิม 190 — แยกเดือนแล้วต้องเลื่อนดูได้มากขึ้น */
+.bill-queue>*{flex:none}   /* #541 กล่องเลื่อนแบบ flex — ห้ามแถวหดทับกัน */
+.bill-q{display:flex;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;padding:7px 8px;border-radius:8px;border:1px solid transparent;background:transparent;font:inherit;cursor:pointer;color:var(--tx)}
+.bill-qd{flex:0 0 40px;text-align:center;line-height:1.05}.bill-qd b{display:block;font-size:calc(19px * var(--ui-scale))}
+.bill-qd small{font-size:calc(12px * var(--ui-scale))}
+.bill-qt{flex:1;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.bill-qt .i{font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bill-mon{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--sf2);border-radius:8px;padding:9px 10px;margin-top:6px;font:inherit;cursor:pointer;text-align:left;color:var(--tx)}
+.bill-mon .ar{flex:0 0 12px}.bill-mon .n{flex:1;font-weight:800}
+.bill-mon .n small{display:block;font-weight:400;font-size:calc(13px * var(--ui-scale));color:var(--tx)}
+.bill-qpin{font-weight:800;color:var(--p);margin:2px 2px 2px}
 .bill-q:hover{background:var(--sf2)}
 .bill-q.on{background:var(--pl);border-color:#F5D08A}
-.bill-q .t{display:flex;justify-content:space-between;gap:6px;font-weight:700}
-.bill-q small{color:var(--tx3);font-size:calc(11.5px * var(--ui-scale))}
+.bill-q small{color:var(--tx3);font-size:calc(12px * var(--ui-scale))}
 .bill-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .bill-det{display:grid;grid-template-columns:minmax(220px,330px) 1fr;gap:14px;align-items:start}
 @media(max-width:1000px){.bill-det{grid-template-columns:minmax(0,1fr)}}   /* minmax(0,…) กันตารางดันกว้างเกินจอ (#330) */
@@ -5769,7 +5777,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 538;
+const APP_BUILD = 539;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -13042,6 +13050,41 @@ function billQueueOrder(){
   return billArr().filter(b=>b).slice().sort((a,b)=>
     (rank[a.status]-rank[b.status])||String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,40);
 }
+// #541 รายการบิลแยกรายเดือน (พี่ขอ 3 ธ.ค. 69) — รอตรวจ/ตีกลับขึ้นบนสุด · ที่อนุมัติแล้วจัดตามเดือนของวันที่บนบิล
+//      เดือนนี้ + เดือนของบิลที่เปิดอยู่ = เปิด · เดือนอื่นพับ (_billMonOpen จำที่พี่แตะ)
+let _billMonOpen={};
+const BILL_WD=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+function billDay(b){return String(b.date||b.createdAt||'').slice(0,10);}
+function billSum(b){return(b.items||[]).reduce((s,x)=>s+(+x.qty||0)*(+x.price||0),0);}
+function billMonToggle(m){const cur=billMonIsOpen(m);_billMonOpen[m]=!cur;renderBillRev();}
+function billMonIsOpen(m){
+  if(_billMonOpen[m]!=null)return _billMonOpen[m];
+  const sel=_billRev&&billById(_billRev.id);
+  return m===today().slice(0,7)||(!!sel&&billDay(sel).slice(0,7)===m);
+}
+function billQueueHtml(){
+  const Q=String.fromCharCode(39),selId=_billRev&&_billRev.id;
+  const all=billArr().filter(b=>b).slice().sort((a,b)=>(billDay(b)+(b.createdAt||'')).localeCompare(billDay(a)+(a.createdAt||'')));
+  if(!all.length)return'<div class="bill-hint">ยังไม่มีบิล</div>';
+  const row=b=>{const d=billDay(b),wd=d?new Date(d+'T00:00:00').getDay():-1;
+    return'<button type="button" class="bill-q'+(selId===b.id?' on':'')+'" onclick="billLoadRev('+Q+b.id+Q+')">'+
+      '<span class="bill-qd"><b>'+(d?+d.slice(8):'-')+'</b><small>'+(wd>=0?BILL_WD[wd]:'')+'</small></span>'+
+      '<span class="bill-qt"><span class="i">'+billEsc((b.items||[]).map(x=>x.name).join(', ')||'-')+'</span>'+
+      '<small>'+billEsc((b.items||[]).length+' รายการ · '+(b.by||'-')+(b.shop?' · '+b.shop:''))+'</small>'+
+      (b.status!=='ok'?billStatusChip(b):'')+'</span></button>';};
+  let h='';
+  const pend=all.filter(b=>b.status!=='ok');
+  if(pend.length)h+='<div class="bill-qpin">รอตรวจ / ตีกลับ '+pend.length+' บิล</div>'+pend.map(row).join('');
+  const by={};all.filter(b=>b.status==='ok').forEach(b=>{const m=billDay(b).slice(0,7);(by[m]=by[m]||[]).push(b);});
+  Object.keys(by).sort().reverse().forEach(m=>{
+    const bs=by[m],op=billMonIsOpen(m),days=new Set(bs.map(billDay)).size,sum=bs.reduce((s,b)=>s+billSum(b),0);
+    const nm=m.length===7?HV_MONTHS_L[+m.slice(5)-1]+' '+(+m.slice(0,4)+543):'ไม่ระบุวันที่';
+    h+='<button type="button" class="bill-mon" aria-expanded="'+op+'" onclick="billMonToggle('+Q+m+Q+')"><span class="ar">'+(op?'▾':'▸')+'</span>'+
+      '<span class="n">'+billEsc(nm)+'<small>'+bs.length+' บิล · '+days+' วันที่รับของ · ฿'+billFmt(Math.round(sum))+'</small></span></button>';
+    if(op)h+=bs.map(row).join('');
+  });
+  return h;
+}
 function billLoadRev(id){
   const b=id?billById(id):null;
   // ร่างของ admin แยกจากข้อมูลจริง — แก้ในหน้าจอยังไม่เขียนลง D จนกว่าจะกดอนุมัติ/ตีกลับ
@@ -13072,15 +13115,7 @@ function billZoom(){
 function renderBillRev(){
   const Q=String.fromCharCode(39);
   const qEl=document.getElementById('br-queue');
-  if(qEl){
-    const list=billQueueOrder();
-    qEl.innerHTML=list.length?list.map(b=>
-      '<button type="button" class="bill-q'+(_billRev&&_billRev.id===b.id?' on':'')+'" onclick="billLoadRev('+Q+b.id+Q+')">'+
-        '<span class="t"><span>'+billEsc((b.items||[]).length+' รายการ · '+(b.by||'-'))+'</span>'+billStatusChip(b)+'</span>'+
-        '<small>'+billEsc(billWhen(b.createdAt))+(b.shop?' · '+billEsc(b.shop):'')+'</small>'+
-        '<small>'+billEsc((b.items||[]).map(x=>x.name).join(', '))+'</small></button>').join('')
-      :'<div class="bill-hint">ยังไม่มีบิล</div>';
-  }
+  if(qEl)qEl.innerHTML=billQueueHtml();
   const det=document.getElementById('br-detail');if(!det)return;
   const b=_billRev?billById(_billRev.id):null;
   if(!b||!_billRev){det.innerHTML='<div class="bill-hint" style="padding:30px;text-align:center">ไม่มีบิลรอตรวจ 🎉</div>';return;}
