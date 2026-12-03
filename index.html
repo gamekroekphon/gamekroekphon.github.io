@@ -2489,6 +2489,8 @@ body.role-admin .bnav-btn.bn-staff{display:none}
 .bnav-btn.bn-keeper{display:none}
 body.zone-keeper .bnav-btn.bn-keeper{display:flex}
 body.zone-keeper .bnav-btn.bn-staff,body.zone-keeper .bnav-btn.bn-admin,body.zone-keeper #bnav-stock{display:none}
+/* #545 คนบันทึกกุ้งตายเพิ่ม (MORT_RECORDERS: โม) — แถบล่างเดิมของ staff + ปุ่ม ☠️ กุ้งตาย */
+body.mort-rec #bnav-mortality{display:flex}
 /* คนหน้าร้าน (#337) — body.shop-clerk ตั้งจากชื่อคนล็อกอิน (SHOP_CLERKS) · แถบล่าง = หน้าร้าน · สต็อก · ราคาสินค้า · อุปกรณ์นอก · เพิ่มเติม */
 /* คนหน้าร้านบนคอม (#446) — เมนูซ้ายเหลือ ⭐ งานของฉัน + ใช้บ้าง · ที่เหลือพับ (ck-open = เปิดเมนูเต็ม) */
 .sn-clerk{display:flex;flex-direction:column;gap:2px}
@@ -5780,7 +5782,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 542;
+const APP_BUILD = 543;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -6189,6 +6191,7 @@ function updateUserHeader(user,role){
   const uname=user.displayName||user.email.split('@')[0];
   // ผู้ดูแลโซน → แถบล่างมือถือเหลือ ภาพรวม/สภาพอากาศ/จัดการน้ำ/กุ้งตาย/เพิ่มเติม (entry #319) — รายชื่อเดียวกับ ZONE_KEEPER เปลี่ยนผู้ดูแลที่เดียว
   document.body.classList.toggle('zone-keeper',Object.values(ZONE_KEEPER).includes(String(uname).trim()));
+  document.body.classList.toggle('mort-rec',MORT_RECORDERS.includes(String(uname).trim()));   // #545
   const isOwner=OWNER_NAMES.includes(String(uname).trim());
   document.body.classList.toggle('owner-mode',isOwner);
   // เปิดแอปบนมือถือ → หน้าสรุปของเจ้าของ (เจอ Zone A) ครั้งเดียวต่อการเปิดแอป (#343)
@@ -10918,6 +10921,7 @@ function renderOv(){
 //    admin: ช่อง 3 = ต้นทุนสะสม (กด = ต้นทุนทุกบ่อ) · staff: ช่อง 3 = งานกรอกวันนี้ (ไม่มีเงิน)
 //    ผู้ดูแลโซน (ZONE_KEEPER) เปิดมาที่โซนตัวเอง · LAB_STAFF เห็น "ครบรอบตรวจแล็บ" (ตรวจล่าสุด ≥ 7 วัน)
 const LAB_STAFF=['โม'];
+const MORT_RECORDERS=['โม'];   // #545 พี่สั่ง 3 ธ.ค. 69: โมบันทึกกุ้งตายอีกคน (นอกจากผู้ดูแลโซน โป๊ะ/โต๊ด) → ปุ่ม ☠️ ในแถบล่าง
 let _ovZ=(()=>{try{return localStorage.getItem('tf_ovZone');}catch(e){return null;}})();
 function ovZCur(){
   const zs=dzList();
