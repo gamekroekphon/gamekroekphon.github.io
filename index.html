@@ -3111,15 +3111,18 @@ table.hx-rt tbody tr td.hx-lv{color:var(--ok);font-weight:700}
 .hx-kpi>div{background:var(--sf2);border-radius:10px;padding:10px 12px;min-width:0}
 .hx-kpi small{display:block;font-size:calc(13px * var(--ui-scale));color:var(--tx2)}
 .hx-kpi b{font-size:calc(20px * var(--ui-scale));font-variant-numeric:tabular-nums;white-space:nowrap}
+table.hx-ot{width:100%;border-collapse:collapse;font-size:calc(15px * var(--ui-scale));font-variant-numeric:tabular-nums}
+table.hx-ot th,table.hx-ot td{padding:9px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}
+table.hx-ot th{font-size:calc(13px * var(--ui-scale));font-weight:700;color:var(--tx2)}
 table.hx-ot td:first-child,table.hx-ot th:first-child{text-align:left}
+table.hx-ot td.hx-sh{width:26%}
 .hx-bar{display:flex;align-items:center;justify-content:flex-end;gap:8px}
-.hx-bar i{display:block;height:10px;border-radius:5px;background:var(--p);opacity:.75}
-table.hx-ot tfoot td{font-weight:800}
+.hx-bar i{display:block;height:10px;border-radius:5px;background:var(--p);opacity:.75;min-width:4px}
+table.hx-ot tfoot td{font-weight:800;border-bottom:0}
 .hx-miss{font-size:calc(13px * var(--ui-scale));color:var(--d);padding:8px 2px 0}
-@media(max-width:1100px){.hx-bar i{display:none}}
-@media(max-width:560px){.hx-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:560px){.hx-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.hx-bar i{display:none}
   table.hx-ot.hx-oy th:nth-child(2),table.hx-ot.hx-oy td:nth-child(2),table.hx-ot.hx-oy th:nth-child(5),table.hx-ot.hx-oy td:nth-child(5){display:none}
-  .card table.hx-ot th,.card table.hx-ot td{padding-left:4px;padding-right:4px}}
+  .card table.hx-ot th,.card table.hx-ot td{padding-left:4px;padding-right:4px}table.hx-ot td.hx-sh{width:auto}}
 .hx-more{border:0;background:none;color:var(--p);font-weight:700;font-family:inherit;padding:10px 0;cursor:pointer;min-height:44px;font-size:calc(13px * var(--ui-scale))}
 table.hat-tbl tbody tr.hat-few td{color:var(--tx3)}
 .hat-tag{display:inline-block;font-size:var(--fs10);border-radius:6px;padding:1px 6px;background:var(--wb);color:var(--w);font-weight:700;margin-left:4px}
@@ -5825,7 +5828,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 548;
+const APP_BUILD = 549;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -21081,7 +21084,7 @@ function renderHatOrd(yr){
   const missTxt=miss.length?'<div class="hx-miss">ไม่มียอดสั่ง '+miss.length+' รอบ: '+miss.slice(0,12).map(r=>mpEsc(r.pond)+' '+fD(r.start)).join(' · ')+(miss.length>12?' …':'')+' — กรอกที่ ประวัติรอบเลี้ยง › ✏️ แก้รอบ</div>':'';
   if(yr==='all'){
     const G=grp(rows,'y').sort((a,b)=>b.k-a.k);
-    el.innerHTML='<div class="tbl-wrap"><table class="tbl hx-ot"><thead><tr><th>ปีที่ลงกุ้ง</th><th>รอบ</th><th>ยอดสั่ง</th><th>แถม</th><th>ค่าลูกกุ้ง</th></tr></thead><tbody>'
+    el.innerHTML='<div class="tbl-wrap"><table class="hx-ot"><thead><tr><th>ปีที่ลงกุ้ง</th><th>รอบ</th><th>ยอดสั่ง</th><th>แถม</th><th>ค่าลูกกุ้ง</th></tr></thead><tbody>'
       +G.map(g=>'<tr><td><b>'+g.k+'</b>'+(g.miss.length?' <span class="hat-tag">ไม่มียอดสั่ง '+g.miss.length+'</span>':'')+'</td><td>'+g.n+'</td><td>'+(g.stock?n(g.stock):'–')+'</td><td>'+(g.bonus?n(g.bonus):'–')+'</td><td>'+(g.fry?'฿'+n(g.fry):'–')+'</td></tr>').join('')
       +'</tbody></table></div>';
     return;
@@ -21089,9 +21092,9 @@ function renderHatOrd(yr){
   const G=grp(rows,'h').sort((a,b)=>b.stock-a.stock||b.n-a.n);
   const kpi=(l,v)=>'<div><small>'+l+'</small><b>'+v+'</b></div>';
   el.innerHTML='<div class="hx-kpi">'+kpi('สั่งรวม (ตัว)',n(T.stock))+kpi('แถม (ตัว)',n(T.bonus))+kpi('ค่าลูกกุ้ง','฿'+n(T.fry))+kpi('รอบ',T.n)+'</div>'
-    +'<div class="tbl-wrap"><table class="tbl hx-ot hx-oy"><thead><tr><th>โรงเพาะฟัก</th><th>รอบ</th><th>ยอดสั่ง</th><th>สัดส่วน</th><th>แถม</th><th>ค่าลูกกุ้ง</th></tr></thead><tbody>'
+    +'<div class="tbl-wrap"><table class="hx-ot hx-oy"><thead><tr><th>โรงเพาะฟัก</th><th>รอบ</th><th>ยอดสั่ง</th><th>สัดส่วน</th><th>แถม</th><th>ค่าลูกกุ้ง</th></tr></thead><tbody>'
     +G.map(g=>{const pc=T.stock>0?g.stock/T.stock*100:0;
-      return '<tr><td><b>'+mpEsc(g.k)+'</b></td><td>'+g.n+'</td><td>'+(g.stock?n(g.stock):'–')+'</td><td><div class="hx-bar"><i style="width:'+Math.max(6,pc*1.4).toFixed(0)+'px"></i>'+Math.round(pc)+'%</div></td><td>'+(g.bonus?n(g.bonus):'–')+'</td><td>'+(g.fry?'฿'+n(g.fry):'–')+'</td></tr>';}).join('')
+      return '<tr><td><b>'+mpEsc(g.k)+'</b></td><td>'+g.n+'</td><td>'+(g.stock?n(g.stock):'–')+'</td><td class="hx-sh"><div class="hx-bar"><i style="width:'+pc.toFixed(0)+'%"></i>'+Math.round(pc)+'%</div></td><td>'+(g.bonus?n(g.bonus):'–')+'</td><td>'+(g.fry?'฿'+n(g.fry):'–')+'</td></tr>';}).join('')
     +'</tbody><tfoot><tr><td>รวม</td><td>'+T.n+'</td><td>'+n(T.stock)+'</td><td></td><td>'+n(T.bonus)+'</td><td>฿'+n(T.fry)+'</td></tr></tfoot></table></div>'+missTxt;
 }
 function renderHatchery(){
