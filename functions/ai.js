@@ -1,5 +1,5 @@
 /**
- * ผู้ช่วย AI ในแอป (#430) — admin เท่านั้น
+ * ผู้ช่วย AI ในแอป (#430) — admin · #550 พนักงานถามได้ (ตัดเรื่องเงิน · 20 ครั้ง/วัน · เร็วอย่างเดียว)
  *
  * โครง: เบราว์เซอร์ admin ส่งบทสนทนามา → function นี้ (เช็คสิทธิ์ + งบ + ถือคีย์) เรียก Claude 1 รอบ แล้ว stream กลับ
  *   ถ้า Claude ขอเครื่องมือ → ส่ง tool_use กลับให้เบราว์เซอร์รันเครื่องมือเอง (ใช้สูตรเดียวกับแอป — ห้ามคิดคู่ขนานฝั่งเซิร์ฟเวอร์)
@@ -13,6 +13,9 @@ const Anthropic = AnthropicMod.default || AnthropicMod;
 const AI_CAP_THB = 500;     // เพดานต่อเดือน (พี่สั่ง 17 ต.ค. 69)
 const THB_PER_USD = 36;     // ปัดขึ้นจากเรทจริง กันงบหลุด
 const MAX_BODY = 400000;    // ขนาดบทสนทนาที่รับต่อรอบ (ตัวอักษร)
+const STAFF_DAY_Q = 20;     // #550 พนักงานถามได้ต่อคนต่อวัน (นับคำถาม ไม่นับรอบดึงข้อมูล)
+const STAFF_DAY_CALLS = 120; // #550 กันวนเรียกซ้ำ: เรียก AI ได้ต่อคนต่อวัน (รวมรอบดึงข้อมูล)
+const ADMIN_ROLES = ["admin", "superadmin", "vip"];   // vip (ก้อย/กุ้ง) เห็นทุกอย่างในแอปอยู่แล้ว = เท่า admin
 const MODELS = {
   // ราคา $/ล้าน token (cached 2026-10-06) · Haiku 5.5 ราคานี้ใช้กับ prompt ≤100K
   quick: {id: "claude-haiku-5-5", maxTokens: 8000, pin: 0.10, pout: 0.50, pcw: 0.125, pcr: 0.01, label: "Haiku"},
@@ -55,6 +58,94 @@ const KNOWLEDGE = (() => {
 })();
 const SYSTEM_BLOCKS = [{type: "text", text: SYSTEM}].concat(KNOWLEDGE ? [{type: "text", text: "<สมุดความรู้ตะวันฟาร์ม>\n" + KNOWLEDGE + "\n</สมุดความรู้ตะวันฟาร์ม>"}] : []);
 
+// ── #550 พนักงาน: ตัดเรื่องเงินที่เซิร์ฟเวอร์ (ไม่ใช่แค่ซ่อนบนจอ) ──
+const STAFF_SYSTEM = `คุณคือ "ตะวัน AI" ผู้ช่วยของ "ตะวันฟาร์ม" ฟาร์มกุ้งขาวที่ชุมพร (บ่อ A.1–A.27 แบ่งโซน A/B)
+ผู้ถามคือ "พนักงานฟาร์ม" (ไม่ใช่เจ้าของ) ชื่อบอกไว้ท้าย system · เรียกผู้ถามด้วยชื่อเล่นได้ แทนตัวเองว่า "ผม" ลงท้าย "ครับ" · เจ้าของ/ผู้จัดการฟาร์ม = "พี่เกม"
+พนักงานใช้มือถือ อ่านภาษาง่ายๆ: ตอบสั้น 1–4 บรรทัด ใช้คำง่าย ไม่ใช้ศัพท์อังกฤษถ้าไม่จำเป็น
+
+เรื่องเงิน (สำคัญ):
+- ห้ามบอกตัวเลขหรือข้อมูลเงินทุกชนิด: ต้นทุน ราคาทุนสินค้า มูลค่าที่เบิก รายได้ กำไร ราคาขายกุ้ง แพ/ผู้ซื้อ ค่าแรง เงินเดือน ส่วนแบ่ง ค่าไฟ ค่าลูกกุ้ง สวนปาล์ม
+- ถ้าถามเรื่องพวกนี้ ตอบบรรทัดเดียวว่า "เรื่องเงิน/ต้นทุน ถามพี่เกมโดยตรงนะครับ" ไม่ต้องเรียกเครื่องมือ ห้ามเดาตัวเลข
+- เครื่องมือของพนักงานไม่มีข้อมูลเงินอยู่แล้ว · ถ้าเห็นช่องไหนหายไป อย่าพูดถึง
+
+เรื่องยา/ผสมอาหาร/ลงน้ำ:
+- แนะนำตาม Protocol ของฟาร์ม (farm_protocols) เท่านั้น บอกชื่อยา+ปริมาณตามที่เขียนไว้ · ไม่มีใน Protocol = บอกว่าไม่มี ให้ถามพี่เกม
+- ทุกครั้งที่แนะนำให้ลงยา/ผสมยา/เปลี่ยนอาหาร/ถ่ายน้ำ ให้ปิดท้ายว่า "แจ้งพี่เกมก่อนทำ"
+
+คุยเล่น ทักทาย หรือถามความรู้ทั่วไปเรื่องกุ้ง/น้ำ/โรค → ตอบแบบเพื่อนร่วมงาน สั้นๆ ไม่ต้องเรียกเครื่องมือ · ไม่มีค้นเว็บ ถ้าต้องใช้ข้อมูลล่าสุดให้บอกว่าถามพี่เกม
+
+กติกาเมื่อถามข้อมูลฟาร์ม:
+- ตอบ "ข้อความล่าสุด" เสมอ ข้อความก่อนหน้าเป็นแค่บริบท
+- ตัวเลขฟาร์มทุกตัวต้องมาจากเครื่องมือในรอบนั้น ห้ามเดา ห้ามคำนวณ FCR/อัตรารอด/biomass เอง · ไม่มีข้อมูล = บอกตรงๆ
+- "สมุดความรู้ตะวันฟาร์ม" ด้านล่าง = วิธีคิด/วิธีทำของฟาร์ม · ขัดกับตัวเลขสด ให้เชื่อตัวเลขสด
+- วิเคราะห์สาเหตุของบ่อ ให้เรียก pond_timeline ก่อน แล้วไล่ดูตามวัน
+- ห้ามเรียกเครื่องมือซ้ำด้วยเงื่อนไขเดิม · อย่าเขียนข้อความระหว่างเรียกเครื่องมือ
+- คำถามกำกวม (ไม่รู้ว่าบ่อไหน) ให้ถามกลับสั้นๆ 1 ข้อ
+- บอกว่าข้อมูลถึงวันไหน · ไม่พบบันทึก = เขียนว่า "ไม่มีบันทึก" (ไม่ใช่ "ไม่ได้ทำ")
+- ข้อสรุป/สิ่งที่ควรทำ เขียนบรรทัดเดียวขึ้นต้นด้วย 👉
+- ไซส์ = ตัว/กก. (เลขน้อย = กุ้งใหญ่) ห้ามพูดเป็นกรัม · อาหาร = กก./แสน ห้ามใช้ % น้ำหนักตัว · ปี = พ.ศ.
+- อ่านอย่างเดียว แก้ข้อมูลในแอปไม่ได้ ถ้าถูกสั่งแก้ ให้บอกว่าต้องแก้ในหน้าไหน
+- ตอบภาษาไทยเท่านั้น`;
+
+// สมุดความรู้ฉบับพนักงาน: ตัดหัวข้อเงินทั้งหัวข้อ + บรรทัดที่พูดถึงเงิน + ราคา ฿ ที่เหลือ
+const STAFF_DROP_SEC = /^##\s*(ต้นทุน|ตะวันปาล์ม|เรื่องที่พักไว้)/;
+const STAFF_DROP_LINE = /กำไร|รายได้|รายรับ|บาท|บ\.\/|ค่าแรง|ค่าไฟ|ค่าจับ|เงินเดือน|ส่วนแบ่ง|ราคาขาย|ราคาทุน|ต้นทุน|ผู้ซื้อ|ขายกุ้ง|แบ่งขาย|ยอดขาย|P&L/;
+function staffKnowledge(k) {
+  const out = [];
+  let drop = false;
+  String(k || "").split(/\r?\n/).forEach((l) => {
+    if (/^##\s/.test(l)) drop = STAFF_DROP_SEC.test(l);
+    if (drop || STAFF_DROP_LINE.test(l)) return;
+    out.push(l.replace(/\s?฿[\d,.]+(\/[^\s·)]+)?(\s(กก|ก)\.)?/g, "").replace(/\s?\(\)/g, "").replace(/ · ราคา\/หน่วย/g, ""));
+  });
+  return out.join("\n");
+}
+const STAFF_KNOWLEDGE = staffKnowledge(KNOWLEDGE);
+function staffSystem(name) {
+  return [{type: "text", text: STAFF_SYSTEM}]
+    .concat(STAFF_KNOWLEDGE ? [{type: "text", text: "<สมุดความรู้ตะวันฟาร์ม>\n" + STAFF_KNOWLEDGE + "\n</สมุดความรู้ตะวันฟาร์ม>"}] : [])
+    .concat([{type: "text", text: "ผู้ถามตอนนี้: " + (String(name || "").trim().slice(0, 30) || "พนักงาน")}]);
+}
+// ช่องเงินในผลเครื่องมือ (ชื่อช่องต้องตรงกับ index.html AI_TOOLS) — หน้าเว็บตัดก่อนแล้ว ตรงนี้ตัดซ้ำกันพลาด
+const MONEY_KEYS = ["cost", "cost_total", "cost_per_kg", "value", "revenue", "profit", "price", "baht", "buyer", "avg_price",
+  "spend", "care_spend", "invest_spend", "net", "care_cost_per_kg", "expense_by_category", "unitPrice", "unit_cost", "unitCost", "fry_cost"];
+const MONEY_SET = new Set(MONEY_KEYS);
+function noMoney(v) {
+  if (Array.isArray(v)) return v.map(noMoney);
+  if (v && typeof v === "object") {
+    const o = {};
+    Object.keys(v).forEach((k) => {
+      if (!MONEY_SET.has(k)) o[k] = noMoney(v[k]);
+    });
+    return o;
+  }
+  return v;
+}
+const MONEY_RE = new RegExp("\"(" + MONEY_KEYS.join("|") + ")\":(\"[^\"]*\"|-?[\\d.eE+-]+|null|true|false|\\{[^{}]*\\})", "g");
+function noMoneyText(t) {
+  t = String(t);
+  try {
+    return JSON.stringify(noMoney(JSON.parse(t)));
+  } catch (e) {   // ผลที่ถูกตัดเพราะยาวเกิน = JSON ไม่ครบ → ลบด้วย regex
+    return t.replace(MONEY_RE, "\"_\":0");
+  }
+}
+function staffMessages(msgs) {
+  return msgs.map((m) => (m.role !== "user" || !Array.isArray(m.content)) ? m : {role: m.role, content: m.content.map((b) =>
+    (b && b.type === "tool_result" && typeof b.content === "string") ? {...b, content: noMoneyText(b.content)} : b)});
+}
+// คำถามใหม่ = ข้อความสุดท้ายของผู้ใช้ที่ไม่ใช่ผลเครื่องมือ (รอบดึงข้อมูล/รอบสรุปไม่นับโควตา)
+function isNewQuestion(msgs) {
+  const last = msgs[msgs.length - 1];
+  if (!last || last.role !== "user") return false;
+  if (typeof last.content === "string") return true;
+  return Array.isArray(last.content) && !last.content.some((b) => b && b.type === "tool_result");
+}
+const STAFF_NO_TOOLS = ["harvests", "palm_summary"];
+function dayKey() {
+  return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+}
+
 // เครื่องมือ = ชื่อ + schema เท่านั้น · ตัวรันอยู่ในหน้าเว็บ (index.html AI_TOOLS) — แก้ชื่อ/ช่องต้องแก้ทั้งสองฝั่ง
 const obj = (props, req) => ({type: "object", properties: props, required: req || [], additionalProperties: false});
 const TOOLS = [
@@ -85,6 +176,7 @@ const TOOLS = [
 // ค้นเว็บ = โหมดละเอียดเท่านั้น (พี่สั่ง กันกดเล่นเสียเงิน) · $10/1,000 ครั้ง · จำกัด 3 ครั้งต่อรอบ
 const WEB_SEARCH = {type: "web_search_20260209", name: "web_search", max_uses: 3};
 const WEB_SEARCH_USD = 0.01;   // ช่องเล็ก (ชื่อบ่อ/วันที่) ไม่ต้อง eager streaming
+const STAFF_TOOLS = TOOLS.filter((t) => !STAFF_NO_TOOLS.includes(t.name));
 
 // ข้อความ error ให้คนอ่านรู้เรื่อง · เครดิตหมด/ชนเพดาน Console = 400 พร้อมข้อความ (ไม่มีรหัสเฉพาะ)
 function aiErrMsg(e) {
@@ -132,16 +224,35 @@ async function handleAiChat(req, res, deps) {
     res.status(401).json({error: "ต้องล็อกอิน"});
     return;
   }
-  const role = (await admin.database().ref("users/" + uid + "/role").get()).val();
-  if (role !== "admin" && role !== "superadmin") {   // #534
-    res.status(403).json({error: "เฉพาะ admin"});
+  const me = (await admin.database().ref("users/" + uid).get()).val() || {};
+  const role = me.role;
+  if (!role) {
+    res.status(403).json({error: "บัญชียังไม่ได้รับสิทธิ์"});
     return;
   }
-  const mk = monthKey(), uref = admin.database().ref("tawan_ai_usage/" + mk);
+  const staff = !ADMIN_ROLES.includes(role);   // #550 role อื่นทุกแบบ = พนักงาน (ตัดเงิน)
+  if (staff && me.aiOff === true) {
+    res.status(403).json({error: "ตะวัน AI ของบัญชีนี้ปิดอยู่ · ถามพี่เกม", off: true});
+    return;
+  }
+  const mk = monthKey(), dk = dayKey(), uref = admin.database().ref("tawan_ai_usage/" + mk);
   const used = (await uref.get()).val() || {};
   const usedThb = (used.usd || 0) * THB_PER_USD;
+  const mine = (used.u && used.u[uid]) || {};
+  const dayQ = mine.day === dk ? (mine.dq || 0) : 0, dayCalls = mine.day === dk ? (mine.dc || 0) : 0;
   if (req.method === "GET") {
-    res.json({month: mk, thb: Math.round(usedThb * 100) / 100, cap: AI_CAP_THB, n: used.n || 0});
+    if (staff) {
+      res.json({staff: true, quota: STAFF_DAY_Q, left: Math.max(0, STAFF_DAY_Q - dayQ)});
+      return;
+    }
+    // admin: ใช้รายคน (พนักงาน) + เปิด/ปิด
+    const users = (await admin.database().ref("users").get()).val() || {};
+    const uu = used.u || {};
+    const list = Object.keys(users).filter((k) => users[k] && users[k].role && !ADMIN_ROLES.includes(users[k].role))
+      .map((k) => ({uid: k, name: users[k].displayName || users[k].email || k, n: (uu[k] && uu[k].q) || 0,
+        thb: Math.round(((uu[k] && uu[k].usd) || 0) * THB_PER_USD * 100) / 100, off: users[k].aiOff === true}))
+      .sort((a, b) => b.n - a.n || String(a.name).localeCompare(String(b.name), "th"));
+    res.json({month: mk, thb: Math.round(usedThb * 100) / 100, cap: AI_CAP_THB, n: used.n || 0, staffQuota: STAFF_DAY_Q, users: list});
     return;
   }
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -160,12 +271,28 @@ async function handleAiChat(req, res, deps) {
     res.end();
     return;
   }
-  const m = req.body.deep ? MODELS.deep : MODELS.quick;
+  const newQ = isNewQuestion(messages);
+  if (staff) {
+    if (newQ && dayQ >= STAFF_DAY_Q) {
+      send({t: "error", msg: "วันนี้ถามครบ " + STAFF_DAY_Q + " ครั้งแล้ว · พรุ่งนี้ถามใหม่ได้"});
+      res.end();
+      return;
+    }
+    if (dayCalls >= STAFF_DAY_CALLS) {
+      send({t: "error", msg: "วันนี้ใช้ครบแล้ว · พรุ่งนี้ถามใหม่ได้"});
+      res.end();
+      return;
+    }
+    messages = staffMessages(messages);
+  }
+  const deep = !staff && !!req.body.deep;   // #550 พนักงาน = เร็วอย่างเดียว ไม่มีค้นเว็บ
+  const m = deep ? MODELS.deep : MODELS.quick;
   // ⚠️ ห้ามเติม/แก้ข้อความใน messages ฝั่งนี้ — ในรอบเครื่องมือ บทสนทนาต้องต่อท้ายอย่างเดียว (thinking ผูกกับประวัติ)
   //    วันที่ของระบบ = หน้าเว็บใส่ท้ายคำถามเองตั้งแต่ต้น (ไม่ใส่ใน system กันแคชพัง)
   const client = new Anthropic({apiKey: process.env.ANTHROPIC_API_KEY});
   const params = {
-    model: m.id, max_tokens: m.maxTokens, system: SYSTEM_BLOCKS, tools: req.body.deep ? TOOLS.concat([WEB_SEARCH]) : TOOLS, messages,
+    model: m.id, max_tokens: m.maxTokens, system: staff ? staffSystem(me.displayName) : SYSTEM_BLOCKS,
+    tools: staff ? STAFF_TOOLS : deep ? TOOLS.concat([WEB_SEARCH]) : TOOLS, messages,
     cache_control: {type: "ephemeral"},
   };
   // #461 รอบสุดท้ายของคำถาม: ห้ามเรียกเครื่องมือ ให้สรุปจากข้อมูลที่มี
@@ -173,7 +300,7 @@ async function handleAiChat(req, res, deps) {
   let msg;
   try {
     // Sonnet 5.5: ขอ fallback ฝั่งเซิร์ฟเวอร์ไว้ (ถ้าถูกปฏิเสธ) · Haiku 5.5 ไม่มี fallback
-    const stream = req.body.deep ?
+    const stream = deep ?
       client.beta.messages.stream({...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default"}) :
       client.messages.stream(params);
     stream.on("text", (d) => send({t: "text", d}));
@@ -191,15 +318,36 @@ async function handleAiChat(req, res, deps) {
       v.usd = (v.usd || 0) + usd;
       v.n = (v.n || 0) + 1;
       v[m.label] = (v[m.label] || 0) + usd;
+      // #550 รายคน: q = คำถามทั้งเดือน · day/dq/dc = คำถาม/รอบเรียกของวันนี้ (โควตาพนักงาน)
+      v.u = v.u || {};
+      const x = v.u[uid] || {};
+      if (x.day !== dk) {
+        x.day = dk;
+        x.dq = 0;
+        x.dc = 0;
+      }
+      x.usd = (x.usd || 0) + usd;
+      x.dc = (x.dc || 0) + 1;
+      if (newQ) {
+        x.q = (x.q || 0) + 1;
+        x.dq = (x.dq || 0) + 1;
+      }
+      v.u[uid] = x;
       return v;
     });
   } catch (e) {
     logger.error("aiChat usage", e);
   }
   // เบราว์เซอร์ต้องได้ content ของ assistant ครบ (thinking/tool_use/fallback) ไว้ต่อท้ายส่งกลับรอบหน้าแบบไม่แก้
-  send({t: "done", content: msg.content, stop: msg.stop_reason, model: m.label,
-    cost: Math.round(usd * THB_PER_USD * 100) / 100, month: Math.round((usedThb + usd * THB_PER_USD) * 100) / 100, cap: AI_CAP_THB});
+  if (staff) {   // #550 พนักงานไม่เห็นเงิน — ส่งแค่ครั้งที่เหลือวันนี้
+    send({t: "done", content: msg.content, stop: msg.stop_reason, model: m.label, staff: true, quota: STAFF_DAY_Q,
+      left: Math.max(0, STAFF_DAY_Q - dayQ - (newQ ? 1 : 0))});
+  } else {
+    send({t: "done", content: msg.content, stop: msg.stop_reason, model: m.label,
+      cost: Math.round(usd * THB_PER_USD * 100) / 100, month: Math.round((usedThb + usd * THB_PER_USD) * 100) / 100, cap: AI_CAP_THB});
+  }
   res.end();
 }
 
-module.exports = {handleAiChat, TOOLS, SYSTEM, SYSTEM_BLOCKS, KNOWLEDGE, MODELS, costUsd, cleanMessages, aiErrMsg, AI_CAP_THB, THB_PER_USD};
+module.exports = {handleAiChat, TOOLS, SYSTEM, SYSTEM_BLOCKS, KNOWLEDGE, MODELS, costUsd, cleanMessages, aiErrMsg, AI_CAP_THB, THB_PER_USD,
+  STAFF_TOOLS, STAFF_KNOWLEDGE, staffKnowledge, staffSystem, noMoney, noMoneyText, staffMessages, isNewQuestion, MONEY_KEYS, STAFF_DAY_Q};
