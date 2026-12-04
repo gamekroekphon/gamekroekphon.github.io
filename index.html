@@ -3105,6 +3105,21 @@ table.hx-rt tbody tr td.hx-lv{color:var(--ok);font-weight:700}
 @media(max-width:560px){table.hx-rt th:nth-child(2),table.hx-rt td:nth-child(2){display:none}
   .card table.hx-rt th,.card table.hx-rt td{padding-left:4px;padding-right:4px}
   .card table.hx-rt th:last-child{white-space:normal}}   /* มือถือ: ซ่อนวันลงกุ้ง ให้ตารางพอดีจอ */
+/* #548 ลูกกุ้งที่สั่งรายปี */
+.hx-sub{font-weight:400;font-size:calc(13px * var(--ui-scale));color:var(--tx2)}
+.hx-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.hx-kpi>div{background:var(--sf2);border-radius:10px;padding:10px 12px;min-width:0}
+.hx-kpi small{display:block;font-size:calc(13px * var(--ui-scale));color:var(--tx2)}
+.hx-kpi b{font-size:calc(20px * var(--ui-scale));font-variant-numeric:tabular-nums;white-space:nowrap}
+table.hx-ot td:first-child,table.hx-ot th:first-child{text-align:left}
+.hx-bar{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.hx-bar i{display:block;height:10px;border-radius:5px;background:var(--p);opacity:.75}
+table.hx-ot tfoot td{font-weight:800}
+.hx-miss{font-size:calc(13px * var(--ui-scale));color:var(--d);padding:8px 2px 0}
+@media(max-width:1100px){.hx-bar i{display:none}}
+@media(max-width:560px){.hx-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  table.hx-ot.hx-oy th:nth-child(2),table.hx-ot.hx-oy td:nth-child(2),table.hx-ot.hx-oy th:nth-child(5),table.hx-ot.hx-oy td:nth-child(5){display:none}
+  .card table.hx-ot th,.card table.hx-ot td{padding-left:4px;padding-right:4px}}
 .hx-more{border:0;background:none;color:var(--p);font-weight:700;font-family:inherit;padding:10px 0;cursor:pointer;min-height:44px;font-size:calc(13px * var(--ui-scale))}
 table.hat-tbl tbody tr.hat-few td{color:var(--tx3)}
 .hat-tag{display:inline-block;font-size:var(--fs10);border-radius:6px;padding:1px 6px;background:var(--wb);color:var(--w);font-weight:700;margin-left:4px}
@@ -4746,6 +4761,11 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
   <div class="hx-cards" id="hat-cards"></div>
   <div class="hat-foot">รอด = ตัวที่จับได้ ÷ ยอดซื้อ (รอบที่ปิดแล้ว) · รอบน้อย = ไม่ถึง 5 รอบ ยังตัดสินไม่ได้ · เขียว = ดีสุด</div>
   <details class="hx-oth" id="hat-oth"><summary id="hat-oth-sum">เจ้าอื่น</summary><div id="hat-oth-body"></div></details>
+  <!-- #548 ลูกกุ้งที่สั่งรายปี (mockup Mockup/548_ลูกกุ้งที่สั่งรายปี.png) -->
+  <div class="card" id="hat-ord-card">
+    <div class="card-t">🧾 ลูกกุ้งที่สั่ง <span class="hx-sub" id="hat-ord-yr"></span></div>
+    <div id="hat-ord"></div>
+  </div>
   <div class="card" id="hat-rounds-card">
     <div class="card-t">📋 รายรอบ</div>
     <div class="hx-tabs" id="hat-tabs"></div>
@@ -4935,6 +4955,8 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
         <div style="font-weight:700;font-size:calc(13px * var(--ui-scale));color:var(--ok);margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--bd)">🦐 ข้อมูลลูกกุ้ง</div>
         <div class="fgrid" style="grid-template-columns:1fr 1fr">
           <div class="fg" style="grid-column:1/-1"><label class="fl" for="ecm-hatchery">โรงเพาะฟัก / บริษัทลูกกุ้ง</label><input type="text" class="fi" id="ecm-hatchery" placeholder="ซีพี, ซายอควา, ไทยแปซิฟิก..." list="hatchery-list"></div>
+          <div class="fg"><label class="fl" for="ecm-stock">ยอดสั่ง (ตัว)</label><input type="number" class="fi" id="ecm-stock" step="1" min="0" placeholder="500000"></div>
+          <div class="fg"><label class="fl" for="ecm-bonus">แถม (ตัว)</label><input type="number" class="fi" id="ecm-bonus" step="1" min="0" placeholder="0"></div>
           <div class="fg" style="grid-column:1/-1"><label class="fl" for="ecm-hatchpond">บ่อต้นทาง (ที่โรงเพาะฟัก)</label><input type="text" class="fi" id="ecm-hatchpond" placeholder="บ่อ 12, บ่อ 15"><span class="lbl-std">มาจากหลายบ่อ ใส่ , คั่น</span></div>
           <div class="fg"><label class="fl" for="ecm-pltype">ระยะลูกกุ้งตอนปล่อย</label><select class="fi" id="ecm-pltype"><option value="">-- เลือกระยะ --</option><option value="PL10">PL10</option><option value="PL12">PL12</option><option value="PL15">PL15</option><option value="PL17">PL17</option><option value="SuperPL">SuperPL</option><option value="ชำนอก">ชำนอก</option></select></div>
           <div class="fg"><label class="fl" for="ecm-plweight">น้ำหนักลูกกุ้งตอนปล่อย (กรัม/ตัว)</label><input type="number" class="fi" id="ecm-plweight" step="0.001" placeholder="0.003"></div>
@@ -5803,7 +5825,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 547;
+const APP_BUILD = 548;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -20996,7 +21018,7 @@ function renderHatSrc(){
 function initHatchery(){
   const sel=document.getElementById('hat-year');if(!sel)return;
   const cur=sel.value;
-  const years=[...new Set(hatRows().map(r=>r.y))].sort((a,b)=>b-a);
+  const years=[...new Set([...hatRows().map(r=>+r.y),...hatOrdRows().map(r=>r.y)])].sort((a,b)=>b-a);   // #548 + ปีที่ลงกุ้ง
   sel.innerHTML='<option value="all">ทุกปี</option>'+years.map(y=>'<option value="'+y+'">ปี '+y+'</option>').join('');
   if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;
   renderHatchery();   // #547 เรียก renderHatSrc ข้างใน
@@ -21034,6 +21056,44 @@ function hatIsMain(h){return HAT_MAIN.includes(hatCanon(h));}
 function hatInTab(h,tab){return tab==='other'?!hatIsMain(h):hatCanon(h)===tab;}
 function hatTab(t){_hatTab=t;_hatAllRounds=false;renderHatchery();}
 function hatMoreRounds(){_hatAllRounds=true;renderHatchery();}
+// ── #548 ลูกกุ้งที่สั่งรายปี — ปี = ปีที่ลงกุ้ง (ไม่ใช่ปีที่ปิดเหมือนการ์ดโรง) · ทุกรอบ: ปิดแล้ว + รอทำสรุป + เลี้ยงอยู่ · ไม่นับแผนลงในอนาคต
+//    ค่าลูกกุ้ง = harvestResult.costFry (รอบปิด) / p.costFry (รอบปัจจุบัน) · รอบเก่ารวมค่าชำไว้ (#316) ใช้หารเป็นราคา/ตัวไม่ได้
+function hatOrdRows(){
+  const out=[],td=today();
+  const add=(p,c,live)=>{if(!c.startDate||c.startDate>td)return;const hr=c.harvestResult||{};
+    out.push({y:+c.startDate.slice(0,4)+543,h:hatCanon(c.hatchery),pond:p.name,start:c.startDate,live,
+      stock:parseFloat(c.stock)||0,bonus:parseFloat(c.stockBonus)||0,fry:parseFloat(live?c.costFry:(hr.costFry!=null?hr.costFry:c.costFry))||0});};
+  (D.ponds||[]).forEach(p=>{const seen=new Set();
+    (p.cropHistory||[]).forEach(c=>{if(c&&c.startDate){seen.add(c.startDate);add(p,c,false);}});
+    if(p.startDate&&!seen.has(p.startDate))add(p,p,true);});
+  return out;
+}
+function renderHatOrd(yr){
+  const el=document.getElementById('hat-ord');if(!el)return;
+  const yEl=document.getElementById('hat-ord-yr');if(yEl)yEl.textContent=yr==='all'?'· ทุกปี (ปีที่ลงกุ้ง)':'· ลงกุ้งปี '+yr;
+  const all=hatOrdRows(),rows=yr==='all'?all:all.filter(r=>String(r.y)===String(yr));
+  if(!rows.length){el.innerHTML='<p class="hx-empty">ไม่มีรอบที่ลงกุ้งปีนี้</p>';return;}
+  const n=v=>Math.round(v).toLocaleString(),sum=(a,k)=>a.reduce((x,r)=>x+r[k],0);
+  const grp=(a,key)=>{const G={};a.forEach(r=>{const k=r[key];(G[k]=G[k]||{k,L:[]}).L.push(r);});
+    return Object.values(G).map(g=>({k:g.k,n:g.L.length,stock:sum(g.L,'stock'),bonus:sum(g.L,'bonus'),fry:sum(g.L,'fry'),miss:g.L.filter(r=>!(r.stock>0))}));};
+  const T={n:rows.length,stock:sum(rows,'stock'),bonus:sum(rows,'bonus'),fry:sum(rows,'fry')};
+  const miss=rows.filter(r=>!(r.stock>0));
+  const missTxt=miss.length?'<div class="hx-miss">ไม่มียอดสั่ง '+miss.length+' รอบ: '+miss.slice(0,12).map(r=>mpEsc(r.pond)+' '+fD(r.start)).join(' · ')+(miss.length>12?' …':'')+' — กรอกที่ ประวัติรอบเลี้ยง › ✏️ แก้รอบ</div>':'';
+  if(yr==='all'){
+    const G=grp(rows,'y').sort((a,b)=>b.k-a.k);
+    el.innerHTML='<div class="tbl-wrap"><table class="tbl hx-ot"><thead><tr><th>ปีที่ลงกุ้ง</th><th>รอบ</th><th>ยอดสั่ง</th><th>แถม</th><th>ค่าลูกกุ้ง</th></tr></thead><tbody>'
+      +G.map(g=>'<tr><td><b>'+g.k+'</b>'+(g.miss.length?' <span class="hat-tag">ไม่มียอดสั่ง '+g.miss.length+'</span>':'')+'</td><td>'+g.n+'</td><td>'+(g.stock?n(g.stock):'–')+'</td><td>'+(g.bonus?n(g.bonus):'–')+'</td><td>'+(g.fry?'฿'+n(g.fry):'–')+'</td></tr>').join('')
+      +'</tbody></table></div>';
+    return;
+  }
+  const G=grp(rows,'h').sort((a,b)=>b.stock-a.stock||b.n-a.n);
+  const kpi=(l,v)=>'<div><small>'+l+'</small><b>'+v+'</b></div>';
+  el.innerHTML='<div class="hx-kpi">'+kpi('สั่งรวม (ตัว)',n(T.stock))+kpi('แถม (ตัว)',n(T.bonus))+kpi('ค่าลูกกุ้ง','฿'+n(T.fry))+kpi('รอบ',T.n)+'</div>'
+    +'<div class="tbl-wrap"><table class="tbl hx-ot hx-oy"><thead><tr><th>โรงเพาะฟัก</th><th>รอบ</th><th>ยอดสั่ง</th><th>สัดส่วน</th><th>แถม</th><th>ค่าลูกกุ้ง</th></tr></thead><tbody>'
+    +G.map(g=>{const pc=T.stock>0?g.stock/T.stock*100:0;
+      return '<tr><td><b>'+mpEsc(g.k)+'</b></td><td>'+g.n+'</td><td>'+(g.stock?n(g.stock):'–')+'</td><td><div class="hx-bar"><i style="width:'+Math.max(6,pc*1.4).toFixed(0)+'px"></i>'+Math.round(pc)+'%</div></td><td>'+(g.bonus?n(g.bonus):'–')+'</td><td>'+(g.fry?'฿'+n(g.fry):'–')+'</td></tr>';}).join('')
+    +'</tbody><tfoot><tr><td>รวม</td><td>'+T.n+'</td><td>'+n(T.stock)+'</td><td></td><td>'+n(T.bonus)+'</td><td>฿'+n(T.fry)+'</td></tr></tfoot></table></div>'+missTxt;
+}
 function renderHatchery(){
   const yEl=document.getElementById('hat-year');if(!yEl)return;
   const yr=yEl.value||'all';
@@ -21105,6 +21165,7 @@ function renderHatchery(){
       +(noSt?'<div class="hat-sm" style="padding:6px 2px">+ อีก '+noSt+' รอบเก่าไม่มียอดสั่ง</div>':'')
       :'<p class="hx-empty">'+(_hatTab!=='other'&&HAT_PLAN[_hatTab]?mpEsc(HAT_PLAN[_hatTab]):'ยังไม่มีรอบ')+'</p>';
   }
+  renderHatOrd(yr);   // #548
   renderHatSrc();
 }
 function initWaterLog(){
@@ -23029,7 +23090,7 @@ function openAddCropModal(){
   document.getElementById('ecm-pond-id').value='';
   document.getElementById('ecm-crop-id').value='';
   document.getElementById('ecm-crop-idx').value='-1';
-  ['ecm-hatchery','ecm-hatchpond','ecm-pltype','ecm-plweight','ecm-weight','ecm-size','ecm-caught','ecm-survival','ecm-fcr',
+  ['ecm-hatchery','ecm-stock','ecm-bonus','ecm-hatchpond','ecm-pltype','ecm-plweight','ecm-weight','ecm-size','ecm-caught','ecm-survival','ecm-fcr',
    'ecm-price','ecm-revenue','ecm-cost-fry','ecm-cost-transport','ecm-cost-feed','ecm-cost-med','ecm-cost-lime','ecm-cost-labor','ecm-cost-elec',
    'ecm-cost-fuel','ecm-cost-equip','ecm-cost-equip-out','ecm-cost-catch','ecm-pct-caretaker',
    'ecm-pct-manager','ecm-cost-chem','ecm-cost-other',
@@ -23058,7 +23119,7 @@ function openEditCropModal(pondId,cropId,idx){
   const fv=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v!=null&&v!==''?v:''};
   // ── รอบที่/ปี ของรอบที่มีอยู่แล้ว — เดิมแก้ไม่ได้เลย พิมพ์ปีผิด (เช่น พ.ศ./ค.ศ. สลับกัน) ต้องแก้ตรงนี้ ──
   fv('ecm-new-cropnum',c.cropNum||1);fv('ecm-new-cropyear',yearBE(c.cropYear||c.year));
-  fv('ecm-hatchery',c.hatchery);fv('ecm-hatchpond',c.hatchPond);fv('ecm-pltype',c.plType);fv('ecm-plweight',c.plWeight);
+  fv('ecm-hatchery',c.hatchery);fv('ecm-stock',c.stock);fv('ecm-bonus',c.stockBonus);fv('ecm-hatchpond',c.hatchPond);   // #548 ยอดสั่ง/แถมfv('ecm-pltype',c.plType);fv('ecm-plweight',c.plWeight);
   fv('ecm-weight',hr.totalWeight);fv('ecm-size',hr.size);fv('ecm-caught',hr.caught);
   fv('ecm-survival',hr.survivalRate);fv('ecm-fcr',hr.fcr);fv('ecm-price',hr.price);
   fv('ecm-buyer',hr.buyer);
@@ -23111,7 +23172,7 @@ function saveEditCrop(){
     const newCrop={
       id:'crop_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),
       cropNum,cropYear:cropYearBE-543,year:cropYearBE-543,
-      startDate,closeDate,stock:null,
+      startDate,closeDate,stock:gn('ecm-stock'),stockBonus:gn('ecm-bonus'),   // #548
       hatchery:document.getElementById('ecm-hatchery').value.trim(),
       hatchPond:hatSrcClean(document.getElementById('ecm-hatchpond').value),   // #546
       plType:document.getElementById('ecm-pltype').value,
@@ -23157,6 +23218,7 @@ function saveEditCrop(){
   c.closeDate=document.getElementById('ecm-close-date').value||c.closeDate;
   c.notes=document.getElementById('ecm-notes').value||'';
   c.hatchery=document.getElementById('ecm-hatchery').value.trim();
+  c.stock=gn('ecm-stock');c.stockBonus=gn('ecm-bonus');   // #548 รอบที่ปิดแล้วแก้ยอดสั่ง/แถมได้ (รอดคิดใหม่เองใน cropHarvestResult)
   c.hatchPond=hatSrcClean(document.getElementById('ecm-hatchpond').value);   // #546
   c.plType=document.getElementById('ecm-pltype').value;
   c.plWeight=gn('ecm-plweight');
