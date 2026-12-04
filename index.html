@@ -3078,6 +3078,34 @@ table.hat-tbl tbody tr td.hat-best{color:var(--ok);font-weight:800}
 table.hat-tbl tbody tr td.hat-low{color:var(--d)}
 table.hat-src-tbl th:nth-child(2),table.hat-src-tbl td:nth-child(2),table.hat-src-tbl th:nth-child(4),table.hat-src-tbl td:nth-child(4){text-align:left}   /* #546 */
 table.hat-src-tbl tbody tr td.hat-over{color:var(--d);font-weight:800}
+/* #547 หน้าปล่อยกุ้งแบบใหม่ */
+.hx-hint{font-size:var(--fs11);color:var(--tx2)}
+.hx-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:4px}
+@media(max-width:1100px){.hx-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.hx-cards{grid-template-columns:minmax(0,1fr)}}
+.hx-hc{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px;min-width:0}
+.hx-hc h3{margin:0;font-size:calc(17px * var(--ui-scale));font-weight:800}
+.hx-n{font-size:var(--fs11);color:var(--tx2);margin:2px 0 8px}
+.hx-kv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--sf2);font-size:calc(14px * var(--ui-scale))}
+.hx-kv b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hx-kv b.big{font-size:calc(20px * var(--ui-scale))}
+.hx-kv b.hat-best{color:var(--ok)}.hx-kv b.hat-low{color:var(--d)}
+.hx-live{margin-top:8px;font-size:calc(13px * var(--ui-scale));background:var(--ob);color:var(--ok);border-radius:8px;padding:6px 8px;font-weight:700}
+.hx-empty{font-size:calc(14px * var(--ui-scale));color:var(--tx2);padding:8px 0 4px;margin:0}
+.hx-oth{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:0 14px;margin:10px 0 16px}
+.hx-oth summary{padding:11px 0;font-weight:800;cursor:pointer;min-height:44px;box-sizing:border-box}
+.hx-oth summary span{font-weight:400;font-size:var(--fs11);color:var(--tx2);margin-left:6px}
+.hx-oth[open] summary{border-bottom:1px solid var(--sf2);margin-bottom:6px}
+.hx-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.hx-tabs button{border:1.5px solid var(--bd);background:var(--sf);border-radius:20px;padding:7px 14px;font-family:inherit;font-size:calc(14px * var(--ui-scale));font-weight:700;color:var(--tx2);min-height:44px;cursor:pointer}
+.hx-tabs button.on{background:var(--p);border-color:var(--p);color:#fff}
+table.hx-rt th:nth-child(-n+3),table.hx-rt td:nth-child(-n+3){text-align:left}
+table.hx-rt tbody tr td.hx-lv{color:var(--ok);font-weight:700}
+#hat-rounds .tbl-wrap,#hat-oth .tbl-wrap{max-height:none;overflow-y:visible}   /* ไม่ให้เลื่อนซ้อนในกล่อง — จำกัด 10 รอบ + ปุ่มดูทั้งหมดแทน */
+@media(max-width:560px){table.hx-rt th:nth-child(2),table.hx-rt td:nth-child(2){display:none}
+  .card table.hx-rt th,.card table.hx-rt td{padding-left:4px;padding-right:4px}
+  .card table.hx-rt th:last-child{white-space:normal}}   /* มือถือ: ซ่อนวันลงกุ้ง ให้ตารางพอดีจอ */
+.hx-more{border:0;background:none;color:var(--p);font-weight:700;font-family:inherit;padding:10px 0;cursor:pointer;min-height:44px;font-size:calc(13px * var(--ui-scale))}
 table.hat-tbl tbody tr.hat-few td{color:var(--tx3)}
 .hat-tag{display:inline-block;font-size:var(--fs10);border-radius:6px;padding:1px 6px;background:var(--wb);color:var(--w);font-weight:700;margin-left:4px}
 .hat-cards{display:none;flex-direction:column;gap:9px}
@@ -4704,45 +4732,28 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
 </div>
 <div id="sec-hatchery" class="sec">
   <div class="sec-hdr"><div class="sec-title">🥚 ปล่อยกุ้ง</div></div>
-  <div class="hat-note"><b>ทำไมต้องกรองวันเลี้ยง</b> — กำไรขึ้นกับ "เลี้ยงกี่วัน" มากกว่าขึ้นกับโรงเพาะฟัก
-    ถ้าเทียบค่าเฉลี่ยดิบ โรงที่บ่อถูกจับเร็วจะดูแย่เกินจริง · กดเลือกช่วงวันเลี้ยงเพื่อเทียบกุ้งที่เลี้ยงใกล้เคียงกัน</div>
-  <div class="card">
-    <div class="card-t" style="justify-content:space-between"><span>📊 ข้อมูลโรงเพาะฟัก</span>
-      <span style="font-weight:400;font-size:var(--fs11);color:var(--tx3)" id="hat-cnt"></span></div>
-    <div class="hat-ctl">
-      <select class="fi" id="hat-year" onchange="renderHatchery()"></select>
-      <div class="hat-seg" id="hat-seg">
-        <button type="button" data-b="all" onclick="hatBand('all')">ทุกรอบ</button>
-        <button type="button" data-b="80" onclick="hatBand('80')">เลี้ยง 80 วัน+</button>
-        <button type="button" data-b="60" onclick="hatBand('60')">60–80 วัน</button>
-        <button type="button" data-b="0" onclick="hatBand('0')">ต่ำกว่า 60 วัน</button>
-      </div>
+  <!-- #547 หน้าปล่อยกุ้งแบบใหม่ (mockup Mockup/547_หน้าปล่อยกุ้ง.png) -->
+  <div class="hat-ctl">
+    <select class="fi" id="hat-year" onchange="renderHatchery()" aria-label="ปี"></select>
+    <div class="hat-seg" id="hat-seg">
+      <button type="button" data-b="all" onclick="hatBand('all')">ทุกรอบ</button>
+      <button type="button" data-b="80" onclick="hatBand('80')">เลี้ยงครบ 80 วัน+</button>
+      <button type="button" data-b="60" onclick="hatBand('60')">60–80 วัน</button>
+      <button type="button" data-b="0" onclick="hatBand('0')">ปิดก่อน 60 วัน</button>
     </div>
-    <div class="tbl-wrap hat-tw"><table class="tbl hat-tbl">
-      <thead><tr><th>โรงเพาะฟัก</th><th>รอบ</th><th>ยอดแถมเฉลี่ย</th><th>อัตรารอดซื้อ<small class="hat-sm" style="display:block">ปิดบ่อ</small></th><th>อัตรารอดแถม<small class="hat-sm" style="display:block">กำลังเลี้ยง</small></th><th>FCR</th><th>ผลผลิต/รอบ</th><th>วันเลี้ยง</th><th>ต้นทุน/กก.</th><th>กำไร/รอบ</th></tr></thead>
-      <tbody id="hat-tb"></tbody></table></div>
-    <div class="hat-cards" id="hat-cards"></div>
-    <div class="hat-foot">เขียว = ดีที่สุด (โรงที่มี 5 รอบขึ้นไป) · แถวจาง = ไม่ถึง 5 รอบ · (วงเล็บ) = จำนวนรอบที่มียอดสั่งซื้อ</div>
+    <span class="hx-hint">เทียบรอบที่เลี้ยงนานใกล้กัน</span>
   </div>
-  <!-- ยอดสั่ง · แถม · อัตรารอด รายรอบ (entry #394 · mockup_โรงเพาะฟักแถมรอด.html) -->
-  <div class="card">
-    <div class="card-t" style="justify-content:space-between"><span>🎁 ยอดสั่ง · แถม · อัตรารอด รายรอบ</span><span style="font-weight:400;font-size:var(--fs11)">กดชื่อโรงเพื่อกาง</span></div>
+  <div class="hx-cards" id="hat-cards"></div>
+  <div class="hat-foot">รอด = ตัวที่จับได้ ÷ ยอดซื้อ (รอบที่ปิดแล้ว) · รอบน้อย = ไม่ถึง 5 รอบ ยังตัดสินไม่ได้ · เขียว = ดีสุด</div>
+  <details class="hx-oth" id="hat-oth"><summary id="hat-oth-sum">เจ้าอื่น</summary><div id="hat-oth-body"></div></details>
+  <div class="card" id="hat-rounds-card">
+    <div class="card-t">📋 รายรอบ</div>
+    <div class="hx-tabs" id="hat-tabs"></div>
     <div id="hat-rounds"></div>
-  </div>
-  <div class="card">
-    <div class="card-t" style="justify-content:space-between"><span>📅 วันเลี้ยงกับกำไร</span>
-      <span style="font-weight:400;font-size:var(--fs11);color:var(--tx3)">ทุกโรงรวมกัน · เหตุผลที่ต้องกรอง</span></div>
-    <div class="tbl-wrap"><table class="tbl hat-tbl hat-bt"><thead><tr><th>วันเลี้ยง</th><th>รอบ</th><th>กำไร/รอบ</th><th>ราคา/กก.</th><th>กำไร</th></tr></thead>
-      <tbody id="hat-band"></tbody></table></div>
-  </div>
-  <div class="card">
-    <div class="card-t" style="justify-content:space-between"><span>🔍 แต่ละโรงถูกจับตอนกี่วัน</span>
-      <span style="font-weight:400;font-size:var(--fs11);color:var(--tx3)">ดูว่า "รอดไม่ดี" หรือ "ถูกจับเร็ว"</span></div>
-    <div id="hat-dist"></div>
   </div>
   <!-- #546 บ่อต้นทางที่โรงเพาะฟัก × เชื้อตับ (mockup Mockup/546_บ่อต้นทาง.png) -->
   <div class="card" id="hat-src-card">
-    <div class="card-t" style="justify-content:space-between"><span>🧫 บ่อต้นทาง × เชื้อตับ</span>
+    <div class="card-t" style="justify-content:space-between"><span>🧫 บ่อต้นทาง × เชื้อตับ · <span id="hat-src-tab"></span></span>
       <span style="font-weight:400;font-size:var(--fs11)">เชื้อสูงสุดช่วง 30 วันแรก · CFU/g</span></div>
     <div id="hat-src"></div>
   </div>
@@ -5792,7 +5803,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 546;
+const APP_BUILD = 547;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -20931,7 +20942,7 @@ function clearWaterLog(){
 //      และ cropHarvestResult() (อัตรารอด = caught ÷ ยอดสั่งซื้อ+แถม) — ตรงกับหน้า P&L/ประวัติรอบเลี้ยงเสมอ
 //   ⚠️ อัตรารอดนับเฉพาะรอบที่มียอดสั่งซื้อ — 49 จาก 78 รอบยุคเก่าไม่มียอด (พี่ยืนยันว่าไม่มีข้อมูล)
 //   ⚠️ วันเลี้ยงคือตัวแปรหลักของกำไร (ต่ำกว่า 60 วันกำไรบวกแค่ 2/27 รอบ) จึงต้องมีตัวกรองช่วงวันเลี้ยง
-let _hatBand='all';
+let _hatBand='80';   // #547 ค่าเริ่ม = เลี้ยงครบ 80 วัน+ (เทียบยุติธรรม)
 function hatRows(){
   const out=[];
   (D.ponds||[]).forEach(p=>(p.cropHistory||[]).forEach((c,i)=>{
@@ -20960,7 +20971,7 @@ function hatSrcRows(){
     (c.labResults||[]).forEach(r=>{if(!r||!r.date)return;const a=docAge(c.startDate,r.date);if(a<1||a>HAT_SRC_DAYS)return;
       const hy=r.hepatoYellow!=null&&r.hepatoYellow!==''?+r.hepatoYellow:null,hg=r.hepatoGreen!=null&&r.hepatoGreen!==''?+r.hepatoGreen:null;
       if(hy!=null&&!isNaN(hy))y=y==null?hy:Math.max(y,hy);if(hg!=null&&!isNaN(hg))g=g==null?hg:Math.max(g,hg);});
-    const h=String(c.hatchery||'').trim().replace(/^CP\s*/i,'')||'ไม่ระบุ';
+    const h=hatCanon(c.hatchery);   // #547 ชื่อเต็ม ใช้กรองตามแท็บโรง
     src.forEach(sp=>rows.push({sp,h,pond:p.name,start:c.startDate,live,y,g}));
   };
   (D.ponds||[]).forEach(p=>{(p.cropHistory||[]).forEach(c=>{if(c)add(p,c,false);});if(p.startDate)add(p,p,true);});
@@ -20968,7 +20979,9 @@ function hatSrcRows(){
 }
 function renderHatSrc(){
   const el=document.getElementById('hat-src');if(!el)return;
-  const rows=hatSrcRows();
+  const all=hatSrcRows(),rows=all.filter(r=>hatInTab(r.h,_hatTab));   // #547 ตามแท็บรายรอบ
+  const tEl=document.getElementById('hat-src-tab');if(tEl)tEl.textContent=_hatTab==='other'?'เจ้าอื่น':_hatTab;
+  if(all.length&&!rows.length){el.innerHTML='<p class="hx-empty">ยังไม่มีบ่อต้นทางของโรงนี้</p>';return;}
   if(!rows.length){el.innerHTML='<p style="text-align:center;padding:14px">ยังไม่มีรอบที่กรอกบ่อต้นทาง · กรอกที่ ✏️ แก้ไขบ่อ (รอบเก่า: ประวัติรอบเลี้ยง → แก้รอบ)</p>';return;}
   const G={};rows.forEach(r=>{const k=r.h+'|'+r.sp;(G[k]=G[k]||{sp:r.sp,h:r.h,L:[]}).L.push(r);});
   const mx=a=>a.length?Math.max(...a):null;
@@ -20986,8 +20999,7 @@ function initHatchery(){
   const years=[...new Set(hatRows().map(r=>r.y))].sort((a,b)=>b-a);
   sel.innerHTML='<option value="all">ทุกปี</option>'+years.map(y=>'<option value="'+y+'">ปี '+y+'</option>').join('');
   if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;
-  renderHatchery();
-  renderHatSrc();   // #546
+  renderHatchery();   // #547 เรียก renderHatSrc ข้างใน
 }
 // ── บ่อที่กำลังเลี้ยง (entry #394 พี่ขอ "ข้อมูลยอดแถม อัตรารอด") — รอดจากผลสุ่มล่าสุด (pondShrimpCount.survAll ฐานสั่ง+แถม) · ฐานสั่ง = aliveAll ÷ ยอดสั่ง
 //    ยอดแถมบันทึกจริงตั้งแต่รอบ พ.ค. 69 — รอบเก่า 0 = ไม่ได้กรอก (ไม่นับในค่าเฉลี่ย ขึ้นว่า "ไม่ได้บันทึก")
@@ -21010,97 +21022,90 @@ function hatStats(list){
   }).sort((a,b)=>b.n-a.n);
 }
 function hatMoney(v){return (v<0?'−':'')+'฿'+Math.round(Math.abs(v)).toLocaleString();}
+// ── #547 หน้าปล่อยกุ้งแบบใหม่ (พี่สั่ง 4 ธ.ค. 69 · mockup Mockup/547_หน้าปล่อยกุ้ง.png)
+//    การ์ด 4 โรงหลัก (HAT_MAIN) · เจ้าอื่นพับใน #hat-oth · รายรอบเป็นแท็บตามโรง · ตัดรอดแถมกำลังเลี้ยง (เลขประเมิน) / วันเลี้ยงกับกำไร / ถูกจับตอนกี่วัน
+//    รอด = survO (ตัวที่จับ ÷ ยอดซื้อ · รอบที่ปิดเท่านั้น · #516) · ค่าเริ่มช่วงวัน = 80 วัน+
+const HAT_MAIN=['CP ชุมพร1','CP ไชยา','CP SRT3','CP ทุ่งตะโก'];
+const HAT_PLAN={'CP ทุ่งตะโก':'จะลง A.21 A.22 A.23'};
+let _hatTab=HAT_MAIN[0],_hatAllRounds=false;
+function hatKey(h){return String(h||'').replace(/\s+/g,'').toLowerCase();}
+function hatCanon(h){const k=hatKey(h);const m=HAT_MAIN.find(x=>hatKey(x)===k);return m||(String(h||'').trim()||'(ไม่ระบุ)');}
+function hatIsMain(h){return HAT_MAIN.includes(hatCanon(h));}
+function hatInTab(h,tab){return tab==='other'?!hatIsMain(h):hatCanon(h)===tab;}
+function hatTab(t){_hatTab=t;_hatAllRounds=false;renderHatchery();}
+function hatMoreRounds(){_hatAllRounds=true;renderHatchery();}
 function renderHatchery(){
   const yEl=document.getElementById('hat-year');if(!yEl)return;
   const yr=yEl.value||'all';
   document.querySelectorAll('#hat-seg button').forEach(b=>b.classList.toggle('on',b.dataset.b===_hatBand));
-  const base=hatRows().filter(r=>yr==='all'||String(r.y)===String(yr));
-  const list=base.filter(r=>hatInBand(r,_hatBand));
-  const st=hatStats(list);
-  const cnt=document.getElementById('hat-cnt');if(cnt)cnt.textContent=list.length+' รอบ · '+st.length+' โรง';
-  // "ดีที่สุด" ต้องมีคู่เทียบอย่างน้อย 2 โรงที่มี 5 รอบขึ้นไป — มีโรงเดียวผ่านเกณฑ์ไม่ใช่ชนะใคร
-  const ok=st.filter(x=>x.n>=5);
-  const mx=a=>a.length>=2?Math.max(...a):null, mn=a=>a.length>=2?Math.min(...a):null;
-  const best={surv:mx(ok.filter(x=>x.surv!=null&&x.sn>=3).map(x=>x.surv)),fcr:mn(ok.filter(x=>x.fcr).map(x=>x.fcr)),
-    ck:mn(ok.filter(x=>x.ck).map(x=>x.ck)),pr:mx(ok.map(x=>x.pr))};
-  const isBest=(k,v,few)=>!few&&v!=null&&v===best[k];
+  const base=hatRows().filter(r=>yr==='all'||String(r.y)===String(yr)).map(r=>({...r,h:hatCanon(r.h)}));
+  const live=hatLiveRows().map(r=>({...r,h:hatCanon(r.h)}));
+  const st=hatStats(base.filter(r=>hatInBand(r,_hatBand)));
   const fmt=v=>Math.round(v).toLocaleString();
-  const survTxt=(x,small)=>x.surv!=null?x.surv.toFixed(1)+'% <span style="font-weight:400;color:var(--tx3)">('+x.sn+')</span>':'-';
-  const empty='<p style="color:var(--tx3);text-align:center;padding:18px;font-style:italic">ไม่มีรอบที่ปิดแล้วในช่วงนี้</p>';
-  // ยอดแถมเฉลี่ย (รอบที่บันทึก ทั้งปิดแล้ว+กำลังเลี้ยง) · รอดกำลังเลี้ยง — ไม่ขึ้นกับปุ่มช่วงวัน (บ่อที่เลี้ยงอยู่ยังไม่รู้วันจับ)
-  const live=hatLiveRows(),bon={},liv={};
-  [...base,...live].forEach(r=>{if(r.stock>0&&r.bonus>0)(bon[r.h]=bon[r.h]||[]).push(r.bonus/r.stock*100);});
-  live.forEach(r=>{const g=liv[r.h]=liv[r.h]||{n:0,s:[]};g.n++;if(r.surv!=null)g.s.push(r.surv);});
   const avgA=a=>a&&a.length?a.reduce((x,v)=>x+v,0)/a.length:null;
-  const bonTxt=x=>{const a=bon[x.h];return a&&a.length?avgA(a).toFixed(1)+'% <small class="hat-sm">'+a.length+' รอบ</small>':'<span class="hat-na hat-dash" title="ไม่ได้บันทึก">–</span>';};
-  const livTxt=x=>{const g=liv[x.h];if(!g||!g.s.length)return'-';const v=avgA(g.s);return'<span class="'+hatSurvCls(v)+'">'+v.toFixed(0)+'%</span> <small class="hat-sm">'+g.s.length+' บ่อ</small>';};
-  const livN=x=>liv[x.h]?liv[x.h].n+' บ่อ':'-';
-  const tb=document.getElementById('hat-tb');
-  if(tb)tb.innerHTML=st.length?st.map(x=>{const few=x.n<5,sDim=x.sn<3&&x.surv!=null;
-    const td=(k,v,txt,extra)=>'<td class="'+(isBest(k,v,few||(k==='surv'&&x.sn<3))?'hat-best':'')+(extra||'')+'"'+(k==='surv'&&sDim?' style="color:var(--tx3)"':'')+'>'+txt+'</td>';
-    return '<tr class="'+(few?'hat-few':'')+'"><td style="font-weight:800">'+mpEsc(x.h)+(few?'<span class="hat-tag">น้อยกว่า 5 รอบ</span>':'')+'</td>'
-      +'<td>'+x.n+'</td><td>'+bonTxt(x)+'</td>'+td('surv',x.surv,survTxt(x))+'<td>'+livTxt(x)+'</td>'+td('fcr',x.fcr,x.fcr?x.fcr.toFixed(2):'-')
-      +'<td>'+fmt(x.kg)+' กก.</td><td>'+Math.round(x.d)+' วัน</td>'
-      +td('ck',x.ck,x.ck!=null?'฿'+fmt(x.ck):'-')
-      +td('pr',x.pr,hatMoney(x.pr),x.pr<0?' hat-low':'')+'</tr>';}).join('')
-    :'<tr><td colspan="10">'+empty+'</td></tr>';
+  const bon={},livN={};
+  [...base,...live].forEach(r=>{if(r.stock>0&&r.bonus>0)(bon[r.h]=bon[r.h]||[]).push(r.bonus/r.stock*100);});
+  live.forEach(r=>{livN[r.h]=(livN[r.h]||0)+1;});
+  // ดีสุด ต้องมี ≥2 โรงที่มี ≥5 รอบ (entry #316)
+  const ok=st.filter(x=>x.n>=5);
+  const mx=a=>a.length>=2?Math.max(...a):null,mn=a=>a.length>=2?Math.min(...a):null;
+  const best={surv:mx(ok.filter(x=>x.surv!=null&&x.sn>=3).map(x=>x.surv)),fcr:mn(ok.filter(x=>x.fcr).map(x=>x.fcr)),ck:mn(ok.filter(x=>x.ck).map(x=>x.ck)),pr:mx(ok.map(x=>x.pr))};
+  const cls=(k,v,x)=>(x.n>=5&&v!=null&&v===best[k])?'hat-best':(k==='pr'&&v<0?'hat-low':'');
+  const kv=(lab,val,c,big)=>'<div class="hx-kv"><span>'+lab+'</span><b class="'+(c||'')+(big?' big':'')+'">'+val+'</b></div>';
+  const bonTxt=h=>{const a=bon[h];return a&&a.length?avgA(a).toFixed(1)+'%':'–';};
+  const liveTxt=h=>livN[h]?'<div class="hx-live">เลี้ยงอยู่ '+livN[h]+' บ่อ</div>':'';
   const cards=document.getElementById('hat-cards');
-  if(cards)cards.innerHTML=st.length?st.map(x=>{const few=x.n<5,sDim=x.sn<3&&x.surv!=null;
-    const b=(k,v,txt,extra)=>'<b class="'+(isBest(k,v,few||(k==='surv'&&x.sn<3))?'hat-best':'')+(extra||'')+'"'+(k==='surv'&&sDim?' style="color:var(--tx3)"':'')+'>'+txt+'</b>';
-    return '<div class="hat-hc'+(few?' hat-few':'')+'"><div class="h"><b>'+mpEsc(x.h)+'</b><span style="font-size:var(--fs11);color:var(--tx3)">'+x.n+' รอบ'+(few?' · ยังตัดสินไม่ได้':'')+'</span></div>'
-      +'<div class="g"><div style="grid-column:1/-1"><span>ยอดแถมเฉลี่ย</span><b>'+bonTxt(x)+'</b></div>'
-      +'<div style="grid-column:1/-1"><span>อัตรารอดซื้อ (ปิดบ่อ)</span>'+b('surv',x.surv,survTxt(x))+'</div><div style="grid-column:1/-1"><span>อัตรารอดแถม (กำลังเลี้ยง)</span><b>'+livTxt(x)+'</b></div>'
-      +'<div><span>FCR</span>'+b('fcr',x.fcr,x.fcr?x.fcr.toFixed(2):'-')+'</div>'
-      +'<div><span>ผลผลิต/รอบ</span><b>'+fmt(x.kg)+'</b></div><div><span>วันเลี้ยง</span><b>'+Math.round(x.d)+'</b></div>'
-      +'<div><span>ต้นทุน/กก.</span>'+b('ck',x.ck,x.ck!=null?'฿'+fmt(x.ck):'-')+'</div>'
-      +'<div style="grid-column:1/-1"><span>กำไร/รอบ</span>'+b('pr',x.pr,hatMoney(x.pr),x.pr<0?' hat-low':'')+'</div></div></div>';}).join('')
-    :empty;
-  // ── รายรอบ: ยอดสั่ง · แถม · ปล่อยรวม · รอด 2 ฐาน — กลุ่มตามโรง (โรงที่มีบ่อเลี้ยงอยู่มากสุดกางไว้) · ตามปีที่เลือก ไม่ขึ้นกับปุ่มช่วงวัน ──
+  if(cards)cards.innerHTML=HAT_MAIN.map(h=>{
+    const x=st.find(s=>s.h===h);
+    const head='<h3>'+mpEsc(h)+(x&&x.n<5?' <span class="hat-tag">รอบน้อย</span>':'')+'</h3>';
+    if(!x){
+      const any=base.some(r=>r.h===h)||livN[h];
+      return '<div class="hx-hc">'+head+'<div class="hx-n">'+(any?'ไม่มีรอบที่ปิดในช่วงนี้':'ยังไม่มีรอบ')+'</div>'
+        +(!any&&HAT_PLAN[h]?'<div class="hx-empty">'+mpEsc(HAT_PLAN[h])+'</div>':'')+liveTxt(h)+'</div>';
+    }
+    return '<div class="hx-hc">'+head+'<div class="hx-n">'+x.n+' รอบ · เฉลี่ย '+Math.round(x.d)+' วัน</div>'
+      +kv('รอด (ยอดซื้อ)',x.surv!=null?x.surv.toFixed(1)+'%':'–',cls('surv',x.surv,x),true)
+      +kv('FCR',x.fcr?x.fcr.toFixed(2):'–',cls('fcr',x.fcr,x))
+      +kv('ทุน/กก.',x.ck!=null?'฿'+fmt(x.ck):'–',cls('ck',x.ck,x))
+      +kv('กำไร/รอบ',hatMoney(x.pr),cls('pr',x.pr,x))
+      +kv('แถมเฉลี่ย',bonTxt(h))+liveTxt(h)+'</div>';
+  }).join('');
+  // เจ้าอื่น — พับไว้
+  const oth=st.filter(x=>!HAT_MAIN.includes(x.h));
+  const othAll=[...new Set(base.filter(r=>!HAT_MAIN.includes(r.h)).map(r=>r.h))];
+  const oWrap=document.getElementById('hat-oth');
+  if(oWrap){
+    oWrap.hidden=!othAll.length;
+    const sum=document.getElementById('hat-oth-sum'),body=document.getElementById('hat-oth-body');
+    if(sum)sum.innerHTML='เจ้าอื่น <span>'+(oth.length?oth.map(x=>mpEsc(x.h)+' '+x.n+' รอบ').join(' · '):'ไม่มีรอบในช่วงนี้')+'</span>';
+    if(body)body.innerHTML=oth.length?'<div class="tbl-wrap"><table class="tbl hat-tbl"><thead><tr><th>โรงเพาะฟัก</th><th>รอบ</th><th>รอด (ยอดซื้อ)</th><th>FCR</th><th>ทุน/กก.</th><th>กำไร/รอบ</th></tr></thead><tbody>'
+      +oth.map(x=>'<tr><td style="font-weight:800">'+mpEsc(x.h)+'</td><td>'+x.n+'</td><td>'+(x.surv!=null?x.surv.toFixed(1)+'%':'–')+'</td><td>'+(x.fcr?x.fcr.toFixed(2):'–')+'</td><td>'+(x.ck!=null?'฿'+fmt(x.ck):'–')+'</td><td class="'+(x.pr<0?'hat-low':'')+'">'+hatMoney(x.pr)+'</td></tr>').join('')
+      +'</tbody></table></div>':'';
+  }
+  // รายรอบ — แท็บตามโรง (ตามปีที่เลือก ไม่ขึ้นกับปุ่มช่วงวัน)
+  const tabs=document.getElementById('hat-tabs');
+  const tabList=[...HAT_MAIN.map(h=>[h,h]),['other','เจ้าอื่น']];
+  if(tabs)tabs.innerHTML=tabList.map(([k,l])=>'<button type="button" class="'+(k===_hatTab?'on':'')+'" onclick="hatTab(\''+k+'\')">'+mpEsc(l)+'</button>').join('');
   const rd=document.getElementById('hat-rounds');
   if(rd){
-    const fN=v=>Math.round(v).toLocaleString(),pc=v=>v==null?'-':(Math.round(v*10)/10)+'%';
-    const G={};[...live.map(r=>({...r,live:true})),...base.map(r=>({...r,live:false}))].forEach(r=>{(G[r.h]=G[r.h]||[]).push(r);});
-    const ord=Object.entries(G).sort((a,b)=>b[1].filter(r=>r.live).length-a[1].filter(r=>r.live).length||b[1].length-a[1].length);
-    rd.innerHTML=ord.map(([hn,L],gi)=>{
-      const lv=L.filter(r=>r.live).sort((a,b)=>b.age-a.age),cl=L.filter(r=>!r.live&&r.stock>0).sort((a,b)=>String(b.start).localeCompare(String(a.start))),noSt=L.filter(r=>!r.live&&!(r.stock>0)).length;
-      const ba=bon[hn],sv=L.filter(r=>!r.live&&r.survO!=null).map(r=>r.survO);   // #522 ยอดซื้อ
-      const sub=[ba&&ba.length?'แถมเฉลี่ย '+avgA(ba).toFixed(1)+'%':'ไม่ได้บันทึกยอดแถม',sv.length?'อัตรารอดซื้อ (ปิดบ่อ) '+avgA(sv).toFixed(0)+'%':'',lv.length?'กำลังเลี้ยง '+lv.length+' บ่อ':''].filter(Boolean).map(t=>'<span class="nw">'+t+'</span>').join(' · ');
-      const row=r=>'<tr><td><b>'+mpEsc(r.pond)+'</b></td><td>'+(r.start?fD(r.start):'-')+'</td>'
-        +'<td>'+(r.live?'<span class="hat-live">เลี้ยงอยู่ '+r.age+' วัน</span>':'ปิด '+(r.close?fD(r.close):'-')+' · '+r.d+' วัน')+'</td>'
-        +'<td>'+(r.stock>0?fN(r.stock):'-')+'</td><td>'+(r.stock>0&&r.bonus>0?fN(r.bonus)+' <small class="hat-sm">'+(r.bonus/r.stock*100).toFixed(1)+'%</small>':'<span class="hat-na hat-dash" title="ไม่ได้บันทึก">–</span>')+'</td>'
-        +'<td>'+(r.stock>0?fN(r.stock+r.bonus):'-')+'</td>'
-        +'<td>'+(r.surv!=null?'<span class="'+hatSurvCls(r.surv)+'">'+pc(r.surv)+'</span>'+(r.live&&r.sdate?' <small class="hat-sm">สุ่ม '+fD(r.sdate)+'</small>':''):(r.live?'ยังไม่สุ่ม':'-'))+'</td>'
-        +'<td>'+(r.survO!=null&&r.bonus>0?pc(r.survO):'-')+'</td></tr>';
-      const card=r=>'<div class="r"><div class="t"><b>'+mpEsc(r.pond)+'</b>'+(r.live?'<span class="hat-live">เลี้ยงอยู่ '+r.age+' วัน</span>':'<span>ปิด '+(r.close?fD(r.close):'-')+' · '+r.d+' วัน</span>')+'</div>'
-        +'<div class="s"><span class="nw">ลง '+(r.start?fD(r.start):'-')+'</span>'+(r.stock>0?'<span class="nw">สั่ง '+fN(r.stock)+'</span>':'')+(r.stock>0&&r.bonus>0?'<span class="nw">แถม '+fN(r.bonus)+' ('+(r.bonus/r.stock*100).toFixed(1)+'%)</span>':'')+'</div>'
-        +'<div class="s">'+(r.surv!=null?'<span class="nw">อัตรารอดแถม <b class="'+hatSurvCls(r.surv)+'">'+pc(r.surv)+'</b></span>':(r.live?'<span>ยังไม่สุ่ม</span>':''))+(r.survO!=null&&r.bonus>0?'<span class="nw">อัตรารอดซื้อ <b>'+pc(r.survO)+'</b></span>':'')+(r.live&&r.sdate?'<span class="nw hat-sm">สุ่ม '+fD(r.sdate)+'</span>':'')+'</div></div>';
-      return'<details class="hat-grp"'+(gi===0?' open':'')+'><summary><span>'+mpEsc(hn)+'</span><small>'+sub+'</small></summary>'
-        +(lv.length||cl.length?'<div class="tbl-wrap"><table class="tbl hat-tbl hat-rt"><thead><tr><th>บ่อ</th><th>ลงกุ้ง</th><th>สถานะ</th><th>ยอดสั่ง</th><th>แถม</th><th>ปล่อยรวม</th><th>อัตรารอดแถม</th><th>อัตรารอดซื้อ</th></tr></thead><tbody>'+lv.map(row).join('')+cl.map(row).join('')+'</tbody></table></div><div class="hat-rc">'+lv.map(card).join('')+cl.map(card).join('')+'</div>':'')
-        +(noSt?'<div class="hat-sm" style="padding:6px 2px">+ อีก '+noSt+' รอบเก่าไม่มียอดสั่ง</div>':'')+'</details>';
-    }).join('')||empty;
+    const pc=v=>(Math.round(v*10)/10)+'%';
+    const lv=live.filter(r=>hatInTab(r.h,_hatTab)).sort((a,b)=>b.age-a.age);
+    const clAll=base.filter(r=>hatInTab(r.h,_hatTab)).sort((a,b)=>String(b.start).localeCompare(String(a.start)));
+    const cl=clAll.filter(r=>r.stock>0),noSt=clAll.length-cl.length;
+    const rows=[...lv.map(r=>({...r,live:true})),...cl];
+    const LIM=10,shown=_hatAllRounds?rows:rows.slice(0,LIM);
+    const oth=_hatTab==='other';
+    rd.innerHTML=rows.length?'<div class="tbl-wrap"><table class="tbl hat-tbl hx-rt"><thead><tr><th>บ่อ</th><th>ลงกุ้ง</th><th>สถานะ</th><th>ยอดสั่ง</th><th>แถม</th><th>รอด (ยอดซื้อ)</th></tr></thead><tbody>'
+      +shown.map(r=>'<tr><td><b>'+mpEsc(r.pond)+'</b>'+(oth?'<div class="hat-sm">'+mpEsc(r.h)+'</div>':'')+'</td><td>'+(r.start?fD(r.start):'–')+'</td>'
+        +'<td'+(r.live?' class="hx-lv">เลี้ยงอยู่ '+r.age+' วัน':' title="ปิด '+(r.close?fD(r.close):'')+'">ปิด '+r.d+' วัน')+'</td>'
+        +'<td>'+(r.stock>0?fmt(r.stock):'–')+'</td><td>'+(r.stock>0&&r.bonus>0?(r.bonus/r.stock*100).toFixed(1)+'%':'–')+'</td>'
+        +'<td>'+(!r.live&&r.survO!=null?pc(r.survO):'–')+'</td></tr>').join('')
+      +'</tbody></table></div>'
+      +(rows.length>shown.length?'<button type="button" class="hx-more" onclick="hatMoreRounds()">▸ ดูทั้งหมด '+rows.length+' รอบ</button>':'')
+      +(noSt?'<div class="hat-sm" style="padding:6px 2px">+ อีก '+noSt+' รอบเก่าไม่มียอดสั่ง</div>':'')
+      :'<p class="hx-empty">'+(_hatTab!=='other'&&HAT_PLAN[_hatTab]?mpEsc(HAT_PLAN[_hatTab]):'ยังไม่มีรอบ')+'</p>';
   }
-  // วันเลี้ยงกับกำไร — ตามปีที่เลือก ทุกโรงรวมกัน (ไม่ขึ้นกับปุ่มช่วงวัน เพราะเป็นตัวอธิบายเหตุผล)
-  const B=[[0,60,'ต่ำกว่า 60 วัน'],[60,70,'60–70 วัน'],[70,80,'70–80 วัน'],[80,95,'80–95 วัน'],[95,9999,'95 วันขึ้นไป']];
-  const bd=document.getElementById('hat-band');
-  if(bd)bd.innerHTML=B.map(([a,z,l])=>{const x=base.filter(r=>r.d>=a&&r.d<z);if(!x.length)return'';
-    const kg=x.reduce((q,r)=>q+r.kg,0),rv=x.reduce((q,r)=>q+r.rev,0),c=x.reduce((q,r)=>q+r.cost,0),pr=(rv-c)/x.length,w=x.filter(r=>r.rev-r.cost>0).length;
-    return '<tr><td>'+l+'</td><td>'+x.length+'</td><td class="'+(pr<0?'hat-low':'hat-best')+'">'+(pr<0?'−':'+')+'฿'+fmt(Math.abs(pr))+'</td>'
-      +'<td>'+(kg?'฿'+fmt(rv/kg):'-')+'</td><td>'+w+'/'+x.length+'</td></tr>';}).join('')||'<tr><td colspan="5">'+empty+'</td></tr>';
-  // แต่ละโรงถูกจับตอนกี่วัน
-  const dist=document.getElementById('hat-dist');
-  if(dist){
-    const g={};base.forEach(r=>{(g[r.h]=g[r.h]||[]).push(r);});
-    const col=['var(--d)','var(--w)','var(--ok)'];
-    dist.innerHTML=Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([h,l])=>{
-      const n=[l.filter(r=>r.d<60).length,l.filter(r=>r.d>=60&&r.d<80).length,l.filter(r=>r.d>=80).length];
-      return '<div style="margin-bottom:11px"><div style="display:flex;justify-content:space-between;font-size:calc(13px * var(--ui-scale))"><b>'+mpEsc(h)+'</b>'
-        +'<span style="color:var(--tx3);font-size:var(--fs11)">'+l.length+' รอบ</span></div>'
-        +'<div style="display:flex;height:14px;border-radius:5px;overflow:hidden;margin:4px 0 3px;background:var(--sf2)">'
-        +n.map((v,i)=>v?'<div style="width:'+(v/l.length*100)+'%;background:'+col[i]+'"></div>':'').join('')+'</div>'
-        +'<div style="font-size:var(--fs10);color:var(--tx3)"><span style="color:var(--d)">■</span> ต่ำกว่า 60 วัน '+n[0]
-        +' · <span style="color:var(--w)">■</span> 60–80 วัน '+n[1]+' · <span style="color:var(--ok)">■</span> 80 วันขึ้นไป '+n[2]+'</div></div>';
-    }).join('')||empty;
-  }
+  renderHatSrc();
 }
 function initWaterLog(){
   populateAll();
