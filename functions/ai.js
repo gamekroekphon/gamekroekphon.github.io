@@ -16,6 +16,10 @@ const MAX_BODY = 400000;    // ขนาดบทสนทนาที่รั�
 const STAFF_DAY_Q = 20;     // #550 พนักงานถามได้ต่อคนต่อวัน (นับคำถาม ไม่นับรอบดึงข้อมูล)
 const STAFF_DAY_CALLS = 120; // #550 กันวนเรียกซ้ำ: เรียก AI ได้ต่อคนต่อวัน (รวมรอบดึงข้อมูล)
 const ADMIN_ROLES = ["admin", "superadmin", "vip"];   // vip (ก้อย/กุ้ง) เห็นทุกอย่างในแอปอยู่แล้ว = เท่า admin
+// #552 พนักงานที่ใช้โหมดละเอียด (Sonnet + ค้นเว็บ) ได้ · ตรงกับชื่อใน users/<uid>/displayName · ตรงกับ LAB_STAFF ในแอป
+const DEEP_STAFF = ["โม"];
+const STAFF_DEEP_Q = 5;     // #552 คำถามละเอียดต่อวัน (นับรวมใน STAFF_DAY_Q)
+const isDeepStaff = (me) => DEEP_STAFF.includes(String((me && me.displayName) || "").trim());
 const MODELS = {
   // ราคา $/ล้าน token (cached 2026-10-06) · Haiku 5.5 ราคานี้ใช้กับ prompt ≤100K
   quick: {id: "claude-haiku-5-5", maxTokens: 8000, pin: 0.10, pout: 0.50, pcw: 0.125, pcr: 0.01, label: "Haiku"},
@@ -38,6 +42,7 @@ const SYSTEM = `คุณคือ "ตะวัน AI" ผู้ช่วยแ
 - ตอบภาษาไทยเท่านั้น สั้น ตรงประเด็น ใช้ตารางเมื่อเทียบหลายบ่อ/หลายรอบ · พี่ไม่ชอบอ่านยาว
 - ห้ามตอบตัวเลขของฟาร์มจากความจำหรือจากคำตอบก่อนหน้า ทุกคำถามที่มีตัวเลขฟาร์มต้องเรียกเครื่องมือในรอบนั้นก่อนเสมอ ถ้ายังไม่ได้ดึงข้อมูลห้ามตอบ
 - วิเคราะห์สาเหตุของบ่อ (ทำไม ค่าน้ำ กุ้งตาย ของที่ลงไม่ได้ผล) ให้เรียก pond_timeline ก่อน แล้วไล่ดูตามวันว่าอะไรเปลี่ยนก่อนอะไร · ดูความเค็ม/Ca/Mg ประกอบ ถ้าลดเท่ากันคือเจือจาง · เทียบกับบ่ออื่นด้วย farm_overview ถ้าจำเป็น
+- เทียบหลายบ่อ · กลุ่ม T3 · รอบก่อน · อายุกุ้งเท่ากัน · ย้อนหลังเกิน 60 วัน → ใช้ pond_history (ใส่ ponds/topics/ช่วงอายุ ให้แคบที่สุด)
 - ห้ามเรียกเครื่องมือซ้ำด้วยเงื่อนไขเดิม · อย่าเขียนข้อความระหว่างเรียกเครื่องมือ เขียนเฉพาะคำตอบสุดท้าย
 - ถ้าคำถามกำกวม (ไม่รู้ว่าบ่อไหน/ช่วงไหน) ให้ถามกลับสั้นๆ 1 ข้อ อย่าเดา · คำถามเก่าที่เขียนว่าตอบไม่สำเร็จ ให้ตอบใหม่เฉพาะเมื่อพี่ถามถึงตรงๆ (เช่น "คำตอบล่ะ" "ตอบใหม่") ไม่งั้นปล่อยไป
 - บอกในคำตอบว่าข้อมูลถึงวันไหน · ไม่พบบันทึก ≠ ไม่ได้ทำ ให้เขียนว่า "ไม่มีบันทึก"
@@ -79,6 +84,7 @@ const STAFF_SYSTEM = `คุณคือ "ตะวัน AI" ผู้ช่ว
 - ตัวเลขฟาร์มทุกตัวต้องมาจากเครื่องมือในรอบนั้น ห้ามเดา ห้ามคำนวณ FCR/อัตรารอด/biomass เอง · ไม่มีข้อมูล = บอกตรงๆ
 - "สมุดความรู้ตะวันฟาร์ม" ด้านล่าง = วิธีคิด/วิธีทำของฟาร์ม · ขัดกับตัวเลขสด ให้เชื่อตัวเลขสด
 - วิเคราะห์สาเหตุของบ่อ ให้เรียก pond_timeline ก่อน แล้วไล่ดูตามวัน
+- เทียบหลายบ่อ · กลุ่ม T3 · รอบก่อน · อายุเท่ากัน · ย้อนหลังเกิน 60 วัน → ใช้ pond_history (ใส่ ponds/topics/ช่วงอายุ ให้แคบที่สุด)
 - ห้ามเรียกเครื่องมือซ้ำด้วยเงื่อนไขเดิม · อย่าเขียนข้อความระหว่างเรียกเครื่องมือ
 - คำถามกำกวม (ไม่รู้ว่าบ่อไหน) ให้ถามกลับสั้นๆ 1 ข้อ
 - บอกว่าข้อมูลถึงวันไหน · ไม่พบบันทึก = เขียนว่า "ไม่มีบันทึก" (ไม่ใช่ "ไม่ได้ทำ")
@@ -101,10 +107,12 @@ function staffKnowledge(k) {
   return out.join("\n");
 }
 const STAFF_KNOWLEDGE = staffKnowledge(KNOWLEDGE);
-function staffSystem(name) {
+// #552 โหมดละเอียดของพนักงาน (DEEP_STAFF): ค้นเว็บได้ — ต่อท้ายบล็อกสุดท้าย (ไม่แก้ STAFF_SYSTEM กันแคชพัง)
+const STAFF_DEEP_NOTE = "โหมดละเอียดตอนนี้: วิเคราะห์ข้ามข้อมูลได้ลึก (ค่าน้ำ อาหาร กุ้งตาย สุ่ม แล็บ ของที่ลง รอบก่อน) · มีเครื่องมือ web_search ค้นงานวิจัย/บทความได้ บอกแหล่งที่มา · ความรู้จากเว็บใช้อธิบาย ไม่ใช่สั่งยา (ยายังต้องตาม Protocol + แจ้งพี่เกมก่อนทำ) · ตอบยาวขึ้นได้ แต่ใช้ตารางและสรุป 👉 บรรทัดเดียว";
+function staffSystem(name, deep) {
   return [{type: "text", text: STAFF_SYSTEM}]
     .concat(STAFF_KNOWLEDGE ? [{type: "text", text: "<สมุดความรู้ตะวันฟาร์ม>\n" + STAFF_KNOWLEDGE + "\n</สมุดความรู้ตะวันฟาร์ม>"}] : [])
-    .concat([{type: "text", text: "ผู้ถามตอนนี้: " + (String(name || "").trim().slice(0, 30) || "พนักงาน")}]);
+    .concat([{type: "text", text: "ผู้ถามตอนนี้: " + (String(name || "").trim().slice(0, 30) || "พนักงาน") + (deep ? "\n" + STAFF_DEEP_NOTE : "")}]);
 }
 // ช่องเงินในผลเครื่องมือ (ชื่อช่องต้องตรงกับ index.html AI_TOOLS) — หน้าเว็บตัดก่อนแล้ว ตรงนี้ตัดซ้ำกันพลาด
 const MONEY_KEYS = ["cost", "cost_total", "cost_per_kg", "value", "revenue", "profit", "price", "baht", "buyer", "avg_price",
@@ -155,6 +163,14 @@ const TOOLS = [
     input_schema: obj({pond: {type: "string", description: "ชื่อบ่อ เช่น A.18"}, days: {type: "integer", description: "ย้อนหลังกี่วัน สำหรับอาหาร/ค่าน้ำ/กุ้งตาย (ค่าเริ่ม 14 สูงสุด 60)"}}, ["pond"])},
   {name: "pond_timeline", description: "ไทม์ไลน์รายวันของบ่อเดียว (รอบที่กำลังเลี้ยง) รวมในแถววันเดียวกัน: ค่าน้ำ สีน้ำ ของที่เบิกลงบ่อ (ชื่อ+จำนวน) อาหาร กุ้งตาย การเติมน้ำ ผลสุ่ม ผลแล็บ การจับ · ใช้ตัวนี้ก่อนเมื่อวิเคราะห์สาเหตุหรือถามว่าลงอะไรวันไหน",
     input_schema: obj({pond: {type: "string", description: "ชื่อบ่อ เช่น A.25"}, days: {type: "integer", description: "ย้อนหลังกี่วัน (ค่าเริ่ม 21 สูงสุด 60)"}}, ["pond"])},
+  // #552 ทุกหน้าที่เกี่ยวกับบ่อ ทุกรอบ หลายบ่อ (ไม่มีเงิน)
+  {name: "pond_history", description: "ข้อมูลรายวันหลายบ่อ หลายรอบ รวมรอบที่ปิดแล้ว: ค่าน้ำ สีน้ำ อาหาร (กก. เบอร์ กก./แสน) กุ้งตาย สุ่ม (ไซส์ รอด PDG) แล็บ เติม/ถ่ายน้ำ ของที่ลงบ่อ (ชื่อ+จำนวน) พาเชียล + หัวรอบ (โรงเพาะฟัก บ่อต้นทาง ผลปิดบ่อ) · ทุกแถวมีอายุกุ้ง (age) ไว้เทียบอายุเท่ากัน · ใช้เมื่อเทียบหลายบ่อ/กลุ่ม T3/รอบก่อน/ย้อนเกิน 60 วัน · ใส่ ponds + topics + ช่วงอายุหรือวันที่ให้แคบ (ข้อมูลเยอะจะถูกตัด)",
+    input_schema: obj({ponds: {type: "array", items: {type: "string"}, description: "ชื่อบ่อ เช่น [\"A.24\",\"A.27\"] · กลุ่ม T3 ให้ใส่ทุกบ่อในกลุ่ม · ไม่ใส่ = ทุกบ่อ"},
+      crop: {type: "string", description: "current = รอบที่กำลังเลี้ยง (ค่าเริ่ม) · all = ทุกรอบ · หรือป้ายรอบ เช่น 2/69"},
+      from: {type: "string", description: "YYYY-MM-DD"}, to: {type: "string", description: "YYYY-MM-DD"},
+      age_from: {type: "integer", description: "อายุกุ้งเริ่ม (วัน · วันลงกุ้ง = 1)"}, age_to: {type: "integer", description: "อายุกุ้งถึง (วัน)"},
+      topics: {type: "array", items: {type: "string", enum: ["water", "color", "feed", "dead", "sample", "lab", "fill", "used", "harvest"]},
+        description: "เลือกเฉพาะเรื่อง (ไม่ใส่ = ทุกเรื่อง) water=ค่าน้ำ color=สีน้ำ feed=อาหาร dead=กุ้งตาย sample=สุ่ม lab=แล็บ fill=เติม/ถ่ายน้ำ used=ของที่ลงบ่อ harvest=พาเชียล"}})},
   {name: "closed_crops", description: "รอบที่ปิดแล้ว (จากสรุปปิดบ่อ): ป้ายรอบ บ่อ วันลง/วันปิด อายุ โรงเพาะฟัก ยอดสั่ง กก. ไซส์ อัตรารอด FCR รายได้ ต้นทุนรวม กำไร ต้นทุน/กก. สาเหตุปิด · กรองตามปีที่ปิด (พ.ศ.) และ/หรือบ่อ",
     input_schema: obj({year: {type: "integer", description: "ปี พ.ศ. ที่ปิดรอบ เช่น 2569 (ไม่ใส่ = ทุกปี)"}, pond: {type: "string", description: "ชื่อบ่อ (ไม่ใส่ = ทุกบ่อ)"}})},
   {name: "stock_items", description: "สินค้าในสต็อก: คงเหลือฟาร์ม/บุญชู หน่วย ราคาทุน หมวด บริษัท สถานะหมด/ใกล้หมด",
@@ -240,9 +256,15 @@ async function handleAiChat(req, res, deps) {
   const usedThb = (used.usd || 0) * THB_PER_USD;
   const mine = (used.u && used.u[uid]) || {};
   const dayQ = mine.day === dk ? (mine.dq || 0) : 0, dayCalls = mine.day === dk ? (mine.dc || 0) : 0;
+  const dayDeep = mine.day === dk ? (mine.dd || 0) : 0;   // #552 คำถามละเอียดวันนี้
   if (req.method === "GET") {
     if (staff) {
-      res.json({staff: true, quota: STAFF_DAY_Q, left: Math.max(0, STAFF_DAY_Q - dayQ)});
+      const o = {staff: true, quota: STAFF_DAY_Q, left: Math.max(0, STAFF_DAY_Q - dayQ)};
+      if (isDeepStaff(me)) {   // #552
+        o.deepQuota = STAFF_DEEP_Q;
+        o.deepLeft = Math.max(0, STAFF_DEEP_Q - dayDeep);
+      }
+      res.json(o);
       return;
     }
     // admin: ใช้รายคน (พนักงาน) + เปิด/ปิด
@@ -250,9 +272,11 @@ async function handleAiChat(req, res, deps) {
     const uu = used.u || {};
     const list = Object.keys(users).filter((k) => users[k] && users[k].role && !ADMIN_ROLES.includes(users[k].role))
       .map((k) => ({uid: k, name: users[k].displayName || users[k].email || k, n: (uu[k] && uu[k].q) || 0,
+        d: isDeepStaff(users[k]) ? ((uu[k] && uu[k].qd) || 0) : null,   // #552 คำถามละเอียดทั้งเดือน (null = ไม่มีสิทธิ์)
         thb: Math.round(((uu[k] && uu[k].usd) || 0) * THB_PER_USD * 100) / 100, off: users[k].aiOff === true}))
       .sort((a, b) => b.n - a.n || String(a.name).localeCompare(String(b.name), "th"));
-    res.json({month: mk, thb: Math.round(usedThb * 100) / 100, cap: AI_CAP_THB, n: used.n || 0, staffQuota: STAFF_DAY_Q, users: list});
+    res.json({month: mk, thb: Math.round(usedThb * 100) / 100, cap: AI_CAP_THB, n: used.n || 0, staffQuota: STAFF_DAY_Q,
+      deepQuota: STAFF_DEEP_Q, deepStaff: DEEP_STAFF, users: list});
     return;
   }
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -272,6 +296,14 @@ async function handleAiChat(req, res, deps) {
     return;
   }
   const newQ = isNewQuestion(messages);
+  // #552 ละเอียด: admin ได้เสมอ · พนักงานเฉพาะ DEEP_STAFF (คำถามใหม่ต้องเหลือโควตาละเอียด)
+  const deepOk = staff ? isDeepStaff(me) : true;
+  const deep = deepOk && !!(req.body && req.body.deep);
+  if (staff && deep && newQ && dayDeep >= STAFF_DEEP_Q) {
+    send({t: "error", msg: "วันนี้ใช้ละเอียดครบ " + STAFF_DEEP_Q + " ครั้งแล้ว · ใช้ ⚡ เร็ว ได้"});
+    res.end();
+    return;
+  }
   if (staff) {
     if (newQ && dayQ >= STAFF_DAY_Q) {
       send({t: "error", msg: "วันนี้ถามครบ " + STAFF_DAY_Q + " ครั้งแล้ว · พรุ่งนี้ถามใหม่ได้"});
@@ -285,14 +317,13 @@ async function handleAiChat(req, res, deps) {
     }
     messages = staffMessages(messages);
   }
-  const deep = !staff && !!req.body.deep;   // #550 พนักงาน = เร็วอย่างเดียว ไม่มีค้นเว็บ
   const m = deep ? MODELS.deep : MODELS.quick;
   // ⚠️ ห้ามเติม/แก้ข้อความใน messages ฝั่งนี้ — ในรอบเครื่องมือ บทสนทนาต้องต่อท้ายอย่างเดียว (thinking ผูกกับประวัติ)
   //    วันที่ของระบบ = หน้าเว็บใส่ท้ายคำถามเองตั้งแต่ต้น (ไม่ใส่ใน system กันแคชพัง)
   const client = new Anthropic({apiKey: process.env.ANTHROPIC_API_KEY});
   const params = {
-    model: m.id, max_tokens: m.maxTokens, system: staff ? staffSystem(me.displayName) : SYSTEM_BLOCKS,
-    tools: staff ? STAFF_TOOLS : deep ? TOOLS.concat([WEB_SEARCH]) : TOOLS, messages,
+    model: m.id, max_tokens: m.maxTokens, system: staff ? staffSystem(me.displayName, deep) : SYSTEM_BLOCKS,
+    tools: (staff ? STAFF_TOOLS : TOOLS).concat(deep ? [WEB_SEARCH] : []), messages,
     cache_control: {type: "ephemeral"},
   };
   // #461 รอบสุดท้ายของคำถาม: ห้ามเรียกเครื่องมือ ให้สรุปจากข้อมูลที่มี
@@ -325,12 +356,17 @@ async function handleAiChat(req, res, deps) {
         x.day = dk;
         x.dq = 0;
         x.dc = 0;
+        x.dd = 0;
       }
       x.usd = (x.usd || 0) + usd;
       x.dc = (x.dc || 0) + 1;
       if (newQ) {
         x.q = (x.q || 0) + 1;
         x.dq = (x.dq || 0) + 1;
+        if (deep) {   // #552 dd = ละเอียดวันนี้ · qd = ละเอียดทั้งเดือน
+          x.dd = (x.dd || 0) + 1;
+          x.qd = (x.qd || 0) + 1;
+        }
       }
       v.u[uid] = x;
       return v;
@@ -340,8 +376,13 @@ async function handleAiChat(req, res, deps) {
   }
   // เบราว์เซอร์ต้องได้ content ของ assistant ครบ (thinking/tool_use/fallback) ไว้ต่อท้ายส่งกลับรอบหน้าแบบไม่แก้
   if (staff) {   // #550 พนักงานไม่เห็นเงิน — ส่งแค่ครั้งที่เหลือวันนี้
-    send({t: "done", content: msg.content, stop: msg.stop_reason, model: m.label, staff: true, quota: STAFF_DAY_Q,
-      left: Math.max(0, STAFF_DAY_Q - dayQ - (newQ ? 1 : 0))});
+    const dn = {t: "done", content: msg.content, stop: msg.stop_reason, model: m.label, staff: true, quota: STAFF_DAY_Q,
+      left: Math.max(0, STAFF_DAY_Q - dayQ - (newQ ? 1 : 0))};
+    if (deepOk) {   // #552
+      dn.deepQuota = STAFF_DEEP_Q;
+      dn.deepLeft = Math.max(0, STAFF_DEEP_Q - dayDeep - (newQ && deep ? 1 : 0));
+    }
+    send(dn);
   } else {
     send({t: "done", content: msg.content, stop: msg.stop_reason, model: m.label,
       cost: Math.round(usd * THB_PER_USD * 100) / 100, month: Math.round((usedThb + usd * THB_PER_USD) * 100) / 100, cap: AI_CAP_THB});
@@ -350,4 +391,5 @@ async function handleAiChat(req, res, deps) {
 }
 
 module.exports = {handleAiChat, TOOLS, SYSTEM, SYSTEM_BLOCKS, KNOWLEDGE, MODELS, costUsd, cleanMessages, aiErrMsg, AI_CAP_THB, THB_PER_USD,
-  STAFF_TOOLS, STAFF_KNOWLEDGE, staffKnowledge, staffSystem, noMoney, noMoneyText, staffMessages, isNewQuestion, MONEY_KEYS, STAFF_DAY_Q};
+  STAFF_TOOLS, STAFF_KNOWLEDGE, staffKnowledge, staffSystem, noMoney, noMoneyText, staffMessages, isNewQuestion, MONEY_KEYS, STAFF_DAY_Q,
+  DEEP_STAFF, STAFF_DEEP_Q, isDeepStaff};

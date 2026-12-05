@@ -3410,6 +3410,11 @@ body.ai-staff .ai-me{font-size:calc(16px * var(--ui-scale))}
 .ai-ai.no{background:#FDECEC;border-color:#F3C4C4}
 .ai-qchip{display:inline-block;background:var(--ob);color:var(--ok);font-weight:700;border-radius:10px;padding:3px 10px;font-size:calc(13px * var(--ui-scale))}
 .ai-qchip.out{background:var(--db,#FDECEC);color:var(--d)}
+/* #552 โม (body.ai-deep): ปุ่ม เร็ว/ละเอียด กลับมา (ไม่มีราคา — .ai-own/.ai-own-hide ซ่อนอยู่แล้ว) + ชิปละเอียดที่เหลือ */
+.ai-qchip.deep{background:#EAF1FF;color:#1D4ED8;margin-left:6px}
+.ai-qchip.deep.out{background:var(--db,#FDECEC);color:var(--d)}
+body.ai-staff.ai-deep .ai-seg{display:flex!important}
+body.ai-staff.ai-deep .ai-seg button{font-size:calc(15px * var(--ui-scale));padding:7px 0}
 .ai-stf-btn{border:1px solid var(--bd);background:var(--sf);border-radius:10px;padding:3px 9px;font:inherit;font-size:calc(12.5px * var(--ui-scale));font-weight:700;cursor:pointer;color:var(--tx);white-space:nowrap}
 .ai-stf-btn.on{background:var(--pl);border-color:var(--p)}
 #ai-staff{max-width:520px;margin:0 14px 8px;padding:10px 12px;border:1px solid var(--bd);border-radius:14px;background:var(--sf);max-height:55vh;overflow-y:auto;font-size:calc(14px * var(--ui-scale))}
@@ -5855,7 +5860,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 550;
+const APP_BUILD = 552;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -19603,7 +19608,9 @@ const AI_URL='https://asia-southeast1-tawanfarm-efd8b.cloudfunctions.net/aiChat'
 const AI_HIST_MAX=50,AI_CTX_MSGS=10,AI_MAX_ROUNDS=8,AI_TOOL_MAX_CHARS=60000;
 const AI_FINAL_NOTE='ครบจำนวนรอบดึงข้อมูลแล้ว ให้ตอบเป็นภาษาไทยจากข้อมูลที่มีตอนนี้เลย บอกด้วยว่าอะไรยังสรุปไม่ได้';
 let _aiBusy=false,_aiDeep=false,_aiMonth=null,_aiAbort=null;   // ไม่มีปุ่มคำถามลัด (พี่สั่ง — กันกดเล่นเสียเงิน)
-const AI_TOOL_LBL={farm_overview:'ภาพรวมทุกบ่อ',pond_detail:'ข้อมูลบ่อ',pond_timeline:'ไทม์ไลน์บ่อ',closed_crops:'รอบที่ปิดแล้ว',stock_items:'สินค้าสต็อก',stock_usage:'การเบิกของ',harvests:'การจับกุ้ง',farm_protocols:'Protocol เวชภัณฑ์',lab_vs_usage:'ผลแล็บ × ของที่ใช้',palm_summary:'สวนปาล์ม'};
+const AI_PH_TOPICS=['water','color','feed','dead','sample','lab','fill','used','harvest'];   // #552 pond_history
+const AI_PH_UNITS='phM/phA=pH เช้า/บ่าย tM/tA=อุณหภูมิ doM/doA=DO · age=อายุกุ้ง (วันลงกุ้ง=1) · feed_per_100k=กก./แสน · used=ของที่ลงบ่อ ไม่รวมอาหาร · ค่าที่ไม่มีในแถว = ไม่ได้วัด/ไม่มีบันทึก (ไม่ใช่ศูนย์) · รอบเก่าบางรอบไม่มีบันทึกกุ้งตาย';
+const AI_TOOL_LBL={farm_overview:'ภาพรวมทุกบ่อ',pond_detail:'ข้อมูลบ่อ',pond_timeline:'ไทม์ไลน์บ่อ',pond_history:'ประวัติหลายบ่อ',closed_crops:'รอบที่ปิดแล้ว',stock_items:'สินค้าสต็อก',stock_usage:'การเบิกของ',harvests:'การจับกุ้ง',farm_protocols:'Protocol เวชภัณฑ์',lab_vs_usage:'ผลแล็บ × ของที่ใช้',palm_summary:'สวนปาล์ม'};
 function aiR(n,d){n=parseFloat(n);if(!isFinite(n))return null;const k=Math.pow(10,d||0);return Math.round(n*k)/k;}
 function aiNorm(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
 function aiFindPond(name){const k=aiNorm(name),num=(String(name||'').match(/\d+/)||[''])[0];   // #461 รับ 13 · บ่อ 13 · เอ13
@@ -19668,12 +19675,57 @@ const AI_TOOLS={
       days:Object.values(rows).sort((x,y)=>x.date.localeCompare(y.date)),
       units:'phM/phA=pH เช้า/บ่าย tM/tA=อุณหภูมิ doM/doA=DO · used=ของที่เบิกลงบ่อวันนั้น ไม่รวมอาหาร · แถวที่ไม่มี used = ไม่มีบันทึกเบิก ไม่ได้ยืนยันว่าไม่ได้ลง · ค่าที่ไม่มีในแถว = ไม่ได้วัดวันนั้น'};
   },
+  // #552 ทุกหน้าที่เกี่ยวกับบ่อ หลายบ่อ หลายรอบ (รวมรอบที่ปิด) · ไม่มีเงิน · ทุกแถวมีอายุกุ้ง (เทียบอายุเท่ากัน)
+  pond_history(a){
+    const td=today(),T=new Set(Array.isArray(a.topics)&&a.topics.length?a.topics:AI_PH_TOPICS),has=k=>T.has(k);
+    const asked=Array.isArray(a.ponds)?a.ponds.filter(Boolean):[],want=asked.length?[...new Set(asked.map(aiFindPond).filter(Boolean))]:null;
+    const miss=asked.filter(n=>!aiFindPond(n)),cs=String(a.crop||'current').trim()||'current';
+    const items=Object.fromEntries((D.inventoryItems||[]).map(i=>[i.id,i])),usedBy={};
+    if(has('used'))(D.inventoryLog||[]).forEach(l=>{if(!l||!l.pondId||l.type!=='out'||!l.date)return;const it=items[l.itemId];if(it&&it.category==='feed')return;if(String(l.id||'').startsWith('sl_fd_'))return;(usedBy[l.pondId]=usedBy[l.pondId]||[]).push(l);});
+    const W=['phM','phA','tM','tA','doM','doA','alk','nh4','no2','no3','sal','ca','mg_','hard'],af=parseInt(a.age_from),at2=parseInt(a.age_to),crops=[];
+    (want||D.ponds||[]).forEach(p=>{
+      const ks=[];
+      (p.cropHistory||[]).forEach((c,ci)=>{if(c&&c.startDate&&c.closeDate)ks.push({X:c,ci,cur:false,end:c.closeDate,lbl:cropLbl(p,c)});});
+      if(p.startDate&&p.startDate<=td)ks.push({X:p,ci:null,cur:true,end:td,lbl:pondRoundLbl(p)});
+      ks.filter(k=>cs==='all'||(cs==='current'?k.cur:k.lbl===cs)).forEach(k=>{
+        const X=k.X,st=X.startDate;let from=st,to=k.end;
+        if(a.from&&a.from>from)from=a.from;if(a.to&&a.to<to)to=a.to;
+        if(af>0){const d=addDaysStr(st,af-1);if(d>from)from=d;}
+        if(at2>0){const d=addDaysStr(st,at2-1);if(d<to)to=d;}
+        if(from>to)return;
+        const inR=r=>r&&r.date&&r.date>=from&&r.date<=to,rows={},row=d=>rows[d]=rows[d]||{date:d,age:docAge(st,d)};
+        if(has('water')||has('color'))(X.records||[]).filter(inR).forEach(r=>{const o=row(r.date);
+          if(has('water'))W.forEach(q=>{if(r[q]!=null&&r[q]!=='')o[q==='mg_'?'mg':q]=r[q];});
+          if(has('color')){const wc=wqcParse(r.notes);if(wc.cols.length)o.color=wc.cols.join('+');if(wc.rest)o.water_note=wc.rest;}});
+        if(has('feed')){(X.feedLog||[]).filter(inR).forEach(r=>{const o=row(r.date);o.feed_kg=aiR((o.feed_kg||0)+(parseFloat(r.totalFeed)||0),1);o.feed_brand=feedRecLabel(r);});
+          Object.values(rows).forEach(o=>{if(o.feed_kg)o.feed_per_100k=aiR(feedPer100k(o.feed_kg,feedBaseOnDate(X,o.date)),1);});}
+        if(has('dead'))(X.mortalityLog||[]).filter(r=>inR(r)&&r.date>=st).forEach(r=>{const o=row(r.date);o.dead=(o.dead||0)+(parseFloat(r.count)||0);if(r.cause)o.dead_cause=r.cause;});
+        if(has('fill'))(X.waterLog||[]).filter(inR).forEach(r=>{const o=row(r.date);o.water_action=(o.water_action?o.water_action+' · ':'')+(WL_ACT[r.action]||r.action||'เติมน้ำ')+(r.notes?' ('+r.notes+')':'');});
+        if(has('sample'))(X.samples||[]).filter(inR).forEach(s=>{row(s.date).sample=aiClean({size_per_kg:s.abw?aiR(1000/s.abw,0):null,abw_g:aiR(s.abw,2),survival_pct:s.survivalRate,pdg:aiR(samplePdg(X.samples,s),2)});});
+        if(has('lab'))(X.labResults||[]).filter(inR).forEach(r=>{row(r.date).lab=aiClean({tcbs_green:r.tcbsGreen,tcbs_yellow:r.tcbsYellow,hepato_green:r.hepatoGreen,hepato_yellow:r.hepatoYellow,ehp:r.ehp,ehp_larva:r.ehpLarva,gut_inflam:r.gutInflam});});
+        if(has('harvest'))(X.partialHarvests||[]).filter(inR).forEach(r=>{const o=row(r.date);o.harvest_kg=aiR((o.harvest_kg||0)+harvestRowKg(r),0);if(r.size)o.harvest_size=r.size;});
+        if(has('used'))(usedBy[p.id]||[]).filter(inR).forEach(l=>{const it=items[l.itemId];(row(l.date).used=row(l.date).used||[]).push((l.itemName||(it&&it.name)||'-')+' '+l.qty+' '+(l.unit||(it&&it.unit)||''));});
+        const h=aiClean({pond:p.name,zone:pondZone(p),label:k.lbl,current:k.cur||null,start:st,hatchery:X.hatchery,hatch_pond:X.hatchPond,stock_order:X.stock,release:pRelease(X)||null,from,to});
+        if(k.cur)h.age_now=pondCurAge(p);
+        else{const s=getCloseSummary(p,k.ci)||{};Object.assign(h,aiClean({close:X.closeDate,days_raised:s.ageDays,close_kg:aiR(s.totalWeight,0),close_size:s.closeSize,survival_pct:aiR(s.survivalRate,1),fcr:aiR(s.fcr,2),close_reason:closeReason(X)}));}
+        h.days=Object.values(rows).sort((x,y)=>x.date.localeCompare(y.date));crops.push(h);});
+    });
+    crops.sort((x,y)=>x.pond.localeCompare(y.pond,undefined,{numeric:true})||String(x.start).localeCompare(String(y.start)));
+    const res={count:crops.length,crops,units:AI_PH_UNITS};
+    if(miss.length)res.not_found=miss;
+    if(!crops.length)res.note='ไม่พบข้อมูลตามเงื่อนไข · crop=current คือรอบที่กำลังเลี้ยง ใช้ crop=all เพื่อดูรอบที่ปิดแล้ว';
+    // ยาวเกิน = เก็บรอบล่าสุด 40 รอบ แล้วเหลือวันท้ายๆ ของแต่ละรอบ (บอก AI ให้ถามแคบลง)
+    if(crops.length>40){res.crops=crops.slice().sort((x,y)=>String(y.start).localeCompare(String(x.start))).slice(0,40);res.note='รอบเยอะเกิน แสดง 40 รอบล่าสุด · ใส่ ponds/crop ให้แคบลง';}
+    const full=res.crops.map(c=>c.days);let per=Math.max(...full.map(d=>d.length),0);
+    while(JSON.stringify(res).length>AI_TOOL_MAX_CHARS-3000&&per>3){per=Math.floor(per*0.7);res.crops.forEach((c,i)=>{c.days=full[i].slice(-per);c.days_cut=full[i].length>per?full[i].length-per:undefined;});res.cut_note='ข้อมูลยาวเกิน ตัดเหลือวันท้ายๆ ของแต่ละรอบ (days_cut = จำนวนวันที่ตัด) · ใส่ topics/ช่วงอายุ/ช่วงวัน ให้แคบลง';}
+    return res;
+  },
   closed_crops(a){
     const yb=aiYearBE(a.year),out=[];
     (D.ponds||[]).forEach(p=>{if(a.pond&&aiNorm(p.name)!==aiNorm(a.pond))return;
       (p.cropHistory||[]).forEach((c,ci)=>{if(!c||!c.closeDate)return;if(yb&&parseInt(histRecYear(c))!==yb)return;
         const s=getCloseSummary(p,ci)||{};
-        out.push(aiClean({pond:p.name,label:cropLbl(p,c),start:c.startDate,close:c.closeDate,days:s.ageDays,hatchery:s.hatchery,stock_order:s.stock,
+        out.push(aiClean({pond:p.name,label:cropLbl(p,c),start:c.startDate,close:c.closeDate,days:s.ageDays,hatchery:s.hatchery,hatch_pond:c.hatchPond,stock_order:s.stock,
           kg:aiR(s.totalWeight,0),size:s.closeSize,survival_pct:aiR(s.survivalRate,1),fcr:aiR(s.fcr,2),revenue:s.revenue!=null?Math.round(s.revenue):null,
           cost:s.totalCost?Math.round(s.totalCost):null,profit:s.netProfit!=null?Math.round(s.netProfit):null,cost_per_kg:s.costPerKg?Math.round(s.costPerKg):null,
           reason:typeof closeReason==='function'?closeReason(c):null}));});});
@@ -19750,7 +19802,7 @@ function aiRunTool(name,input){
     if(out.length>AI_TOOL_MAX_CHARS)out=out.slice(0,AI_TOOL_MAX_CHARS)+' …(ตัดเพราะยาวเกิน ให้ถามแคบลง)';
     return{out};}catch(e){console.warn('aiTool',name,e);return{err:String(e&&e.message||e)};}
 }
-function aiToolArg(i){i=i||{};const v=[i.pond,i.year,i.query,i.item,i.from&&i.to?fD(i.from)+'–'+fD(i.to):null].filter(Boolean);return v.length?' '+v.join(' · '):'';}
+function aiToolArg(i){i=i||{};const v=[i.pond,Array.isArray(i.ponds)&&i.ponds.length?i.ponds.slice(0,6).join(' ')+(i.ponds.length>6?' …':''):null,i.crop==='all'?'ทุกรอบ':(i.crop&&i.crop!=='current'?'รอบ '+i.crop:null),i.age_from||i.age_to?'อายุ '+(i.age_from||1)+'–'+(i.age_to||'')+' วัน':null,i.year,i.query,i.item,i.from&&i.to?fD(i.from)+'–'+fD(i.to):null].filter(Boolean);return v.length?' '+v.join(' · '):'';}
 // ── ประวัติในเครื่อง (ต่อบัญชี) ──
 function aiHistKey(){const u=window.firebase&&firebase.apps.length&&firebase.auth().currentUser;return'tw_ai_chat_'+(u?u.uid:'x');}
 function aiHist(){try{return JSON.parse(localStorage.getItem(aiHistKey())||'[]')||[];}catch(e){return[];}}
@@ -19837,11 +19889,16 @@ async function aiToken(){const u=firebase.apps.length&&firebase.auth().currentUs
 async function aiStatus(){try{const r=await fetch(AI_URL,{headers:{Authorization:'Bearer '+await aiToken()}});
   if(r.ok){_aiMonth=await r.json();aiBudget();aiStaffPanel();}
   else if(r.status===403){let j={};try{j=await r.json();}catch(e){}_aiMonth={staff:true,off:true,msg:j.error||'ใช้ตะวัน AI ไม่ได้'};aiBudget();}}catch(e){}}
+// #552 พนักงานที่ใช้ละเอียดได้ (DEEP_STAFF ใน ai.js) — เซิร์ฟเวอร์ส่ง deepQuota มาให้ = มีปุ่ม เร็ว/ละเอียด
+function aiCanDeep(){return APP_ROLE==='admin'||!!(_aiMonth&&_aiMonth.staff&&_aiMonth.deepQuota&&!_aiMonth.off);}
 function aiBudget(){const el=document.getElementById('ai-budget');if(!el)return;
+  document.body.classList.toggle('ai-deep',APP_ROLE!=='admin'&&aiCanDeep());
   if(!_aiMonth){el.innerHTML='';return;}
   if(_aiMonth.staff){   // #550 พนักงาน: ครั้งที่เหลือวันนี้ ไม่มีเงิน
     if(_aiMonth.off){el.innerHTML='<span class="ai-qchip out">'+mpEsc(_aiMonth.msg)+'</span>';return;}
-    const left=_aiMonth.left??0;el.innerHTML='<span class="ai-qchip'+(left<=0?' out':'')+'">'+(left>0?'วันนี้ถามได้อีก '+left+' ครั้ง':'วันนี้ถามครบแล้ว · พรุ่งนี้ถามใหม่ได้')+'</span>';return;}
+    const left=_aiMonth.left??0,dq=_aiMonth.deepQuota,dl=_aiMonth.deepLeft??0;
+    el.innerHTML='<span class="ai-qchip'+(left<=0?' out':'')+'">'+(left>0?'วันนี้ถามได้อีก '+left+' ครั้ง':'วันนี้ถามครบแล้ว · พรุ่งนี้ถามใหม่ได้')+'</span>'
+      +(dq?'<span class="ai-qchip deep'+(dl<=0?' out':'')+'">🔍 ละเอียดอีก '+dl+'/'+dq+'</span>':'');return;}   // #552 โม
   const cap=_aiMonth.cap||500,thb=_aiMonth.thb||0,pct=Math.min(100,thb/cap*100);
   el.innerHTML='<span>งบเดือนนี้</span><span class="ai-bb"><i style="width:'+Math.max(pct,1).toFixed(1)+'%"'+(pct>=80?' class="w"':'')+'></i></span><b>฿'+(thb<10?Math.round(thb*100)/100:Math.round(thb)).toLocaleString()+' / '+cap+'</b>'
     +(APP_ROLE==='admin'?'<button type="button" class="ai-stf-btn'+(_aiStfOpen?' on':'')+'" onclick="aiStaffToggle()">👥 พนักงาน</button>':'');}
@@ -19854,10 +19911,10 @@ function aiStaffPanel(){const el=document.getElementById('ai-staff');if(!el)retu
   const mo=m.month?(['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][+m.month.slice(5,7)-1]+' '+String(+m.month.slice(0,4)+543).slice(2)):'';
   const us=m.users||[],ro=IS_VIP;
   el.innerHTML='<h4>👥 พนักงานใช้ตะวัน AI · '+mo+'</h4>'
-    +(us.length?'<table class="ai-st"><thead><tr><th>คน</th><th>ถาม</th><th>ค่าใช้</th><th>เปิด</th></tr></thead><tbody>'
-      +us.map(u=>'<tr><td>'+mpEsc(u.name)+'</td><td>'+(u.n||0)+'</td><td>'+(u.thb?'฿'+(u.thb<1?u.thb.toFixed(2):Math.round(u.thb)):'–')+'</td><td><button type="button" class="ai-swb"'+(ro?' disabled':'')+' aria-label="'+(u.off?'เปิด':'ปิด')+' '+mpEsc(u.name)+'" onclick="aiStaffSet(\''+mpEsc(u.uid)+'\','+(u.off?'true':'false')+')"><span class="ai-sw'+(u.off?' off':'')+'"></span></button></td></tr>').join('')+'</tbody></table>'
+    +(us.length?'<table class="ai-st"><thead><tr><th>คน</th><th>ถาม</th><th>ละเอียด</th><th>ค่าใช้</th><th>เปิด</th></tr></thead><tbody>'
+      +us.map(u=>'<tr><td>'+mpEsc(u.name)+'</td><td>'+(u.n||0)+'</td><td>'+(u.d==null?'–':u.d)+'</td><td>'+(u.thb?'฿'+(u.thb<1?u.thb.toFixed(2):Math.round(u.thb)):'–')+'</td><td><button type="button" class="ai-swb"'+(ro?' disabled':'')+' aria-label="'+(u.off?'เปิด':'ปิด')+' '+mpEsc(u.name)+'" onclick="aiStaffSet(\''+mpEsc(u.uid)+'\','+(u.off?'true':'false')+')"><span class="ai-sw'+(u.off?' off':'')+'"></span></button></td></tr>').join('')+'</tbody></table>'
       :'<div class="ai-st-note">ยังไม่มีบัญชีพนักงาน</div>')
-    +'<div class="ai-st-note">งบรวม ฿'+Math.round(m.thb||0).toLocaleString()+' / ฿'+(m.cap||500)+' (พี่ + พนักงาน) · พนักงานถามได้ '+(m.staffQuota||20)+' ครั้ง/วัน · เร็วอย่างเดียว · ไม่ค้นเว็บ · ไม่เห็นเงิน</div>';}
+    +'<div class="ai-st-note">งบรวม ฿'+Math.round(m.thb||0).toLocaleString()+' / ฿'+(m.cap||500)+' (พี่ + พนักงาน) · พนักงานถามได้ '+(m.staffQuota||20)+' ครั้ง/วัน · ไม่เห็นเงิน · ละเอียด+ค้นเว็บ: '+mpEsc((m.deepStaff||[]).join(', ')||'–')+' '+(m.deepQuota||5)+' ครั้ง/วัน</div>';}
 async function aiStaffSet(uid,on){
   if(APP_ROLE!=='admin'||IS_VIP)return;
   const u=((_aiMonth&&_aiMonth.users)||[]).find(x=>x.uid===uid);if(!u)return;
@@ -19898,7 +19955,7 @@ function aiRender(){
   aiMode();aiBudget();aiStaffPanel();box.scrollTop=box.scrollHeight;
 }
 function aiLive(m){const box=document.getElementById('ai-chat');if(!box)return;const last=box.lastElementChild;const html=aiMsgHtml(m,-1);if(last&&last.classList.contains('ai-ai'))last.outerHTML=html;else box.insertAdjacentHTML('beforeend',html);box.scrollTop=box.scrollHeight;}
-function aiSetDeep(v){if(_aiBusy)return;_aiDeep=!!v&&APP_ROLE==='admin';aiMode();}
+function aiSetDeep(v){if(_aiBusy)return;_aiDeep=!!v&&aiCanDeep();aiMode();}
 function aiNew(){if(_aiBusy)return;if(!confirm('เริ่มเรื่องใหม่? ประวัติแชตในเครื่องนี้จะถูกล้าง'))return;aiSave([]);aiRender();}
 function aiKey(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!_aiBusy)aiSendOrStop();}}
 function aiSendOrStop(){if(_aiBusy){if(_aiAbort)_aiAbort.abort();return;}const t=document.getElementById('ai-q');if(!t)return;const q=t.value;t.value='';aiAsk(q);}
@@ -19924,7 +19981,8 @@ function aiWebInfo(content,ans){
 async function aiAsk(text,opt){
   const q=String(text||'').trim();if(!q||_aiBusy)return;
   if(_aiMonth&&_aiMonth.staff&&(_aiMonth.off||_aiMonth.left===0)){aiBudget();showToast('ตะวัน AI',_aiMonth.off?_aiMonth.msg:'วันนี้ถามครบแล้ว · พรุ่งนี้ถามใหม่ได้');return;}   // #550
-  _aiBusy=true;_aiAbort=new AbortController();const deep=_aiDeep&&APP_ROLE==='admin',t0=Date.now(),sig=_aiAbort.signal;
+  if(_aiDeep&&APP_ROLE!=='admin'&&_aiMonth&&_aiMonth.deepQuota&&!(_aiMonth.deepLeft>0)){showToast('ตะวัน AI','วันนี้ใช้ละเอียดครบแล้ว · ใช้ ⚡ เร็ว ได้');_aiDeep=false;aiMode();return;}   // #552
+  _aiBusy=true;_aiAbort=new AbortController();const deep=_aiDeep&&aiCanDeep(),t0=Date.now(),sig=_aiAbort.signal;
   const hist=aiHist();
   // บริบท = คู่ถาม-ตอบที่สำเร็จ 10 ข้อความล่าสุด (ข้อความล้วน ไม่มี thinking/เครื่องมือ) · ต้องขึ้นต้นด้วยคำถาม
   // #461 คำถามที่ไม่สำเร็จต้องอยู่ในบริบทด้วย ไม่งั้นถาม "คำตอบอยู่ไหน" แล้วไปต่อเรื่องเก่า · แนบชื่อข้อมูลที่ใช้ ให้รู้ว่าเลขมาจากไหน
@@ -19945,7 +20003,7 @@ async function aiAsk(text,opt){
       ans.phase=round?(deep?'กำลังวิเคราะห์ข้อมูล':'กำลังสรุป'):(deep?'กำลังคิด · อาจค้นเว็บ':'กำลังคิด');aiLive(ans);
       if(last&&msgs[msgs.length-1].role==='user'&&Array.isArray(msgs[msgs.length-1].content))msgs[msgs.length-1].content.push({type:'text',text:AI_FINAL_NOTE});   // #461 รอบสุดท้าย: ปิดเครื่องมือ บังคับสรุป
       const done=await aiCall(msgs,deep,d=>{rt+=d;ans.live=base+rt;aiLive(ans);},sig,last);
-      ans.cost+=done.cost||0;_aiMonth=done.staff?{staff:true,left:done.left,quota:done.quota}:{...(_aiMonth||{}),thb:done.month,cap:done.cap};aiBudget();
+      ans.cost+=done.cost||0;_aiMonth=done.staff?{staff:true,left:done.left,quota:done.quota,deepQuota:done.deepQuota,deepLeft:done.deepLeft}:{...(_aiMonth||{}),thb:done.month,cap:done.cap};aiBudget();
       aiWebInfo(done.content,ans);
       const txt=(done.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
       if(txt&&done.stop!=='tool_use')ans.text=base+txt;   // #461 ข้อความคั่นก่อนเรียกเครื่องมือไม่นับเป็นคำตอบ
