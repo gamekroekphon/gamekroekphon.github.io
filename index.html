@@ -5873,7 +5873,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 553;
+const APP_BUILD = 554;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -18365,7 +18365,6 @@ function renderPdFeedSummary(p){
 //    แถวแบ่ง 2 กลุ่ม PD_MED_GRP: ผสมอาหาร (ยากิน/จุลินทรีย์กิน) · ลงน้ำ (จุลินทรีย์ลงน้ำ/ยาลงน้ำ/ปูน/ยาเดิม)
 //    ตัด "ล่าสุด" chips + "รอบนี้ใช้ไปแล้ว (ครั้ง)" (ซ้ำกับพลอต) · จำนวนดูใน details "รายการ + จำนวน" (renderPdMedHistory)
 const PD_MED_GRP=[['🍚 ผสมอาหาร',['probioOral','chemOral']],['💧 ลงน้ำ',['probioWater','chemWater','lime','chem']]];
-let _pdMedGridAll=false;
 function renderPdMedSummary(p){
   const el=document.getElementById('pd-med-sum');if(!el||!p)return;
   const T=today(),md=[];for(let i=13;i>=0;i--)md.push(addDaysStr(T,-i));
@@ -18373,9 +18372,10 @@ function renderPdMedSummary(p){
   if(!win.length){el.innerHTML='<div class="pd-med-none">14 วันนี้ยังไม่มีการใช้เวชภัณฑ์</div>';return;}
   const col=c=>((PD_MED_CAT_OPTS.find(o=>o[0]===c)||[])[2])||'#6B7280';
   const cnt={},cat={},qd={};
-  win.forEach(i=>{cnt[i.name]=(cnt[i.name]||0)+1;if(!cat[i.name])cat[i.name]=i.category;const k=i.name+'|'+i.date;(qd[k]=qd[k]||{q:0,u:i.unit}).q+=parseFloat(i.qty)||0;});
+  // #554 ชื่อปัจจุบันของสินค้า (curName) — สินค้าที่เปลี่ยนชื่อ (เช่น "ไบโอติก (ADVANCE)" → "ไบโอติก" 30 พ.ย. 69) ไม่แตกเป็น 2 แถว · สินค้าที่ลบแล้วใช้ชื่อตอนเบิก
+  win.forEach(i=>{i={...i,name:i.curName||i.name};cnt[i.name]=(cnt[i.name]||0)+1;if(!cat[i.name])cat[i.name]=i.category;const k=i.name+'|'+i.date;(qd[k]=qd[k]||{q:0,u:i.unit}).q+=parseFloat(i.qty)||0;});
   const names=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b,'th'));
-  const shown=new Set(_pdMedGridAll?names:names.slice(0,8));
+  const shown=new Set(names);   // พี่สั่ง: แสดงครบทุกรายการ ไม่มีปุ่มย่อ/ดูทั้งหมด
   const ord=PD_MED_GRP.flatMap(g=>g[1]),cOrd=c=>{const i=ord.indexOf(c);return i<0?99:i;};
   const now=i=>i>=12?' now':'';
   let grid='<div></div>'+md.map((d,i)=>'<div class="hd'+now(i)+(i===13?' td':'')+'">'+(i===13?'วันนี้':((13-i)%2===0?+d.slice(8):''))+'</div>').join('');
@@ -18387,8 +18387,7 @@ function renderPdMedSummary(p){
   });
   const inCats=PD_MED_CAT_OPTS.filter(o=>o[0]&&names.some(n=>shown.has(n)&&cat[n]===o[0]));
   const leg='<div class="pd-ms-leg">'+inCats.map(o=>'<span><i style="background:'+o[2]+'"></i>'+o[1].replace(/^\S+\s/,'')+'</span>').join('')+'</div>';
-  const more=names.length>8?'<button type="button" class="pd-ms-more" onclick="_pdMedGridAll=!_pdMedGridAll;renderPdMedSummary(pond(\''+p.id+'\'))">'+(_pdMedGridAll?'ย่อ ▴':'ดูทั้งหมด '+names.length+' รายการ ▾')+'</button>':'';
-  el.innerHTML='<div class="pd-med-sub">14 วันล่าสุด · เหลือง = เมื่อวาน · วันนี้</div>'+leg+'<div class="pd-ms-grid">'+grid+'</div>'+more;
+  el.innerHTML='<div class="pd-med-sub">14 วันล่าสุด · เหลือง = เมื่อวาน · วันนี้</div>'+leg+'<div class="pd-ms-grid">'+grid+'</div>';
 }
 function renderPdMedHistory(p){
   const tbl=document.getElementById('pd-med-hist-table');if(!tbl||!p)return;
@@ -18401,7 +18400,7 @@ function renderPdMedHistory(p){
   if(_pdMedCat)items=items.filter(i=>i.category===_pdMedCat);
   if(!items.length){tbl.innerHTML='<p style="color:var(--tx3);text-align:center;padding:16px;font-style:italic">ยังไม่มีการใช้เวชภัณฑ์ตามตัวกรองนี้ — ลองเปลี่ยนช่วงเวลา/หมวดหมู่ หรือเบิกใช้ได้ที่หน้า "สต็อก"</p>';return;}
   tbl.innerHTML=`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>วันที่</th><th>รายการ</th><th style="text-align:right">จำนวน</th><th>หมวด</th></tr></thead><tbody>${
-    items.map(i=>`<tr><td>${fD(i.date)}</td><td>${i.name}</td><td style="text-align:right;white-space:nowrap">${i.qty} ${i.unit}</td><td><span class="badge ${STOCK_CAT_CSS[i.category]||''}">${STOCK_CAT_LABEL[i.category]||i.category}</span></td></tr>`).join('')
+    items.map(i=>`<tr><td>${fD(i.date)}</td><td>${mpEsc(i.curName||i.name)}</td><td style="text-align:right;white-space:nowrap">${i.qty} ${i.unit}</td><td><span class="badge ${STOCK_CAT_CSS[i.category]||''}">${STOCK_CAT_LABEL[i.category]||i.category}</span></td></tr>`).join('')
   }</tbody></table></div>`;
 }
 
@@ -25273,7 +25272,7 @@ function getStockItemsForPond(pondId,startDate,endDate){
       const ch=item?.category==='equip'?equipLogCharge(l):null;   // #447 หลัง 1 พ.ย. = คิดเฉพาะส่วนที่เกินของเก่า
       const nc=ch!=null?ch<=0:(item?.category==='equip'&&equipNoCost(pondId,l.date));   // อุปกรณ์ = 0 บาท (#362)
       const pr=locked>0?locked:(item?.unitPrice||0),q0=parseFloat(l.qty)||0;
-      const row=(q,free)=>({name:l.itemName||item?.name||'-',category:item?.category||'',date:l.date,qty:q,unit:l.unit||item?.unit||'',unitPrice:free?0:pr,refPrice:pr,locked:locked>0,noCost:free});
+      const row=(q,free)=>({name:l.itemName||item?.name||'-',curName:item?.name||'',category:item?.category||'',date:l.date,qty:q,unit:l.unit||item?.unit||'',unitPrice:free?0:pr,refPrice:pr,locked:locked>0,noCost:free});
       if(ch!=null&&ch>0&&ch<q0)return[row(Math.round((q0-ch)*100)/100,true),row(ch,false)];   // #447 เบิกคาบเกี่ยว = แถวของเก่า (ฟรี) + แถวของใหม่ (คิดเงิน)
       return[row(l.qty||0,nc)];
     })
