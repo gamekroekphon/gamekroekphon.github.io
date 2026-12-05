@@ -711,6 +711,19 @@ table.pd-surv-tb td.w{color:var(--w);font-weight:700}
 .pd-ms-grid .hd{font-size:calc(9.5px * var(--ui-scale));color:var(--tx3);text-align:center}
 .pd-ms-more{margin-top:8px;border:1px dashed var(--bd);background:none;border-radius:8px;min-height:40px;width:100%;font-family:inherit;color:var(--tx2);cursor:pointer}
 .pd-ms-cat{display:flex;flex-wrap:wrap;gap:6px}
+/* #553 การ์ดหน้างานกางตลอด (ใช้เวชภัณฑ์ · เติมน้ำ) */
+.pd-fc{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-top:10px}
+.pd-fc-h{display:flex;align-items:center;gap:8px;font-size:calc(16px * var(--ui-scale));font-weight:800;margin-bottom:8px}
+.pd-fc-old{margin-left:auto;font-size:calc(12px * var(--ui-scale));font-weight:800;color:var(--w);background:var(--wb);border-radius:99px;padding:3px 10px}
+.pd-med-sub{font-size:calc(12px * var(--ui-scale));font-weight:700;margin:-2px 0 8px}
+.pd-med-none{font-size:calc(13px * var(--ui-scale));font-weight:700;padding:4px 0}
+#pdc-med .pd-ms-leg,#pdc-med .pd-ms-grid .hd,#pdc-med .pd-ms-more{color:var(--tx)}
+#pdc-med .pd-ms-grid{row-gap:3px}#pdc-med .pd-ms-grid .nm{font-weight:600}
+#pdc-med .pd-ms-grid .now{background:#FEF3C7}#pdc-med .pd-ms-grid .hd.now{font-weight:800;border-radius:6px 6px 0 0}#pdc-med .pd-ms-grid .hd.td{white-space:nowrap;direction:rtl;text-align:right}
+.pd-med-g{grid-column:1/-1;font-size:calc(12.5px * var(--ui-scale));font-weight:800;border-top:1px solid var(--bd);padding-top:6px;margin-top:4px}.pd-med-g span{font-weight:600}
+.pd-med-list{margin-top:8px}.pd-med-list>summary{font-weight:700;cursor:pointer;min-height:36px;display:flex;align-items:center;gap:4px}
+.pd-hero .pdv-rel{border:none;border-top:1px dashed var(--bd);border-radius:0;padding:8px 0 0;margin:8px 0 0;background:transparent}
+.pd-wrisk .pd-why{margin:0 0 6px}.pd-wrisk .pd-rk{margin:0 0 8px}
 .pd-ms-cat span{font-size:var(--fs11);border-radius:8px;padding:4px 9px;background:var(--sf2)}
 .pd-wfill{display:inline-block;margin-left:6px;background:var(--ib);color:var(--in);border-radius:99px;padding:1px 8px;font-size:var(--fs10);font-weight:700;white-space:nowrap}
 .pd-rec-date .pd-wfill{margin-left:0;margin-top:3px}
@@ -5860,7 +5873,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 552;
+const APP_BUILD = 553;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -10348,7 +10361,7 @@ function renderPondDetail(id){
   // ── ค่าน้ำแถวเดียว (แทนเกจ 4 อัน) · แดง/ส้มเฉพาะตัวที่ผิด · ไม่มีค่าไม่โชว์
   const pdWqItems=last?[['pH','phM','phA'],['DO','doM','doA'],['ALK','alk',null],['อุณหภูมิ','tM','tA'],['NO₂','no2',null],['NH₄','nh4',null]]
     .filter(([,k])=>last[k]!=null&&last[k]!==''):[];
-  const pdWq=pdWqItems.length?`<div class="pd-sec"><span>💧 น้ำ ${fD(last.date).replace(/\s\d{2}$/,'')}${pdWqItems.some(([,,a])=>a&&last[a]!=null&&last[a]!=='')?' (เช้า / บ่าย)':''}</span><button type="button" onclick="pdToggleCard('wqhist')">ย้อนหลัง ▾</button></div>
+  const pdWq=pdWqItems.length?`<div class="pd-sec"><span>💧 น้ำ ${fD(last.date).replace(/\s\d{2}$/,'')}${pdWqItems.some(([,,a])=>a&&last[a]!=null&&last[a]!=='')?' (เช้า / บ่าย)':''}</span><button type="button" onclick="pdToggleCard('wqhist')">ย้อนหลัง ▾</button></div><!--pdrisk-->
     <div class="pd-wq">${pdWqItems.map(([l,k,a])=>{const c=classifyOv(k,parseFloat(last[k]));const av=a&&last[a]!=null&&last[a]!==''?last[a]:null;
       const tx={danger:'ผิดเกณฑ์',warn:'เฝ้าระวัง',ok:'ดี'}[c]||'';
       return'<div class="pd-w '+c+'"><div class="l">'+l+'</div><div class="v">'+pdE(String(last[k]))+'</div><div class="s">'+(av!=null?'บ่าย '+pdE(String(av))+' · ':'')+tx+'</div></div>';}).join('')}</div>`:'';
@@ -10365,10 +10378,6 @@ function renderPondDetail(id){
   const pdLabs=(p.labResults||[]).filter(r=>r&&r.date&&(!p.startDate||r.date>=p.startDate)).map(r=>r.date).sort();
   const pdLabSum=pdLabs.length?pdS(pdDs(pdLabs[pdLabs.length-1]),pdLabs.length+' ครั้งรอบนี้'):'';
   const pdWds=[...new Set((p.waterLog||[]).filter(r=>r&&r.date&&(!p.startDate||r.date>=p.startDate)).map(r=>r.date))].sort();
-  const pdWmSum=pdWds.length?(()=>{const ld=pdWds[pdWds.length-1],ag=dDiff(ld,today());return pdS(ag<=0?'วันนี้':ag+' วันก่อน',pdDs(ld)+' · รอบนี้ '+pdWds.length+' ครั้ง');})():'';
-  let pdMedSum='';
-  try{const mi=getStockItemsForPond(p.id,p.startDate,today()).filter(i=>PD_MED_CATS.includes(i.category));
-    if(mi.length){const ld=mi[0].date;const n=new Set(mi.filter(i=>i.date===ld).map(i=>i.name)).size;pdMedSum=pdS(n+' รายการ',pdDs(ld));}}catch(e){}
   const pdPhN=(p.partialHarvests||[]).length;
   const pdHvSum=pdPhN?pdS(pdPhN+' ครั้ง',Math.round(partialTotals(p.partialHarvests).kg).toLocaleString()+' กก.'):(pdYrHit?pdS('ถึงเกณฑ์แล้ว','ยังไม่ได้จับ','good'):pdS('ยังไม่ได้จับ',''));
   const pdSvSum=lat&&lat.survivalRate!=null?pdS(lat.survivalRate+'%',lat.date?'สุ่ม '+pdDs(lat.date):'',pdOverRel?'amb':''):'';
@@ -10376,44 +10385,50 @@ function renderPondDetail(id){
   const pdRkSum=pdRisks.length?pdS(pdRkBad?pdRkBad+' ต้องดู':pdRkWarn+' เฝ้าระวัง',pdRkBad&&pdRkWarn?pdRkWarn+' เฝ้าระวัง':'',pdRkBad?'bad':'amb'):pdS('✓ ปกติ','','good');
   const pdWqhSum=(p.records||[]).length?pdS(pdDs(p.records[p.records.length-1].date),''):'';
   const pdChSum=(p.cropHistory||[]).length?pdS(p.cropHistory.length+' รอบ',''):'';
+  // ══ #553 พี่สั่ง 5 ธ.ค. 69: หน้าบ่อ = หน้าดูหน้างาน (mockup v4) ══
+  //   ป้ายชื่อบ่อ+วันปล่อย → 💊 ใช้เวชภัณฑ์ (พลอตจุด กางตลอด · ไม่ต้องถามเบี้ยว่าผสมอะไรกิน อะไรลงน้ำ) → 🚰 เติมน้ำ (กางตลอด)
+  //   → 💧 ค่าน้ำ + คำเตือน/ชิปความเสี่ยง (พี่: มาจากน้ำ) → 📋 ข้อมูลบ่อ → 🔎 หน้างานอื่น ล่างสุด (ใช้น้อย เก็บข้อมูล) → ปุ่ม 4 ช่อง
+  const pdRiskBox=(pdWhy.length?`<div class="pd-why ${cls==='danger'||pdRkBad?'bad':'amb'}">${pdWhy.map(x=>'<div>'+x+'</div>').join('')}</div>`:'')+pdRkChips;
+  const pdWOld=pdWds.length?dDiff(pdWds[pdWds.length-1],today()):null;
   el.innerHTML=`
     <div class="pd-hero">
       <div class="pd-hr1"><div class="pd-name">${pdE(p.name)}<small>${p.startDate&&p.startDate<=today()?'อายุ '+age+' วัน · ':''}${p.size?p.size+' ไร่':''}</small></div>
       <span class="${badgeCls}" style="padding:5px 12px;border-radius:14px;font-size:calc(13px * var(--ui-scale));font-weight:700;flex:none">${badgeTxt}</span></div>
-      ${pdWhy.length?`<div class="pd-why ${cls==='danger'||pdRkBad?'bad':'amb'}">${pdWhy.map(x=>'<div>'+x+'</div>').join('')}</div>`:''}
-      ${pdRkChips}${pdNoteTxt&&pdNoKpi&&!IS_VIP?`<div class="pd-note">${pdNoteTxt}</div>`:''}
+      ${pdNoteTxt&&pdNoKpi&&!IS_VIP?`<div class="pd-note">${pdNoteTxt}</div>`:''}${!pdNoKpi?pdRelBox(p):''}
     </div>
-    ${!pdNoKpi&&!IS_VIP?pdRelBox(p):''}${pdKpi}
-    ${costCardHtml}
-    ${pdWq}
+    <div class="pd-fc" id="pdc-med"><div class="pd-fc-h">💊 ใช้เวชภัณฑ์</div>
+      <div id="pd-med-sum"></div>
+      <details class="pd-med-list"><summary>📋 รายการ + จำนวน</summary>
+      <div class="chip-row" id="pd-med-hist-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"></div>
+      <div class="chip-row" id="pd-med-cat-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
+      <div id="pd-med-hist-table"></div></details>
+    </div>
+    <div class="pd-fc" id="pdc-watman"><div class="pd-fc-h">🚰 เติมน้ำ${pdWOld!=null&&pdWOld>=WL_OLD_DAYS?'<span class="pd-fc-old">ไม่ได้เติม '+pdWOld+' วัน</span>':''}</div>${wmHtml}</div>
+    ${pdWq?pdWq.replace('<!--pdrisk-->',pdRiskBox?'<div class="pd-wrisk">'+pdRiskBox+'</div>':''):(pdRiskBox?'<div class="pd-wrisk" style="margin-top:12px">'+pdRiskBox+'</div>':'')}
     ${pdWq?pdCard('wqhist','📖 ค่าน้ำย้อนหลัง',
       `
       <div class="chip-row" id="pd-wq-hist-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
       <div id="pd-wq-hist-table"></div>`,'',pdWqhSum):''}
     <div class="pd-gauges" id="pd-gauges" hidden></div>
-    <div class="pd-sec"><span>📋 เรื่องของบ่อนี้ · กดดูรายละเอียด</span></div>
+    ${pdKpi||costCardHtml?'<div class="pd-sec"><span>📋 ข้อมูลบ่อ</span></div>':''}
+    ${pdKpi}
+    ${costCardHtml}
+    <div class="pd-list" style="margin-top:10px">
+    ${pdCard('surv','🦐 อัตรารอด','<div id="pd-survival-card"></div>','',pdSvSum)}
+    ${pdCard('chfeedweek','⚖️ อาหาร vs การโต','<div id="pd-fg-card"></div>','',pdFgSum)}
+    ${pdCard('harvest','🎣 จับ / พาเชียล','<div id="pd-harvest-card"></div>','',pdHvSum)}
+    ${!clsNoShrimp(cls)?pdCard('risk','🚦 ความเสี่ยง 5 ด้าน','<div class="fc-grid" id="fc-grid"></div>','',pdRkSum):''}
+    ${APP_ROLE==='admin'?pdCard('labuse','🔬 แล็บ × ของที่ใช้','<div id="pd-labuse"></div>'):''}
+    ${pdCard('crophist','📚 รอบก่อนของบ่อนี้','<div id="pd-crophist-card"></div>','',pdChSum)}
+    </div>
+    <div class="pd-sec"><span>🔎 หน้างานอื่น · กดดู</span></div>
     <div class="pd-list">
     ${pdCard('mort','🦐 กุ้งตาย','<div id="pd-mort-card"></div>','',pdMortSum)}
     ${pdCard('feedhist','🍖 อาหาร',
       `<div id="pd-feed-sum"></div>
       <div class="chip-row" id="pd-feed-hist-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
       <div id="pd-feed-hist-table"></div>`,'',pdFeedSum)}
-    ${pdCard('chfeedweek','⚖️ อาหาร vs การโต','<div id="pd-fg-card"></div>','',pdFgSum)}
-    ${pdCard('surv','🦐 อัตรารอด','<div id="pd-survival-card"></div>','',pdSvSum)}
     ${pdCard('lab','🔬 ผลแล็บ','<div id="pd-lab-card"></div>','',pdLabSum)}
-    ${pdCard('watman','🚰 เติมน้ำ',wmHtml,'',pdWmSum)}
-    ${pdCard('med','💊 เวชภัณฑ์',
-      `<div id="pd-med-sum"></div>
-      <div class="chip-row" id="pd-med-hist-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
-      <div class="chip-row" id="pd-med-cat-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
-      <div id="pd-med-hist-table"></div>`,'',pdMedSum)}
-    ${pdCard('harvest','🎣 จับ / พาเชียล','<div id="pd-harvest-card"></div>','',pdHvSum)}
-    ${!clsNoShrimp(cls)?pdCard('risk','🚦 ความเสี่ยง 5 ด้าน','<div class="fc-grid" id="fc-grid"></div>','',pdRkSum):''}
-    </div>
-    <div class="pd-sec"><span>📚 ประวัติ</span></div>
-    <div class="pd-list">
-    ${APP_ROLE==='admin'?pdCard('labuse','🔬 แล็บ × ของที่ใช้','<div id="pd-labuse"></div>'):''}
-    ${pdCard('crophist','📚 รอบก่อนของบ่อนี้','<div id="pd-crophist-card"></div>','',pdChSum)}
     </div>
     <div class="pd-act">
       <button type="button" onclick="jumpEntry('${p.id}')"><b>💧</b>กรอกน้ำ</button>
@@ -10427,7 +10442,7 @@ function renderPondDetail(id){
   if(!clsNoShrimp(cls))renderFarmCard(p);
   renderSurvivalCard(p);
   renderPdHarvestCard(p);
-  if(IS_VIP){const hc=document.getElementById('pdc-harvest'),fc=document.getElementById('pdc-feedhist');if(hc&&fc)fc.after(hc);}   // #487 VIP: จับ/พาเชียล อยู่ใต้อาหาร
+  // #487 VIP เคยย้ายจับ/พาเชียลไปใต้อาหาร — #553 จับ/พาเชียลอยู่ใน 📋 ข้อมูลบ่อ (สูงกว่าอาหารแล้ว) ทุก role
   renderPdLabCard(p);try{renderPdLabUse(p);}catch(e){console.warn('labuse',e);}
   renderPdMortCard(p);
   renderPdCropHistCard(p);
@@ -10548,8 +10563,7 @@ function pdVipKpi(p,o){
   const pt=partialTotals(p.partialHarvests),n=(p.partialHarvests||[]).filter(r=>harvestRowKg(r)>0).length;
   const T=v=>v>=1000?(Math.round(v/100)/10).toLocaleString()+' <small>ตัน</small>':Math.round(v).toLocaleString()+' <small>กก.</small>';
   const ds=d=>fD(d).replace(/\s\d{2}$/,'');
-  return pdRelBox(p)
-    +'<div class="pd-k4">'
+  return '<div class="pd-k4">'   // #553 กล่องวันปล่อยอยู่ในป้ายชื่อบ่อแล้ว
     // #521 ให้ตรงกับหน้า admin/staff: ไซส์ (โต G/วัน) · น้ำหนักกุ้งปัจจุบัน (+พาเชียลไปแล้ว) · อัตรารอดยอดแถม (+ยอดซื้อ)
     +(()=>{const g=o.pdFgLast,dn=g&&g.adgCh!=null&&g.adgCh<0;return '<div class="pd-k"><div class="l">ไซส์</div><div class="v">'+(o.sizeCount??'—')+(o.sizeCount?' <small>ตัว/กก.</small>':'')+'</div><div class="s">'+[o.prevSizeCount?'จาก '+o.prevSizeCount:'',g&&g.adg>0?'โต <b class="'+(dn?'dn':'up')+'">'+g.adg.toFixed(2)+' G/วัน '+(dn?'▼':'▲')+'</b>':'',o.lat&&o.lat.date?'สุ่ม '+ds(o.lat.date):''].filter(Boolean).join(' · ')+'</div></div>';})()
     +'<div class="pd-k"><div class="l">น้ำหนักกุ้งปัจจุบัน</div><div class="v">'+(o.biomass?T(o.biomass):'—')+'</div><div class="s">'+[o.pdYr!=null?'<span class="nw">'+Math.round(o.pdYr).toLocaleString()+' กก./ไร่</span>':'',pt.kg>0?'<span class="nw">พาเชียลไปแล้ว '+(pt.kg>=1000?(Math.round(pt.kg/100)/10).toLocaleString()+' ตัน':Math.round(pt.kg).toLocaleString()+' กก.')+'</span>':''].filter(Boolean).join(' · ')+'</div></div>'
@@ -18346,34 +18360,35 @@ function renderPdFeedSummary(p){
     +'<div class="pd-fs-lbl">เบอร์อาหารรอบนี้</div><div class="pd-fs-brand">'+brandBar+'</div><div class="pd-fs-bl">'+brandLeg+'</div>'
     +'<div class="pd-fs-lbl" style="margin-top:14px">ประวัติรายวัน</div>';
 }
+// ══ #553 การ์ด 💊 ใช้เวชภัณฑ์ (บนสุดของหน้าบ่อ กางตลอด) = พลอตจุด 14 วันแบบเดิม (พี่สั่ง "พลอตจุดเหมือนแบบเก่า")
+//    จบที่วันนี้เสมอ (เดิมจบวันที่ใช้ล่าสุด — วันนี้ยังไม่ลง = คอลัมน์ว่างให้เห็น) · 2 คอลัมน์ท้าย (เมื่อวาน/วันนี้) พื้นเหลือง
+//    แถวแบ่ง 2 กลุ่ม PD_MED_GRP: ผสมอาหาร (ยากิน/จุลินทรีย์กิน) · ลงน้ำ (จุลินทรีย์ลงน้ำ/ยาลงน้ำ/ปูน/ยาเดิม)
+//    ตัด "ล่าสุด" chips + "รอบนี้ใช้ไปแล้ว (ครั้ง)" (ซ้ำกับพลอต) · จำนวนดูใน details "รายการ + จำนวน" (renderPdMedHistory)
+const PD_MED_GRP=[['🍚 ผสมอาหาร',['probioOral','chemOral']],['💧 ลงน้ำ',['probioWater','chemWater','lime','chem']]];
 let _pdMedGridAll=false;
 function renderPdMedSummary(p){
   const el=document.getElementById('pd-med-sum');if(!el||!p)return;
-  const all=getStockItemsForPond(p.id,p.startDate,today()).filter(i=>PD_MED_CATS.includes(i.category));
-  if(!all.length){el.innerHTML='';return;}
+  const T=today(),md=[];for(let i=13;i>=0;i--)md.push(addDaysStr(T,-i));
+  const win=getStockItemsForPond(p.id,p.startDate&&p.startDate>md[0]?p.startDate:md[0],T).filter(i=>PD_MED_CATS.includes(i.category));
+  if(!win.length){el.innerHTML='<div class="pd-med-none">14 วันนี้ยังไม่มีการใช้เวชภัณฑ์</div>';return;}
   const col=c=>((PD_MED_CAT_OPTS.find(o=>o[0]===c)||[])[2])||'#6B7280';
-  const lastD=all[0].date;   // getStockItemsForPond เรียงใหม่ → เก่าแล้ว
-  const agg={};all.filter(i=>i.date===lastD).forEach(i=>{const k=i.name+'|'+i.unit;(agg[k]=agg[k]||{n:i.name,u:i.unit,c:i.category,q:0}).q+=parseFloat(i.qty)||0;});
-  const latest=Object.values(agg).map(x=>'<span class="pd-ms-chip" style="background:'+col(x.c)+'1a;color:'+col(x.c)+'">'+mpEsc(x.n)+' '+(Math.round(x.q*100)/100)+' '+mpEsc(x.u||'')+'</span>').join('');
-  const md=[];for(let i=13;i>=0;i--)md.push(addDaysStr(lastD,-i));
-  const win=all.filter(i=>i.date>=md[0]);
-  const cnt={},cat={};win.forEach(i=>{cnt[i.name]=(cnt[i.name]||0)+1;if(!cat[i.name])cat[i.name]=i.category;});
+  const cnt={},cat={},qd={};
+  win.forEach(i=>{cnt[i.name]=(cnt[i.name]||0)+1;if(!cat[i.name])cat[i.name]=i.category;const k=i.name+'|'+i.date;(qd[k]=qd[k]||{q:0,u:i.unit}).q+=parseFloat(i.qty)||0;});
   const names=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b,'th'));
-  const cOrd=c=>{const i=PD_MED_CAT_OPTS.findIndex(o=>o[0]===c);return i<0?99:i;};
-  const shown=(_pdMedGridAll?names:names.slice(0,8)).slice().sort((a,b)=>cOrd(cat[a])-cOrd(cat[b])||cnt[b]-cnt[a]||a.localeCompare(b,'th'));
-  const head='<div></div>'+md.map((d,i)=>'<div class="hd">'+((13-i)%2===0?+d.slice(8):'')+'</div>').join('');
-  const grid=head+shown.map((n,ri)=>{const brk=ri>0&&cat[shown[ri-1]]!==cat[n];
-    return'<div class="nm'+(brk?' brk':'')+'" title="'+mpEsc(n)+'"><i style="background:'+col(cat[n])+'"></i>'+mpEsc(n)+'</div>'
-    +md.map(d=>win.some(i=>i.name===n&&i.date===d)?'<div class="c'+(brk?' brk':'')+'"><i style="background:'+col(cat[n])+'" title="'+fD(d)+'"></i></div>':'<div class="c e'+(brk?' brk':'')+'"><i></i></div>').join('');}).join('');
-  const inCats=PD_MED_CAT_OPTS.filter(o=>o[0]&&shown.some(n=>cat[n]===o[0]));
+  const shown=new Set(_pdMedGridAll?names:names.slice(0,8));
+  const ord=PD_MED_GRP.flatMap(g=>g[1]),cOrd=c=>{const i=ord.indexOf(c);return i<0?99:i;};
+  const now=i=>i>=12?' now':'';
+  let grid='<div></div>'+md.map((d,i)=>'<div class="hd'+now(i)+(i===13?' td':'')+'">'+(i===13?'วันนี้':((13-i)%2===0?+d.slice(8):''))+'</div>').join('');
+  PD_MED_GRP.forEach(([gl,cs])=>{
+    const rows=names.filter(n=>shown.has(n)&&cs.includes(cat[n])).sort((a,b)=>cOrd(cat[a])-cOrd(cat[b])||cnt[b]-cnt[a]||a.localeCompare(b,'th'));
+    grid+='<div class="pd-med-g">'+gl+(rows.length?'':' <span>— ไม่มีใน 14 วัน</span>')+'</div>'
+      +rows.map(n=>'<div class="nm" title="'+mpEsc(n)+'"><i style="background:'+col(cat[n])+'"></i>'+mpEsc(n)+'</div>'
+        +md.map((d,i)=>{const x=qd[n+'|'+d];return x?'<div class="c'+now(i)+'"><i style="background:'+col(cat[n])+'" title="'+fD(d)+' · '+(Math.round(x.q*100)/100)+' '+mpEsc(x.u||'')+'"></i></div>':'<div class="c e'+now(i)+'"><i></i></div>';}).join('')).join('');
+  });
+  const inCats=PD_MED_CAT_OPTS.filter(o=>o[0]&&names.some(n=>shown.has(n)&&cat[n]===o[0]));
   const leg='<div class="pd-ms-leg">'+inCats.map(o=>'<span><i style="background:'+o[2]+'"></i>'+o[1].replace(/^\S+\s/,'')+'</span>').join('')+'</div>';
   const more=names.length>8?'<button type="button" class="pd-ms-more" onclick="_pdMedGridAll=!_pdMedGridAll;renderPdMedSummary(pond(\''+p.id+'\'))">'+(_pdMedGridAll?'ย่อ ▴':'ดูทั้งหมด '+names.length+' รายการ ▾')+'</button>':'';
-  const cc={};all.forEach(i=>{cc[i.category]=(cc[i.category]||0)+1;});
-  const cats=Object.keys(cc).sort((a,b)=>cc[b]-cc[a]).map(c=>{const o=PD_MED_CAT_OPTS.find(x=>x[0]===c);return'<span style="color:'+col(c)+'">'+(o?o[1]:(STOCK_CAT_LABEL[c]||c))+' <b>'+cc[c]+'</b></span>';}).join('');
-  el.innerHTML='<div class="pd-fs-lbl" style="margin-top:0">ล่าสุด '+fD(lastD)+'</div><div class="pd-ms-chips">'+latest+'</div>'
-    +'<div class="pd-fs-lbl">14 วันล่าสุด · ใช้วันไหนบ้าง</div>'+leg+'<div class="pd-ms-grid">'+grid+'</div>'+more
-    +'<div class="pd-fs-lbl">รอบนี้ใช้ไปแล้ว (ครั้ง)</div><div class="pd-ms-cat">'+cats+'</div>'
-    +'<div class="pd-fs-lbl" style="margin-top:14px">รายการ</div>';
+  el.innerHTML='<div class="pd-med-sub">14 วันล่าสุด · เหลือง = เมื่อวาน · วันนี้</div>'+leg+'<div class="pd-ms-grid">'+grid+'</div>'+more;
 }
 function renderPdMedHistory(p){
   const tbl=document.getElementById('pd-med-hist-table');if(!tbl||!p)return;
@@ -18385,8 +18400,8 @@ function renderPdMedHistory(p){
   let items=getStockItemsForPond(p.id,from,today()).filter(i=>PD_MED_CATS.includes(i.category));
   if(_pdMedCat)items=items.filter(i=>i.category===_pdMedCat);
   if(!items.length){tbl.innerHTML='<p style="color:var(--tx3);text-align:center;padding:16px;font-style:italic">ยังไม่มีการใช้เวชภัณฑ์ตามตัวกรองนี้ — ลองเปลี่ยนช่วงเวลา/หมวดหมู่ หรือเบิกใช้ได้ที่หน้า "สต็อก"</p>';return;}
-  tbl.innerHTML=`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด</th><th style="text-align:right">จำนวน</th></tr></thead><tbody>${
-    items.map(i=>`<tr><td>${fD(i.date)}</td><td>${i.name}</td><td><span class="badge ${STOCK_CAT_CSS[i.category]||''}">${STOCK_CAT_LABEL[i.category]||i.category}</span></td><td style="text-align:right">${i.qty} ${i.unit}</td></tr>`).join('')
+  tbl.innerHTML=`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>วันที่</th><th>รายการ</th><th style="text-align:right">จำนวน</th><th>หมวด</th></tr></thead><tbody>${
+    items.map(i=>`<tr><td>${fD(i.date)}</td><td>${i.name}</td><td style="text-align:right;white-space:nowrap">${i.qty} ${i.unit}</td><td><span class="badge ${STOCK_CAT_CSS[i.category]||''}">${STOCK_CAT_LABEL[i.category]||i.category}</span></td></tr>`).join('')
   }</tbody></table></div>`;
 }
 
