@@ -5884,7 +5884,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 558;
+const APP_BUILD = 559;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -7935,7 +7935,8 @@ function wqEntryPonds(){
   });
 }
 // ── อายุกุ้งปัจจุบันของบ่อ (วัน) — ใช้จุดเดียวกันทุกที่ที่ต้องเรียงบ่อตามอายุ/แสดงอายุบ่อที่กำลังเลี้ยงอยู่ — วันลงกุ้ง = อายุ 1 วัน (ไม่ใช่ 0) ตามที่พี่ยืนยัน ──
-function pondCurAge(p){return (p&&docAge(p.startDate,today()))||0;}
+// #559 บ่อที่จับปิดบ่อแล้ว (รอทำสรุป) อายุหยุดที่วันจับ — เดิมนับต่อถึงวันนี้ทุกวันจนกว่าจะกดปิดรอบ (พี่สั่ง 7 ธ.ค. 69)
+function pondCurAge(p){if(!p)return 0;const t=today();return docAge(p.startDate,p.harvestDate&&p.harvestDate<t?p.harvestDate:t)||0;}
 function sortPondsByAge(list){return list.slice().sort((a,b)=>pondCurAge(b)-pondCurAge(a));}
 // ── ⚠️ ตัวเลือกบ่อของ dropdown ที่ใช้กรอกข้อมูลรายวัน ต้องเรียง+ติดป้ายเหมือนกันทุกหน้า
 //    เดิม populateAll() ใช้ sortedPonds() (เรียงตามชื่อ ไม่มี DOC) แต่หน้าคุณภาพน้ำ/อาหาร/คาดการณ์
@@ -10118,8 +10119,8 @@ function renderPondDetail(id){
   const age=p.startDate?pondCurAge(p):(last&&last.age!=null?last.age:0);
   const cls=pondStatusOv(p);
   const reason=reasonOv(p,last,age);
-  const badgeTxt={danger:'ต้องดู!',warn:'เฝ้าระวัง',ok:'ปกติ',prep:'กำลังเตรียม'}[cls]||'ปกติ';
-  const badgeCls={danger:'b-danger',warn:'b-warn',ok:'b-ok',prep:'b-info'}[cls]||'b-ok';
+  const badgeTxt={danger:'ต้องดู!',warn:'เฝ้าระวัง',ok:'ปกติ',prep:'กำลังเตรียม',cleaning:'รอทำสรุป'}[cls]||'ปกติ';   // #559 บ่อจับแล้วรอปิดรอบ (cleaning) เดิมตกไปขึ้น "ปกติ"
+  const badgeCls={danger:'b-danger',warn:'b-warn',ok:'b-ok',prep:'b-info',cleaning:'b-info'}[cls]||'b-ok';
   const samples=sortedSamples(p);
   const lat=samples.length?samples[samples.length-1]:null;
   const latPrev=samples.length>1?samples[samples.length-2]:null;
@@ -10415,7 +10416,7 @@ function renderPondDetail(id){
   //   ป้ายชื่อบ่อ+วันปล่อย → 💊 ใช้เวชภัณฑ์ (พลอตจุด กางตลอด · ไม่ต้องถามเบี้ยว่าผสมอะไรกิน อะไรลงน้ำ) → 🚰 เติมน้ำ (กางตลอด)
   //   → 💧 ค่าน้ำ + คำเตือน/ชิปความเสี่ยง (พี่: มาจากน้ำ) → 📋 ข้อมูลบ่อ → 🔎 หน้างานอื่น ล่างสุด (ใช้น้อย เก็บข้อมูล) → ปุ่ม 4 ช่อง
   const pdRiskBox=(pdWhy.length?`<div class="pd-why ${cls==='danger'||pdRkBad?'bad':'amb'}">${pdWhy.map(x=>'<div>'+x+'</div>').join('')}</div>`:'')+pdRkChips;
-  const pdWOld=pdWds.length?dDiff(pdWds[pdWds.length-1],today()):null;
+  const pdWOld=pdWds.length&&!p.harvestDate?dDiff(pdWds[pdWds.length-1],today()):null;   // #559 จับปิดบ่อแล้ว = ไม่ขึ้นป้าย "ไม่ได้เติม N วัน"
   el.innerHTML=`
     <div class="pd-hero">
       <div class="pd-hr1"><div class="pd-name">${pdE(p.name)}<small>${p.startDate&&p.startDate<=today()?'อายุ '+age+' วัน · ':''}${p.size?p.size+' ไร่':''}</small></div>
@@ -10951,7 +10952,7 @@ function pdWaterCardHtml(p){
   sh.forEach((d,i)=>{if(i){const g=dDiff(sh[i-1],d);line+='<span class="pd-wg'+(avg&&g>avg*1.5?' long':'')+'">→ '+g+' วัน →</span>';}
     line+='<span class="pd-wd'+(i===sh.length-1?' last':'')+'">'+fD(d)+'</span>';});
   const note=(p.waterLog||[]).filter(r=>r&&r.date===last&&r.notes).map(r=>r.notes)[0];
-  return'<div class="pd-wbig"><b>ล่าสุด '+fD(last)+'</b><span>· '+(ago<=0?'วันนี้':ago+' วันก่อน')+'</span></div>'
+  return'<div class="pd-wbig"><b>ล่าสุด '+fD(last)+'</b>'+(p.harvestDate?'':'<span>· '+(ago<=0?'วันนี้':ago+' วันก่อน')+'</span>')+'</div>'   // #559 จับปิดบ่อแล้ว ไม่นับ "N วันก่อน"
     +'<div class="pd-wmeta">รอบนี้เติม '+ds.length+' ครั้ง'+(avg?' · เฉลี่ยทุก '+avg.toFixed(1)+' วัน':'')+(note?' · หมายเหตุล่าสุด: '+mpEsc(note):'')+'</div>'
     +'<div class="pd-wline">'+line+'</div>';
 }
