@@ -342,6 +342,10 @@ body.role-admin .side-nav .sn-link.admin-only{display:block!important}
 .pd-why{border-radius:10px;padding:8px 10px;margin-top:10px;font-size:calc(14px * var(--ui-scale));font-weight:700;line-height:1.5}
 .pd-why.bad{background:var(--db);color:var(--d)}.pd-why.amb{background:var(--wb);color:var(--w)}
 .pd-note{font-size:calc(13px * var(--ui-scale));margin-top:8px;line-height:1.5}
+/* #558 แตะช่องอัตรารอด = กางรายละเอียดใต้ 4 ช่อง (แทนแถว "อัตรารอด" ในรายการ — เรื่องเดียวกันไม่อยู่ 2 ที่) */
+.pd-k-tap{cursor:pointer}.pd-k-tap .l{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.pd-k-tap .ceo-cat-caret{font-size:calc(15px * var(--ui-scale));color:var(--p);flex:none;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--pl)}
+.pd-surv-x{margin:-2px 0 10px}.pd-surv-x>.pd-col-body{border-top:none;margin-top:0;padding-top:0}.pd-surv-x:not(:has(>.pd-col-body.show)){display:none}
 .pd-k4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .pd-k{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;min-width:0}
 .pd-k .l{font-size:calc(13px * var(--ui-scale));font-weight:700}
@@ -361,6 +365,8 @@ body.role-admin .side-nav .sn-link.admin-only{display:block!important}
 .pd-list{background:var(--sf);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
 .pd-list>.card{margin:0!important;border:0;border-top:1px solid var(--bd);border-radius:0;box-shadow:none;padding:11px 14px}.pd-list>.card:first-child{border-top:0}
 .pd-list .pd-col-head{font-size:calc(15px * var(--ui-scale));gap:8px}
+.pd-wq2{margin-top:6px}.pd-wq2 .s{color:var(--tx)!important}.pd-w .v i{font-style:normal;font-size:.6em;margin-left:2px;vertical-align:middle}.pd-w .v i.up{color:var(--d)}.pd-w .v i.dn{color:var(--ok)}
+.pd-lb.danger{color:var(--d)}.pd-lb.warn{color:var(--w)}.pd-lb.ok{color:var(--ok)}.pd-sum small .pd-lb.ok{color:inherit}
 .pd-sum{text-align:right;font-size:calc(15px * var(--ui-scale));font-weight:800;font-variant-numeric:tabular-nums;flex:none;max-width:52%;line-height:1.25}
 .pd-sum small{display:block;font-size:calc(12px * var(--ui-scale));font-weight:700}
 .pd-sum.bad{color:var(--d)}.pd-sum.good{color:var(--ok)}.pd-sum.amb{color:var(--w)}
@@ -5878,7 +5884,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 556;
+const APP_BUILD = 558;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -10348,7 +10354,10 @@ function renderPondDetail(id){
   const _rkD=pdRisks.find(r=>r.key==='disease'),_rkF=pdRisks.find(r=>r.key==='feed'),_rkFeedDup=!!(_rkD&&_rkF&&/ลดลงต่อเนื่อง/.test(_rkD.res.reason)&&/ลดลงต่อเนื่อง/.test(_rkF.res.reason));   // #492 โรค+อาหาร พูดเรื่องเดียวกัน
   pdRisks.filter(r=>!(reason&&r.key==='stab')&&!(r.key==='econ'&&APP_ROLE!=='admin')&&!(_rkFeedDup&&r.key==='feed')).forEach(r=>pdWhy.push((r.res.level==='danger'||(_rkFeedDup&&r.key==='disease'&&_rkF.res.level==='danger')?'🔴 ':'⚠️ ')+(_rkFeedDup&&r.key==='disease'?'กินลดลงต่อเนื่อง — ตรวจยอและคุณภาพน้ำ':r.res.reason)));
   const _rkNm={do:'DO',stab:'บ่อนิ่ง',disease:'โรค',feed:'อาหาร',econ:'เงิน'},_rkIc={ok:'✓',warn:'⚠️',danger:'🔴'};
-  const pdRkChips=clsNoShrimp(cls)?'':'<div class="pd-rk">'+FC_CATS.filter(c=>!(c.key==='econ'&&APP_ROLE!=='admin')).map(c=>{let lv='ok';try{const r=c.calc(p,last);lv=(r&&r.level)||'ok';}catch(e){}return'<span class="'+lv+'">'+_rkNm[c.key]+' '+(_rkIc[lv]||'✓')+'</span>';}).join('')+'</div>';   // #492 การ์ด 🚦 ย้ายมาเป็นชิปใต้เลขบ่อ   // econ = เรื่องเงิน พนักงานไม่เห็น
+  const pdRkChips=clsNoShrimp(cls)?'':'<div class="pd-rk">'+FC_CATS.filter(c=>!(c.key==='econ'&&APP_ROLE!=='admin')).map(c=>{let lv='ok';try{const r=c.calc(p,last);lv=(r&&r.level)||'ok';}catch(e){}return lv==='ok'?'':'<span class="'+lv+'">'+_rkNm[c.key]+' '+(_rkIc[lv]||'✓')+'</span>';}).join('')+'</div>';   // #558 เหลือเฉพาะด้านที่เตือน (ด้านที่ ✓ ไม่โชว์)   // #492 การ์ด 🚦 ย้ายมาเป็นชิปใต้เลขบ่อ   // econ = เรื่องเงิน พนักงานไม่เห็น
+  // #558 ป้ายข้างชื่อบ่อ = แย่สุดระหว่างสถานะบ่อ (cls) กับคำเตือนที่โชว์ในหน้านี้ (pdWhy) — เดิมขึ้น "ปกติ" ทั้งที่มีคำเตือนอยู่ข้างล่าง · VIP ไม่เห็นคำเตือน ใช้ cls เดิม
+  const pdBadgeLv=IS_VIP||clsNoShrimp(cls)?cls:(cls==='danger'||pdWhy.some(x=>x.indexOf('🔴')===0)?'danger':(cls==='warn'||pdWhy.length?'warn':cls));
+  const pdBadgeTxt={danger:'ต้องดู!',warn:'เฝ้าระวัง',ok:'ปกติ',prep:'กำลังเตรียม'}[pdBadgeLv]||badgeTxt,pdBadgeCls={danger:'b-danger',warn:'b-warn',ok:'b-ok',prep:'b-info'}[pdBadgeLv]||badgeCls;
   const pdNoteTxt=[p.cropNote?'📝 '+pdE(String(p.cropNote).split('\n')[0]):'',pdE(subParts.join(' · '))].filter(Boolean).join(' · ');
   const pdFg=pdFeedGrowthRows(p),pdFgLast=pdFg.length?pdFg[pdFg.length-1]:null;
   const pdT=v=>v>=1000?(Math.round(v/100)/10).toLocaleString()+' <small>ตัน</small>':Math.round(v).toLocaleString()+' <small>กก.</small>';
@@ -10358,18 +10367,24 @@ function renderPondDetail(id){
       <div class="s">${prevSizeCount?'จาก '+prevSizeCount:''}${pdFgLast&&pdFgLast.adg>0?(prevSizeCount?' · ':'')+'โต <b class="'+(pdFgLast.adgCh!=null&&pdFgLast.adgCh<0?'dn':'up')+'">'+pdFgLast.adg.toFixed(2)+' G/วัน '+(pdFgLast.adgCh!=null&&pdFgLast.adgCh<0?'▼':'▲')+'</b>':''}${lat&&lat.date?' · สุ่ม '+fD(lat.date).replace(/\s\d{2}$/,''):''}</div></div>
     <div class="pd-k${pdYrHit?' good':''}"><div class="l">น้ำหนักกุ้งปัจจุบัน</div><div class="v">${biomass?pdT(biomass):'—'}</div>
       <div class="s">${(()=>{const ph=partialTotals(p.partialHarvests).kg||0,tx=v=>v>=1000?(Math.round(v/100)/10).toLocaleString()+' ตัน':Math.round(v).toLocaleString()+' กก.';return [pdYr!=null?'<span class="nw">'+Math.round(pdYr).toLocaleString()+' กก./ไร่</span>':'',ph>0?'<span class="nw">พาเชียลไปแล้ว '+tx(ph)+'</span>':''].filter(Boolean).join(' · ');})()}</div></div>
-    <div class="pd-k${pdOverRel?' warn':''}"><div class="l">อัตรารอดยอดแถม</div><div class="v">${lat&&lat.survivalRate!=null?lat.survivalRate+'<small>%</small>':'—'}</div>
+    <div class="pd-k pd-k-tap${pdOverRel?' warn':''}" onclick="pdToggleCard('surv')"><div class="l">อัตรารอดยอดแถม<span class="ceo-cat-caret${_pdOpenCards.has('surv')?' open':''}" id="pdc-caret-surv">▾</span></div><div class="v">${lat&&lat.survivalRate!=null?lat.survivalRate+'<small>%</small>':'—'}</div>
       <div class="s">${pdOverRel?'<b>⚠️ เกินยอดปล่อย</b> · ':''}${(()=>{const st=parseFloat(p.stock)||0,rel=pRelease(p),sv=lat&&lat.survivalRate!=null?+lat.survivalRate:null;return sv!=null&&st>0&&rel>st?'<span class="nw">อัตรารอดยอดซื้อ <b>'+(Math.round(sv*rel/st*10)/10)+'%</b></span>':'';})()}</div></div>
     <div class="pd-k"><div class="l">อาหารรวม</div><div class="v">${(()=>{const t=pdFeedTotal(p);return t>0?pdT(t):'—';})()}</div>
       <div class="s">${latFeed&&latFeed.totalFeed!=null?(latFeed.date?fD(latFeed.date).replace(/\s\d{2}$/,'')+' ':'')+'<span class="nw">กิน '+latFeed.totalFeed.toLocaleString()+' กก.</span>':''}${per100k!=null?' · <span class="nw">'+per100k.toFixed(1)+' กก./แสน'+(FEED_BASE_BUY?'ซื้อ':'')+'</span>':''}${fcr!=null?' · FCR <b class="'+(pdFcrT!=null&&parseFloat(fcr)>pdFcrT+0.005?'dn':'')+'">'+fcr+'</b>':''}</div></div>
   </div>`;
   // ── ค่าน้ำแถวเดียว (แทนเกจ 4 อัน) · แดง/ส้มเฉพาะตัวที่ผิด · ไม่มีค่าไม่โชว์
-  const pdWqItems=last?[['pH','phM','phA'],['DO','doM','doA'],['ALK','alk',null],['อุณหภูมิ','tM','tA'],['NO₂','no2',null],['NH₄','nh4',null]]
+  const pdWqItems=last?[['pH','phM','phA'],['DO','doM','doA'],['ALK','alk',null],['อุณหภูมิ','tM','tA']]
     .filter(([,k])=>last[k]!=null&&last[k]!==''):[];
+  // #557 แถว 2 = ค่าที่ไม่ได้วัดทุกวัน (NH₄ NO₂ NO₃ เค็ม): ค่าล่าสุดที่วัด + วันที่วัด + ▲▼ เทียบครั้งก่อน (เดิมโชว์เฉพาะเมื่อ record ล่าสุดมีค่า = แทบไม่เคยเห็น แต่คำเตือนไนไตรท์ขึ้นอยู่)
+  const pdWk=(()=>{const rs=(p.records||[]).filter(r=>r&&r.date).slice().sort((a,b)=>a.date.localeCompare(b.date));
+    return [['NH₄','nh4',1],['NO₂','no2',1],['NO₃','no3',1],['เค็ม','sal',0]].map(([l,k,tr])=>{const h=rs.filter(r=>r[k]!=null&&r[k]!==''&&isFinite(parseFloat(r[k])));if(!h.length)return null;
+      const a=h[h.length-1],b=h.length>1?h[h.length-2]:null;return{l,k,v:parseFloat(a[k]),d:a.date,pv:tr&&b?parseFloat(b[k]):null};}).filter(Boolean);})();
+  const pdWq2=pdWk.length?'<div class="pd-wq pd-wq2">'+pdWk.map(x=>{const c=classifyOv(x.k,x.v),ar=x.pv!=null&&x.v!==x.pv?(x.v>x.pv?'<i class="up">▲</i>':'<i class="dn">▼</i>'):'';
+    return'<div class="pd-w '+c+'"><div class="l">'+x.l+'</div><div class="v">'+pdE(String(x.v))+ar+'</div><div class="s">'+fD(x.d).replace(/\s\d{2}$/,'')+'</div></div>';}).join('')+'</div>':'';
   const pdWq=pdWqItems.length?`<div class="pd-sec"><span>💧 น้ำ ${fD(last.date).replace(/\s\d{2}$/,'')}${pdWqItems.some(([,,a])=>a&&last[a]!=null&&last[a]!=='')?' (เช้า / บ่าย)':''}</span><button type="button" onclick="pdToggleCard('wqhist')">ย้อนหลัง ▾</button></div><!--pdrisk-->
     <div class="pd-wq">${pdWqItems.map(([l,k,a])=>{const c=classifyOv(k,parseFloat(last[k]));const av=a&&last[a]!=null&&last[a]!==''?last[a]:null;
       const tx={danger:'ผิดเกณฑ์',warn:'เฝ้าระวัง',ok:'ดี'}[c]||'';
-      return'<div class="pd-w '+c+'"><div class="l">'+l+'</div><div class="v">'+pdE(String(last[k]))+'</div><div class="s">'+(av!=null?'บ่าย '+pdE(String(av))+' · ':'')+tx+'</div></div>';}).join('')}</div>`:'';
+      return'<div class="pd-w '+c+'"><div class="l">'+l+'</div><div class="v">'+pdE(String(last[k]))+'</div><div class="s">'+(av!=null?'บ่าย '+pdE(String(av))+' · ':'')+tx+'</div></div>';}).join('')}</div>${pdWq2}`:'';
   // ── สรุปท้ายแถวของแต่ละเรื่อง (เห็นค่าล่าสุดโดยไม่ต้องกด)
   const pdS=(main,sub,c)=>'<span class="pd-sum'+(c?' '+c:'')+'">'+main+(sub?'<small>'+sub+'</small>':'')+'</span>';
   const pdDs=d=>fD(d).replace(/\s\d{2}$/,'');
@@ -10381,7 +10396,13 @@ function renderPondDetail(id){
   const pdFeedSum=latFeed?pdS((latFeed.totalFeed||0).toLocaleString()+' กก.',pdDs(latFeed.date)+(latFeed.feedBrand?' · '+pdE(latFeed.feedBrand):'')):'';
   const pdFgSum=pdFg.length?(pdFg.some(r=>r.flag)?pdS('⚠️ โตช้าลง','มีช่วงที่ไม่ได้ขึ้นอาหาร','amb'):pdS('✓ ปกติ','','good')):'';
   const pdLabs=(p.labResults||[]).filter(r=>r&&r.date&&(!p.startDate||r.date>=p.startDate)).map(r=>r.date).sort();
-  const pdLabSum=pdLabs.length?pdS(pdDs(pdLabs[pdLabs.length-1]),pdLabs.length+' ครั้งรอบนี้'):'';
+  // #557 แถวผลแล็บ = ตัวเลขเชื้อตับ (เขียว/เหลือง) + EHP ตัวอ่อน ของผลล่าสุด · สีตาม classifyOv (เกณฑ์ชุดเดียวกับหน้าแล็บ) · ▲▼ เทียบผลก่อนหน้าในรอบนี้
+  const pdLabSum=(()=>{if(!pdLabs.length)return'';const rs=(p.labResults||[]).filter(r=>r&&r.date&&(!p.startDate||r.date>=p.startDate)).slice().sort((a,b)=>a.date.localeCompare(b.date)),a=rs[rs.length-1],b=rs.length>1?rs[rs.length-2]:null;
+    const num=k=>a[k]!=null&&a[k]!==''&&isFinite(parseFloat(a[k]))?parseFloat(a[k]):null,pv=k=>b&&b[k]!=null&&b[k]!==''&&isFinite(parseFloat(b[k]))?parseFloat(b[k]):null;
+    const part=(lbl,k,fmt)=>{const v=num(k);if(v==null)return'';const c=classifyOv(k,v),q=pv(k),ar=q!=null&&v!==q?(v>q?' ▲':' ▼'):'';return'<span class="nw pd-lb '+c+'">'+lbl+' '+fmt(v)+ar+'</span>';};
+    const main=[part('🟢',"hepatoGreen",sciNum),part('🟡',"hepatoYellow",sciNum)].filter(Boolean).join(' ');
+    const sub=[part('EHP ตัวอ่อน','ehpLarva',v=>v+'%'),pdDs(a.date)].filter(Boolean).join(' · ');
+    return main?pdS('<span class="nw">ตับ</span> '+main,sub):pdS(pdDs(a.date),pdLabs.length+' ครั้งรอบนี้');})();
   const pdWds=[...new Set((p.waterLog||[]).filter(r=>r&&r.date&&(!p.startDate||r.date>=p.startDate)).map(r=>r.date))].sort();
   const pdPhN=(p.partialHarvests||[]).length;
   const pdHvSum=pdPhN?pdS(pdPhN+' ครั้ง',Math.round(partialTotals(p.partialHarvests).kg).toLocaleString()+' กก.'):(pdYrHit?pdS('ถึงเกณฑ์แล้ว','ยังไม่ได้จับ','good'):pdS('ยังไม่ได้จับ',''));
@@ -10398,7 +10419,7 @@ function renderPondDetail(id){
   el.innerHTML=`
     <div class="pd-hero">
       <div class="pd-hr1"><div class="pd-name">${pdE(p.name)}<small>${p.startDate&&p.startDate<=today()?'อายุ '+age+' วัน · ':''}${p.size?p.size+' ไร่':''}</small></div>
-      <span class="${badgeCls}" style="padding:5px 12px;border-radius:14px;font-size:calc(13px * var(--ui-scale));font-weight:700;flex:none">${badgeTxt}</span></div>
+      <span class="${pdBadgeCls}" style="padding:5px 12px;border-radius:14px;font-size:calc(13px * var(--ui-scale));font-weight:700;flex:none">${pdBadgeTxt}</span></div>
       ${pdNoteTxt&&pdNoKpi&&!IS_VIP?`<div class="pd-note">${pdNoteTxt}</div>`:''}${!pdNoKpi?pdRelBox(p):''}
     </div>
     <div class="pd-fc" id="pdc-med"><div class="pd-fc-h">💊 ใช้เวชภัณฑ์</div>
@@ -10417,9 +10438,9 @@ function renderPondDetail(id){
     <div class="pd-gauges" id="pd-gauges" hidden></div>
     ${pdKpi||costCardHtml?'<div class="pd-sec"><span>📋 ข้อมูลบ่อ</span></div>':''}
     ${pdKpi}
+    <div class="card pd-surv-x" id="pdc-surv"><div class="pd-col-body${_pdOpenCards.has('surv')?' show':''}" id="pdc-body-surv"><div id="pd-survival-card"></div></div></div>
     ${costCardHtml}
     <div class="pd-list" style="margin-top:10px">
-    ${pdCard('surv','🦐 อัตรารอด','<div id="pd-survival-card"></div>','',pdSvSum)}
     ${pdCard('chfeedweek','⚖️ อาหาร vs การโต','<div id="pd-fg-card"></div>','',pdFgSum)}
     ${pdCard('harvest','🎣 จับ / พาเชียล','<div id="pd-harvest-card"></div>','',pdHvSum)}
     ${!clsNoShrimp(cls)?pdCard('risk','🚦 ความเสี่ยง 5 ด้าน','<div class="fc-grid" id="fc-grid"></div>','',pdRkSum):''}
