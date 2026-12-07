@@ -699,14 +699,14 @@ table.pd-surv-tb td.w{color:var(--w);font-weight:700}
 .pd-fs-bl b{color:var(--tx)}
 .pd-ms-chips{display:flex;flex-wrap:wrap;gap:5px}
 .pd-ms-chip{border-radius:99px;padding:3px 10px;font-size:var(--fs11);font-weight:600}
-.pd-ms-grid{display:grid;grid-template-columns:minmax(84px,1.3fr) repeat(14,minmax(0,1fr));gap:2px;align-items:center;font-size:var(--fs11)}
+.pd-ms-grid{display:grid;grid-template-columns:minmax(104px,2.2fr) repeat(7,minmax(0,1fr));gap:2px;align-items:center;font-size:var(--fs11)}
 .pd-ms-grid .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px;display:flex;align-items:center;gap:5px}
 .pd-ms-grid .nm i{flex:none;width:8px;height:8px;border-radius:2px}
 .pd-ms-grid .brk{border-top:1px solid var(--bd);padding-top:3px;margin-top:3px}
 .pd-ms-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--fs11);color:var(--tx2);margin-bottom:6px}
 .pd-ms-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
-.pd-ms-grid .c{height:16px;display:flex;align-items:center;justify-content:center}
-.pd-ms-grid .c i{width:12px;height:12px;border-radius:50%;display:block}
+.pd-ms-grid .c{height:18px;display:flex;align-items:center;justify-content:center;position:relative}
+.pd-ms-grid .c i{width:14px;height:14px;border-radius:50%;display:block}
 .pd-ms-grid .c.e i{width:4px;height:4px;background:#d1d5db}
 .pd-ms-grid .hd{font-size:calc(9.5px * var(--ui-scale));color:var(--tx3);text-align:center}
 .pd-ms-more{margin-top:8px;border:1px dashed var(--bd);background:none;border-radius:8px;min-height:40px;width:100%;font-family:inherit;color:var(--tx2);cursor:pointer}
@@ -720,6 +720,11 @@ table.pd-surv-tb td.w{color:var(--w);font-weight:700}
 #pdc-med .pd-ms-leg,#pdc-med .pd-ms-grid .hd,#pdc-med .pd-ms-more{color:var(--tx)}
 #pdc-med .pd-ms-grid{row-gap:3px}#pdc-med .pd-ms-grid .nm{font-weight:600}
 #pdc-med .pd-ms-grid .now{background:#FEF3C7}#pdc-med .pd-ms-grid .hd.now{font-weight:800;border-radius:6px 6px 0 0}#pdc-med .pd-ms-grid .hd.td{white-space:nowrap;direction:rtl;text-align:right}
+/* #556 ชี้/แตะจุด = ป้ายบอก วันที่ · จำนวนที่เบิก (ชิดขวาใน 2 คอลัมน์ท้าย กันล้นการ์ด) */
+.pd-ms-grid .c[data-tip]{cursor:pointer;outline:none}
+.pd-ms-grid .c[data-tip]:hover i,.pd-ms-grid .c[data-tip]:focus i{box-shadow:0 0 0 2px var(--sf),0 0 0 4px #111827}
+.pd-ms-grid .c[data-tip]:hover::after,.pd-ms-grid .c[data-tip]:focus::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);background:#111827;color:#fff;font-size:calc(12.5px * var(--ui-scale));font-weight:700;line-height:1.2;white-space:nowrap;padding:5px 9px;border-radius:8px;z-index:30;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pd-ms-grid .c.now[data-tip]:hover::after,.pd-ms-grid .c.now[data-tip]:focus::after{left:auto;right:0;transform:none}
 .pd-med-g{grid-column:1/-1;font-size:calc(12.5px * var(--ui-scale));font-weight:800;border-top:1px solid var(--bd);padding-top:6px;margin-top:4px}.pd-med-g span{font-weight:600}
 .pd-med-list{margin-top:8px}.pd-med-list>summary{font-weight:700;cursor:pointer;min-height:36px;display:flex;align-items:center;gap:4px}
 .pd-hero .pdv-rel{border:none;border-top:1px dashed var(--bd);border-radius:0;padding:8px 0 0;margin:8px 0 0;background:transparent}
@@ -5873,7 +5878,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 554;
+const APP_BUILD = 556;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -18360,34 +18365,34 @@ function renderPdFeedSummary(p){
     +'<div class="pd-fs-lbl">เบอร์อาหารรอบนี้</div><div class="pd-fs-brand">'+brandBar+'</div><div class="pd-fs-bl">'+brandLeg+'</div>'
     +'<div class="pd-fs-lbl" style="margin-top:14px">ประวัติรายวัน</div>';
 }
-// ══ #553 การ์ด 💊 ใช้เวชภัณฑ์ (บนสุดของหน้าบ่อ กางตลอด) = พลอตจุด 14 วันแบบเดิม (พี่สั่ง "พลอตจุดเหมือนแบบเก่า")
+// ══ #553 การ์ด 💊 ใช้เวชภัณฑ์ (บนสุดของหน้าบ่อ กางตลอด) = พลอตจุดแบบเดิม (พี่สั่ง "พลอตจุดเหมือนแบบเก่า") · #556 ย้อนหลัง 7 วัน (เดิม 14) + ชี้/แตะจุดขึ้นป้ายจำนวนที่เบิก (data-tip)
 //    จบที่วันนี้เสมอ (เดิมจบวันที่ใช้ล่าสุด — วันนี้ยังไม่ลง = คอลัมน์ว่างให้เห็น) · 2 คอลัมน์ท้าย (เมื่อวาน/วันนี้) พื้นเหลือง
 //    แถวแบ่ง 2 กลุ่ม PD_MED_GRP: ผสมอาหาร (ยากิน/จุลินทรีย์กิน) · ลงน้ำ (จุลินทรีย์ลงน้ำ/ยาลงน้ำ/ปูน/ยาเดิม)
 //    ตัด "ล่าสุด" chips + "รอบนี้ใช้ไปแล้ว (ครั้ง)" (ซ้ำกับพลอต) · จำนวนดูใน details "รายการ + จำนวน" (renderPdMedHistory)
 const PD_MED_GRP=[['🍚 ผสมอาหาร',['probioOral','chemOral']],['💧 ลงน้ำ',['probioWater','chemWater','lime','chem']]];
 function renderPdMedSummary(p){
   const el=document.getElementById('pd-med-sum');if(!el||!p)return;
-  const T=today(),md=[];for(let i=13;i>=0;i--)md.push(addDaysStr(T,-i));
+  const N=7,T=today(),md=[];for(let i=N-1;i>=0;i--)md.push(addDaysStr(T,-i));
   const win=getStockItemsForPond(p.id,p.startDate&&p.startDate>md[0]?p.startDate:md[0],T).filter(i=>PD_MED_CATS.includes(i.category));
-  if(!win.length){el.innerHTML='<div class="pd-med-none">14 วันนี้ยังไม่มีการใช้เวชภัณฑ์</div>';return;}
+  if(!win.length){el.innerHTML='<div class="pd-med-none">'+N+' วันนี้ยังไม่มีการใช้เวชภัณฑ์</div>';return;}
   const col=c=>((PD_MED_CAT_OPTS.find(o=>o[0]===c)||[])[2])||'#6B7280';
   const cnt={},cat={},qd={};
   // #554 ชื่อปัจจุบันของสินค้า (curName) — สินค้าที่เปลี่ยนชื่อ (เช่น "ไบโอติก (ADVANCE)" → "ไบโอติก" 30 พ.ย. 69) ไม่แตกเป็น 2 แถว · สินค้าที่ลบแล้วใช้ชื่อตอนเบิก
-  win.forEach(i=>{i={...i,name:i.curName||i.name};cnt[i.name]=(cnt[i.name]||0)+1;if(!cat[i.name])cat[i.name]=i.category;const k=i.name+'|'+i.date;(qd[k]=qd[k]||{q:0,u:i.unit}).q+=parseFloat(i.qty)||0;});
+  win.forEach(i=>{i={...i,name:i.curName||i.name};cnt[i.name]=(cnt[i.name]||0)+1;if(!cat[i.name])cat[i.name]=i.category;const k=i.name+'|'+i.date;const x=qd[k]=qd[k]||{q:0,u:i.unit,n:0};x.q+=parseFloat(i.qty)||0;x.n++;});
   const names=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b,'th'));
   const shown=new Set(names);   // พี่สั่ง: แสดงครบทุกรายการ ไม่มีปุ่มย่อ/ดูทั้งหมด
   const ord=PD_MED_GRP.flatMap(g=>g[1]),cOrd=c=>{const i=ord.indexOf(c);return i<0?99:i;};
-  const now=i=>i>=12?' now':'';
-  let grid='<div></div>'+md.map((d,i)=>'<div class="hd'+now(i)+(i===13?' td':'')+'">'+(i===13?'วันนี้':((13-i)%2===0?+d.slice(8):''))+'</div>').join('');
+  const now=i=>i>=N-2?' now':'';
+  let grid='<div></div>'+md.map((d,i)=>'<div class="hd'+now(i)+(i===N-1?' td':'')+'">'+(i===N-1?'วันนี้':+d.slice(8))+'</div>').join('');
   PD_MED_GRP.forEach(([gl,cs])=>{
     const rows=names.filter(n=>shown.has(n)&&cs.includes(cat[n])).sort((a,b)=>cOrd(cat[a])-cOrd(cat[b])||cnt[b]-cnt[a]||a.localeCompare(b,'th'));
-    grid+='<div class="pd-med-g">'+gl+(rows.length?'':' <span>— ไม่มีใน 14 วัน</span>')+'</div>'
+    grid+='<div class="pd-med-g">'+gl+(rows.length?'':' <span>— ไม่มีใน '+N+' วัน</span>')+'</div>'
       +rows.map(n=>'<div class="nm" title="'+mpEsc(n)+'"><i style="background:'+col(cat[n])+'"></i>'+mpEsc(n)+'</div>'
-        +md.map((d,i)=>{const x=qd[n+'|'+d];return x?'<div class="c'+now(i)+'"><i style="background:'+col(cat[n])+'" title="'+fD(d)+' · '+(Math.round(x.q*100)/100)+' '+mpEsc(x.u||'')+'"></i></div>':'<div class="c e'+now(i)+'"><i></i></div>';}).join('')).join('');
+        +md.map((d,i)=>{const x=qd[n+'|'+d];const tip=x?fD(d)+' · '+(Math.round(x.q*100)/100)+' '+mpEsc(x.u||'')+(x.n>1?' ('+x.n+' ครั้ง)':''):'';return x?'<div class="c'+now(i)+'" tabindex="0" data-tip="'+tip+'" aria-label="'+mpEsc(n)+' '+tip+'"><i style="background:'+col(cat[n])+'"></i></div>':'<div class="c e'+now(i)+'"><i></i></div>';}).join('')).join('');
   });
   const inCats=PD_MED_CAT_OPTS.filter(o=>o[0]&&names.some(n=>shown.has(n)&&cat[n]===o[0]));
   const leg='<div class="pd-ms-leg">'+inCats.map(o=>'<span><i style="background:'+o[2]+'"></i>'+o[1].replace(/^\S+\s/,'')+'</span>').join('')+'</div>';
-  el.innerHTML='<div class="pd-med-sub">14 วันล่าสุด · เหลือง = เมื่อวาน · วันนี้</div>'+leg+'<div class="pd-ms-grid">'+grid+'</div>';
+  el.innerHTML='<div class="pd-med-sub">'+N+' วันล่าสุด · เหลือง = เมื่อวาน · วันนี้ · ชี้ที่จุด = จำนวนที่เบิก</div>'+leg+'<div class="pd-ms-grid">'+grid+'</div>';
 }
 function renderPdMedHistory(p){
   const tbl=document.getElementById('pd-med-hist-table');if(!tbl||!p)return;
