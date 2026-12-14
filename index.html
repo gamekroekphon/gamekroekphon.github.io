@@ -1922,6 +1922,13 @@ table.exy-t td,table.exy-t th{font-variant-numeric:tabular-nums}
 .lb-due{display:inline-block;border-radius:99px;padding:1px 9px;font-weight:700;font-size:calc(12.5px * var(--ui-scale));background:var(--sf2);white-space:nowrap}
 .lb-due.late{background:var(--wb);color:var(--w)}.lb-due.now{background:var(--ib);color:var(--in)}
 .lb-c{display:inline-block;min-width:46px;text-align:center;border-radius:6px;padding:1px 6px;font-weight:600}
+.lb-xg{align-items:start}.lb-xst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lb-xst button{min-height:44px;border:1.5px solid var(--bd);border-radius:10px;background:var(--sf);color:var(--tx);font:inherit;font-weight:700;cursor:pointer}
+.lb-xst .on[data-v=ok],.lbx-st.ok{background:#15803D;border-color:#15803D;color:#fff}.lb-xst .on[data-v=warn],.lbx-st.warn{background:#B45309;border-color:#B45309;color:#fff}.lb-xst .on[data-v=danger],.lbx-st.danger{background:#B91C1C;border-color:#B91C1C;color:#fff}
+.lbx{font-size:calc(15px * var(--ui-scale));color:var(--tx)}.lbx-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}.lbx-st{border-radius:99px;padding:2px 13px;font-size:calc(14px * var(--ui-scale));white-space:nowrap}
+.lbx-g{font-weight:700;margin:14px 0 2px;padding-bottom:4px;border-bottom:1.5px solid var(--bd)}.lbx-g.bad,.lbx-r.bad b,.lbx-r.bad em{color:var(--d)}.lbx-g.good,.lbx-r.good b,.lbx-r.good em{color:var(--ok)}
+.lbx-r{display:grid;grid-template-columns:1fr auto 22px minmax(62px,auto);align-items:center;padding:7px 0;font-variant-numeric:tabular-nums}.lbx-r+.lbx-r{border-top:1px solid var(--bd)}.lbx-r em{font-style:normal;text-align:center}.lbx-r b{text-align:right;font-size:calc(16px * var(--ui-scale))}
+.lbx-ov{display:inline-block;background:var(--db);color:var(--d);border-radius:99px;padding:0 8px;font-size:calc(12.5px * var(--ui-scale));font-weight:700;white-space:nowrap}.lbx-cs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lbx-cs .lb-c{background:var(--sf2);padding:2px 9px}.lbx-cs .lb-c.w{background:var(--wb)}.lbx-cs .lb-c.d{background:var(--db)}
+.lbx-p{display:grid;grid-template-columns:104px 1fr auto;gap:8px;align-items:center;padding:5px 0}.lbx-p i{display:block;height:13px;border-radius:0 4px 4px 0}.lbx-p b{min-width:58px;text-align:right}.lbx-k{margin-top:6px;font-weight:600;line-height:1.5}
 .lb-c.ok{background:var(--ob);color:var(--ok)}.lb-c.w{background:var(--wb);color:var(--w)}.lb-c.d{background:var(--db);color:var(--d)}
 .lb-all-t td{white-space:nowrap;font-variant-numeric:tabular-nums}.lb-all-t small{font-size:calc(12px * var(--ui-scale))}
 .lb-hint{font-size:calc(12.5px * var(--ui-scale));margin-top:8px}
@@ -4632,12 +4639,24 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
         </div>
         <!-- #562 เรียงตามใบตรวจของโม (บนลงล่าง ซ้ายไปขวา) ห้ามสลับ: สุขภาพกุ้ง → น้ำ Y G Total → ตับ Y G Total -->
         <div>
-          <div class="lb-sect-hdr">🦐 สุขภาพกุ้ง</div>
-          <div class="fgrid" style="grid-template-columns:1fr 1fr">
+          <!-- #565 ช่อง lb-x-* = ช่องที่ใบมีแต่แอปไม่เคยมี (LAB_X) · ว่าง = ไม่ได้ตรวจ -->
+          <div class="lb-sect-hdr">🦐 ขาว่ายน้ำ · เหงือก · ลำไส้ · ขี้ (%)</div>
+          <div class="fgrid lb-xg" style="grid-template-columns:1fr 1fr">
+            <div class="fg"><label class="fl" for="lb-x-legFil">ขา Filamentous</label><input type="number" inputmode="decimal" class="fi" id="lb-x-legFil" min="0" max="100" step="0.1"></div>
+            <div class="fg"><label class="fl" for="lb-x-legZoo">ขา Zoothamnium</label><input type="number" inputmode="decimal" class="fi" id="lb-x-legZoo" min="0" max="100" step="0.1"></div>
+            <div class="fg"><label class="fl" for="lb-x-gillSed">เหงือก ตะกอน</label><input type="number" inputmode="decimal" class="fi" id="lb-x-gillSed" min="0" max="100" step="0.1"></div>
             <div class="fg"><label class="fl" for="lb-gut">ลำไส้อักเสบ (%)</label><input type="number" class="fi" id="lb-gut" placeholder="0" min="0" max="100" step="0.1" oninput="updateLabStatus()"><span class="lbl-std">ปกติ: 0–10% | เฝ้าระวัง: 10–30% | อันตราย: &gt;30%</span></div>
-            <div class="fg"><label class="fl" for="lb-lipid">เม็ดไขมันรวม (%)</label><input type="number" class="fi" id="lb-lipid" placeholder="0" min="0" max="100" step="0.1" oninput="updateLabStatus()"><span class="lbl-std">ดี: &gt;70% | เฝ้าระวัง: 50–70% | อันตราย: &lt;50%</span></div>
+            <div class="fg"><label class="fl" for="lb-x-poopAtm">ขี้ ATM</label><input type="number" inputmode="decimal" class="fi" id="lb-x-poopAtm" min="0" max="100" step="0.1"></div>
+            <div class="fg"><label class="fl" for="lb-x-poopRun">ขี้ เชื้อวิ่ง</label><input type="number" inputmode="decimal" class="fi" id="lb-x-poopRun" min="0" max="100" step="0.1"></div>
           </div>
-          <div class="fgrid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+          <div class="lb-sect-hdr">ตับ (%)</div>
+          <div class="fgrid lb-xg" style="grid-template-columns:1fr 1fr">
+            <div class="fg"><label class="fl" for="lb-lipid">เม็ดไขมันรวม (%)</label><input type="number" class="fi" id="lb-lipid" placeholder="0" min="0" max="100" step="0.1" oninput="updateLabStatus()"><span class="lbl-std">ดี: &gt;70% | เฝ้าระวัง: 50–70% | อันตราย: &lt;50%</span></div>
+            <div class="fg"><label class="fl" for="lb-x-hepStress">เซลล์เครียด</label><input type="number" inputmode="decimal" class="fi" id="lb-x-hepStress" min="0" max="100" step="0.1"></div>
+            <div class="fg"><label class="fl" for="lb-x-hepShrink">ท่อตับฝ่อ</label><input type="number" inputmode="decimal" class="fi" id="lb-x-hepShrink" min="0" max="100" step="0.1"></div>
+            <div class="fg"><label class="fl" for="lb-x-hepAtm">ATM</label><input type="number" inputmode="decimal" class="fi" id="lb-x-hepAtm" min="0" max="100" step="0.1"></div>
+            <div class="fg"><label class="fl" for="lb-x-hepMelanin">เมลานิน</label><input type="number" inputmode="decimal" class="fi" id="lb-x-hepMelanin" min="0" max="100" step="0.1"></div>
+            <div class="fg"><label class="fl" for="lb-x-hepRun">เชื้อวิ่ง</label><input type="number" inputmode="decimal" class="fi" id="lb-x-hepRun" min="0" max="100" step="0.1"></div>
             <div class="fg"><label class="fl" for="lb-ehp-larva">ตัวอ่อน EHP (%)</label><input type="number" class="fi" id="lb-ehp-larva" placeholder="0" min="0" max="100" step="0.1" oninput="updateLabStatus()"><span class="lbl-std">ปกติ: ≤25% | เฝ้าระวัง: 30–35% | อันตราย: ≥40%</span></div>
             <div class="fg"><label class="fl" for="lb-ehp">EHP (% พบเชื้อ)</label><input type="number" class="fi" id="lb-ehp" placeholder="0" min="0" max="100" step="0.1" oninput="updateLabStatus()"><span class="lbl-std">ปลอดภัย: 0% | เฝ้าระวัง: 0–5% | อันตราย: &gt;5%</span></div>
           </div>
@@ -4688,6 +4707,18 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
               <option value="black">ดำ / เน่า</option>
             </select>
           </div>
+          <div class="lb-sect-hdr">🌿 แพลงก์ตอน (%)</div>
+          <div class="fgrid lb-xg" style="grid-template-columns:1fr 1fr 1fr">
+            <div class="fg"><label class="fl" for="lb-x-plkTotal">รวม</label><input type="number" inputmode="decimal" class="fi" id="lb-x-plkTotal" min="0" max="100" step="0.1"></div>
+            <div class="fg"><label class="fl" for="lb-x-plkGreen">สีเขียว</label><input type="number" inputmode="decimal" class="fi" id="lb-x-plkGreen" min="0" max="100" step="0.1"></div>
+            <div class="fg"><label class="fl" for="lb-x-plkDiatom">ไดอะตอม</label><input type="number" inputmode="decimal" class="fi" id="lb-x-plkDiatom" min="0" max="100" step="0.1"></div>
+            <div class="fg"><label class="fl" for="lb-x-plkBga">เขียวแกมน้ำเงิน</label><input type="number" inputmode="decimal" class="fi" id="lb-x-plkBga" min="0" max="100" step="0.1"></div>
+            <div class="fg"><label class="fl" for="lb-x-plkDino">ไดโน</label><input type="number" inputmode="decimal" class="fi" id="lb-x-plkDino" min="0" max="100" step="0.1"></div>
+          </div>
+          <div class="fg" style="margin-top:10px"><label class="fl" for="lb-x-plkKinds">ชนิดที่พบ</label><textarea class="fi" id="lb-x-plkKinds" rows="2" style="resize:vertical" placeholder="เช่น Chlorella 7 · Cyclotella 3"></textarea></div>
+          <div class="lb-sect-hdr">สถานะ (ตามใบ)</div>
+          <input type="hidden" id="lb-x-labStatus">
+          <div class="lb-xst" id="lb-xst"><button type="button" data-v="ok" onclick="labStSet('ok',1)">ปกติ</button><button type="button" data-v="warn" onclick="labStSet('warn',1)">เฝ้าระวัง</button><button type="button" data-v="danger" onclick="labStSet('danger',1)">เสี่ยงสูง</button></div>
         </div>
         <div class="lb-sect-hdr">📋 สรุปสถานะ (รวมทั้ง 2 แหล่ง)</div>
         <div id="lb-status-display" style="margin-top:4px"></div>
@@ -5886,7 +5917,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 564;
+const APP_BUILD = 565;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -8451,9 +8482,26 @@ function renderDzBars(){
 }
 // ── ผลแล็ปเตือน 3 วัน (entry #384) — ตรวจบ่อละ ~7 วัน ผลเก่าไม่ใช่สภาพวันนี้ · นับจากวันที่ลงผล (enteredAt) ไม่มีค่อยใช้วันที่ตรวจ
 //    เกิน 3 วัน = ไม่ทำให้บ่อขึ้นสี (ยังดูผลได้ครบในหน้าแล็ป/หน้าบ่อ)
+// ══════ #565 ใบตรวจโมครบทุกช่อง (พี่สั่ง 14 ธ.ค. 69) — LAB_X = ช่องที่เพิ่ม [คีย์, ป้าย] เรียงตามใบ · ว่าง = ไม่ได้ตรวจ (null) · 0 = ไม่พบ
+//    ค่าน้ำในใบ (pH NH4 ฯลฯ) ไม่ใส่ที่นี่ — โมกรอกในหน้าน้ำอยู่แล้ว (ห้ามข้อมูลซ้ำ)
+const LAB_X=[['legFil','ขา Filamentous'],['legZoo','ขา Zoothamnium'],['gillSed','เหงือก ตะกอน'],['poopAtm','ขี้ ATM'],['poopRun','ขี้ เชื้อวิ่ง'],['hepStress','เซลล์เครียด'],['hepShrink','ท่อตับฝ่อ'],['hepAtm','ATM ตับ'],['hepMelanin','เมลานินตับ'],['hepRun','เชื้อวิ่งตับ']];
+const LAB_PLK=[['plkTotal','แพลงก์ตอนรวม'],['plkGreen','สีเขียว'],['plkDiatom','ไดอะตอม'],['plkBga','เขียวแกมน้ำเงิน'],['plkDino','ไดโน']];
+const LAB_ST={ok:'ปกติ',warn:'เฝ้าระวัง',danger:'เสี่ยงสูง'};
+const LAB_MAIN=['tcbsGreen','tcbsYellow','hepatoGreen','hepatoYellow','tvc','tvcHepato','ehp','ehpLarva','gutInflam','lipidDroplet','hepato'].concat(LAB_X.map(x=>x[0]));
+const labHas=(r,ks)=>ks.some(k=>r[k]!=null&&r[k]!=='');
+// โมส่งใบที่ดูแพลงก์ตอนอย่างเดียวด้วย — ห้ามนับเป็น "ผลล่าสุด" ของเชื้อ/ตับ ไม่งั้นคำเตือนหายและรอบตรวจ 7 วันเลื่อนเอง
+const labMainOnly=a=>(a||[]).filter(r=>r&&(!(labHas(r,LAB_PLK.map(x=>x[0]))||r.plkKinds)||labHas(r,LAB_MAIN)));
+function labStSet(v,tap){const h=document.getElementById('lb-x-labStatus');if(!h)return;h.value=tap&&h.value===v?'':(v||'');document.querySelectorAll('#lb-xst button').forEach(b=>b.classList.toggle('on',b.dataset.v===h.value));}
+function labXRead(){const o={};LAB_X.concat(LAB_PLK).forEach(([k])=>{o[k]=labNum('lb-x-'+k);});o.plkKinds=document.getElementById('lb-x-plkKinds').value.trim()||null;o.labStatus=document.getElementById('lb-x-labStatus').value||null;return o;}
+function labXFill(r){LAB_X.concat(LAB_PLK).forEach(([k])=>{document.getElementById('lb-x-'+k).value=r&&r[k]!=null?r[k]:'';});document.getElementById('lb-x-plkKinds').value=(r&&r.plkKinds)||'';labStSet((r&&r.labStatus)||'');}
+// คอลัมน์ของช่องใหม่ในตารางประวัติ — ขึ้นเฉพาะช่องที่บ่อนั้นเคยมีค่า
+function labXCols(rows){const n=LAB_X.concat(LAB_PLK).filter(([k])=>rows.some(r=>r[k]!=null)),st=rows.some(r=>r.labStatus),kd=rows.some(r=>r.plkKinds);
+  return{th:(st?'<th>สถานะ</th>':'')+n.map(x=>'<th>'+x[1]+'</th>').join('')+(kd?'<th>ชนิดแพลงก์ตอน</th>':''),
+    td:r=>(st?'<td>'+(LAB_ST[r.labStatus]||'-')+'</td>':'')+n.map(([k])=>'<td>'+(r[k]!=null?r[k]+'%':'-')+'</td>').join('')+(kd?'<td style="white-space:normal;min-width:150px">'+mpEsc(r.plkKinds||'-')+'</td>':'')};}
+function labXAi(r){const o={};LAB_X.concat(LAB_PLK).forEach(([k,l])=>{if(r[k]!=null)o[l+' %']=r[k];});if(r.plkKinds)o['ชนิดแพลงก์ตอน']=r.plkKinds;if(r.labStatus)o['สถานะที่โมติ๊ก']=LAB_ST[r.labStatus];return Object.keys(o).length?o:null;}
 const LAB_ALERT_DAYS=3;
 function labAlertLatest(p){
-  const lab=sortLogArr('labResults',(p&&p.labResults)||[]).slice(-1)[0];if(!lab)return null;
+  const lab=sortLogArr('labResults',labMainOnly(p&&p.labResults)).slice(-1)[0];if(!lab)return null;
   const from=lab.enteredAt&&lab.enteredAt>lab.date?lab.enteredAt:lab.date;
   return from&&dDiff(from,today())<LAB_ALERT_DAYS?lab:null;
 }
@@ -10001,7 +10049,7 @@ function pondRiskStability(p,last){
 }
 function pondRiskDisease(p,last){
   const cands=[];
-  const lab=sortLogArr('labResults',p.labResults||[]).slice(-1)[0];
+  const lab=sortLogArr('labResults',labMainOnly(p.labResults)).slice(-1)[0];
   if(lab){
     [['tcbsGreen','TCBS เขียว'],['tcbsYellow','TCBS เหลือง'],['tvc','TVC'],['ehp','EHP'],['ehpLarva','EHP ตัวอ่อน'],['hepato','ตับอ่อน']].forEach(([k,lbl])=>{
       const v=lab[k];if(v==null||v==='')return;
@@ -10401,9 +10449,9 @@ function renderPondDetail(id){
   else pdMortSum=pdS('ยังไม่มีบันทึก','','amb');
   const pdFeedSum=latFeed?pdS((latFeed.totalFeed||0).toLocaleString()+' กก.',pdDs(latFeed.date)+(latFeed.feedBrand?' · '+pdE(latFeed.feedBrand):'')):'';
   const pdFgSum=pdFg.length?(pdFg.some(r=>r.flag)?pdS('⚠️ โตช้าลง','มีช่วงที่ไม่ได้ขึ้นอาหาร','amb'):pdS('✓ ปกติ','','good')):'';
-  const pdLabs=(p.labResults||[]).filter(r=>r&&r.date&&(!p.startDate||r.date>=p.startDate)).map(r=>r.date).sort();
+  const pdLabs=labMainOnly(p.labResults).filter(r=>r&&r.date&&(!p.startDate||r.date>=p.startDate)).map(r=>r.date).sort();
   // #557 แถวผลแล็บ = ตัวเลขเชื้อตับ (เขียว/เหลือง) + EHP ตัวอ่อน ของผลล่าสุด · สีตาม classifyOv (เกณฑ์ชุดเดียวกับหน้าแล็บ) · ▲▼ เทียบผลก่อนหน้าในรอบนี้
-  const pdLabSum=(()=>{if(!pdLabs.length)return'';const rs=(p.labResults||[]).filter(r=>r&&r.date&&(!p.startDate||r.date>=p.startDate)).slice().sort((a,b)=>a.date.localeCompare(b.date)),a=rs[rs.length-1],b=rs.length>1?rs[rs.length-2]:null;
+  const pdLabSum=(()=>{if(!pdLabs.length)return'';const rs=labMainOnly(p.labResults).filter(r=>r&&r.date&&(!p.startDate||r.date>=p.startDate)).slice().sort((a,b)=>a.date.localeCompare(b.date)),a=rs[rs.length-1],b=rs.length>1?rs[rs.length-2]:null;
     const num=k=>a[k]!=null&&a[k]!==''&&isFinite(parseFloat(a[k]))?parseFloat(a[k]):null,pv=k=>b&&b[k]!=null&&b[k]!==''&&isFinite(parseFloat(b[k]))?parseFloat(b[k]):null;
     const part=(lbl,k,fmt)=>{const v=num(k);if(v==null)return'';const c=classifyOv(k,v),q=pv(k),ar=q!=null&&v!==q?(v>q?' ▲':' ▼'):'';return'<span class="nw pd-lb '+c+'">'+lbl+' '+fmt(v)+ar+'</span>';};
     const main=[part('🟢',"hepatoGreen",sciNum),part('🟡',"hepatoYellow",sciNum)].filter(Boolean).join(' ');
@@ -11173,7 +11221,7 @@ function renderOvTodo(list){
   const st=ovStockAlerts();
   if(false&&st.all.length)s+=row('i','<b>'+(st.neg.length?'สต็อกค้างกรอกรับเข้า/ใกล้หมด':'สต็อกใกล้หมด')+' '+st.all.length+' รายการ</b>',st.all.slice(0,3).map(i=>mpEsc(i.name)+' '+stkQ(i.qty)).join(' · ')+(st.all.length>3?' …':''),"document.getElementById('tab-stock')?.click()");
   if(LAB_STAFF.includes(me)){
-    const lim=addDaysStr(td,-7),due=list.filter(m=>m.age>=7&&(()=>{const l=(m.p.labResults||[]).map(r=>r.date).sort().pop();return !l||l<=lim;})());
+    const lim=addDaysStr(td,-7),due=list.filter(m=>m.age>=7&&(()=>{const l=labMainOnly(m.p.labResults).map(r=>r.date).sort().pop();return !l||l<=lim;})());
     if(due.length)s+=row('l','<b>🔬 ครบรอบตรวจแล็บ '+due.length+' บ่อ</b>',due.map(m=>mpEsc(m.p.name)).join(' · ')+' (ตรวจล่าสุดเกิน 7 วัน)',"goTabByName('lab')");
   }
   const fd=list.filter(m=>(m.p.feedLog||[]).some(r=>r.date===td)).length;
@@ -14034,7 +14082,7 @@ function luIntervals(pondFilter){
   const use={};(D.inventoryLog||[]).forEach(l=>{if(!l||l.type!=='out'||!l.pondId)return;const it=items[l.itemId];if(!it||!LU_CATS.includes(it.category))return;(use[l.pondId]=use[l.pondId]||[]).push({l,cat:it.category});});
   const out=[];
   (D.ponds||[]).forEach(p=>{if(pondFilter&&p.id!==pondFilter)return;
-    const labs=(p.labResults||[]).concat(...(p.cropHistory||[]).map(c=>c&&c.labResults||[])).filter(r=>r&&r.date).sort((a,b)=>a.date.localeCompare(b.date));
+    const labs=labMainOnly((p.labResults||[]).concat(...(p.cropHistory||[]).map(c=>c&&c.labResults||[]))).filter(r=>r&&r.date).sort((a,b)=>a.date.localeCompare(b.date));
     for(let i=1;i<labs.length;i++){const a=labs[i-1],b=labs[i],g=dDiff(a.date,b.date);if(!(g>0&&g<=LU_MAX_GAP))continue;
       const q={};(use[p.id]||[]).forEach(({l,cat})=>{if(l.date>=a.date&&l.date<b.date){const k=l.itemName||'-';const x=q[k]=q[k]||{name:k,cat,qty:0,unit:l.unit||''};x.qty+=parseFloat(l.qty)||0;}});
       out.push({pond:p.name,pondId:p.id,a,b,gap:g,use:Object.values(q).sort((x,y)=>y.qty-x.qty)});}
@@ -18618,12 +18666,6 @@ function jumpHarvestEdit(pid,rid){
 
 // ══════ การ์ด "🔬 ผลแล็บ" หน้ารายละเอียดบ่อ — โชว์ค่าจริง ไม่ใช่แค่ป้ายเตือนในการ์ดความเสี่ยง ══════
 // ⚠️ เกณฑ์สี/ป้ายทั้งหมดใช้ชุดเดียวกับตารางหน้า "ผลแล็บ" (EHP_LBL / HEPATO_LBL / classifyOv) ไม่ตั้งเกณฑ์ใหม่
-function pdLabBadge(v,dangerAt,warnAt,invert){
-  if(typeof v!=='number')return{d:'-',c:'b-na'};
-  const c=invert?(v>=dangerAt?'b-ok':v>=warnAt?'b-warn':'b-danger')
-                :(v>dangerAt?'b-danger':v>warnAt?'b-warn':'b-ok');
-  return{d:v+'%',c};
-}
 function renderPdLabCard(p){
   const el=document.getElementById('pd-lab-card');if(!el||!p)return;
   const Q=String.fromCharCode(39);   // ' — เลี่ยงปัญหา quote ซ้อนชั้นตอน build string ใน onclick
@@ -18633,31 +18675,31 @@ function renderPdLabCard(p){
       '<div style="text-align:center"><button class="btn btn-s" onclick="jumpLab('+Q+p.id+Q+')">🔬 ไปบันทึกผลแล็บ</button></div>';
     return;
   }
-  const lat=rows[0];
-  const num=v=>(typeof v==='number')?v.toLocaleString():'-';
-  const cfu=v=>(typeof v==='number')?sciNum(v):'-';   // จำนวนเชื้อโชว์เป็นเลขยกกำลัง (พี่สั่ง entry #304)
-  const sc=st=>st==='danger'?'var(--d)':st==='warn'?'var(--w)':'var(--ok)';
-  const ehpL=pdLabBadge(lat.ehpLarva,25,0),gut=pdLabBadge(lat.gutInflam,30,10),lip=pdLabBadge(lat.lipidDroplet,70,50,true);
-  const ehpDisp=(typeof lat.ehp==='number')?(lat.ehp+'%'):(lat.ehp?(EHP_LBL[lat.ehp]||lat.ehp):'-');
-  const ehpCls=(typeof lat.ehp==='number')?(lat.ehp>5?'b-danger':lat.ehp>0?'b-warn':'b-ok')
-    :(lat.ehp==='nd'?'b-ok':lat.ehp==='trace'?'b-na':lat.ehp==='low'?'b-warn':lat.ehp==='high'?'b-danger':'b-na');
-  const row=(lbl,val)=>'<div class="pd-water-row"><span style="color:var(--tx2)">'+lbl+'</span><span style="font-weight:600">'+val+'</span></div>';
-  const sg=classifyOv('tcbsGreen',lat.tcbsGreen),shg=classifyOv('hepatoGreen',lat.hepatoGreen);
-  el.innerHTML=
-    '<div style="font-size:calc(12px * var(--ui-scale));color:var(--tx3);margin-bottom:8px">ผลล่าสุด '+fD(lat.date)+(lat.labName?' · '+mpEsc(lat.labName):'')+((recAge(p,lat)??lat.age)!=null?' · อายุ '+(recAge(p,lat)??lat.age)+' วัน':'')+'</div>'+
-    row('🟢 เชื้อเขียว (น้ำ)','<span style="color:'+sc(sg)+'">'+cfu(lat.tcbsGreen)+'</span> CFU/mL')+
-    row('🟡 เชื้อเหลือง (น้ำ)',cfu(lat.tcbsYellow)+' CFU/mL')+
-    row('🟢 เชื้อเขียว (ตับ)','<span style="color:'+sc(shg)+'">'+cfu(lat.hepatoGreen)+'</span> CFU/g')+
-    row('🟡 เชื้อเหลือง (ตับ)',cfu(lat.hepatoYellow)+' CFU/g')+
-    row('EHP','<span class="badge '+ehpCls+'">'+ehpDisp+'</span>')+
-    row('EHP ตัวอ่อน','<span class="badge '+ehpL.c+'">'+ehpL.d+'</span>')+
-    row('ลำไส้อักเสบ','<span class="badge '+gut.c+'">'+gut.d+'</span>')+
-    row('เม็ดไขมันตับ','<span class="badge '+lip.c+'">'+lip.d+'</span>')+
-    row('สภาพตับอ่อน','<span class="badge '+(!lat.hepato?'b-na':lat.hepato==='normal'?'b-ok':lat.hepato==='pale'?'b-warn':'b-danger')+'">'+(lat.hepato?(HEPATO_LBL[lat.hepato]||lat.hepato):'-')+'</span>')+
-    (lat.notes?'<div style="font-size:calc(12px * var(--ui-scale));color:var(--tx3);margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd)">📝 '+mpEsc(lat.notes)+'</div>':'')+
-    (rows.length>1?'<div class="pd-lab-more" style="font-size:calc(12px * var(--ui-scale));color:var(--tx3);margin-top:10px">มีผลแล็บย้อนหลังอีก '+(rows.length-1)+' ครั้ง</div>':'')+
-    '<div style="margin-top:10px"><button class="btn btn-s" onclick="jumpLab('+Q+p.id+Q+')">🔬 ดู/บันทึกผลแล็บทั้งหมด</button></div>';
+  // #565 เทียบครั้งก่อน: แย่ลง / ดีขึ้น / ใกล้เคียงเดิม — ขยับ ≥ 5 จุด (%) หรือเชื้อ ≥ 2 เท่า ถึงนับว่าเปลี่ยน
+  const sh=d=>fD(d).replace(/\s\d{2}$/,''),num=v=>v==null||v===''||!isFinite(Number(v))?null:Number(v);
+  const mr=labMainOnly(rows),a=mr[0],b=mr[1]||null,o={bad:[],good:[],same:[],first:[]};
+  const cl=(k,v)=>({warn:' w',danger:' d'}[classifyOv(k,v)]||'');
+  if(a)LAB_CMP.forEach(([k,l,dir,lod])=>{const v=num(a[k]);if(v==null)return;const q=b?num(b[k]):null,f=x=>lod?sciNum(x):x+'%';
+    if(q==null){o.first.push('<span class="lb-c'+cl(k,v)+'">'+l+' '+f(v)+'</span>');return;}
+    const mv=lod?Math.max(v,lod/2)/Math.max(q,lod/2):0,ch=lod?(mv>=2||mv<=.5):Math.abs(v-q)>=5;
+    if(!ch){o.same.push('<span class="lb-c'+cl(k,v)+'">'+l+' '+f(v)+'</span>');return;}
+    const g=(v-q)*dir>0?'bad':'good';
+    o[g].push('<div class="lbx-r '+g+'"><span>'+l+(g==='good'&&cl(k,v)?' <span class="lbx-ov">ยังเกินเกณฑ์</span>':'')+'</span><span>'+f(q)+'</span><em>'+(v>q?'↑':'↓')+'</em><b>'+f(v)+'</b></div>');});
+  if(a){const tx=[typeof a.ehp==='string'&&EHP_LBL[a.ehp]?'EHP '+EHP_LBL[a.ehp]:''].filter(Boolean);
+    if(a.hepato)tx.push('ลักษณะตับ '+(HEPATO_LBL[a.hepato]||a.hepato));tx.forEach((t,i)=>(b?o.same:o.first).push('<span class="lb-c'+(t.startsWith('ลักษณะ')?cl('hepato',a.hepato):'')+'">'+mpEsc(t)+'</span>'));}
+  const gp=(t,c,h)=>h.length?'<div class="lbx-g '+c+'">'+t+'</div>'+(c?h.join(''):'<div class="lbx-cs">'+h.join('')+'</div>'):'';
+  const pk=rows.filter(r=>labHas(r,LAB_PLK.map(x=>x[0]))||r.plkKinds),pa=pk[0],pb=pk[1]||null;let ph='';
+  if(pa){const V=LAB_PLK.slice(1).map(([k,l],i)=>({l,v:num(pa[k]),q:pb?num(pb[k]):null,c:['#2E9E5B','#A8691B','#1C7C8C','#B91C1C'][i]})).filter(x=>x.v!=null).sort((x,y)=>y.v-x.v),mx=Math.max(1,...V.map(x=>x.v)),t=num(pa.plkTotal),tq=pb?num(pb.plkTotal):null;
+    ph='<div class="lbx-g">🌿 แพลงก์ตอน '+(pa.date===a?.date&&(!pb||pb.date===b?.date)?'':sh(pa.date)+(pb?' เทียบ '+sh(pb.date):''))+(t!=null?'<span style="float:right">'+(tq!=null?tq+' → ':'')+t+'%</span>':'')+'</div>'
+      +V.map(x=>'<div class="lbx-p"><span>'+x.l+'</span><span><i style="width:'+(x.v/mx*100)+'%;background:'+x.c+'"></i></span><b>'+(x.q!=null?x.q+' → ':'')+x.v+'%</b></div>').join('')+(pa.plkKinds?'<div class="lbx-k">'+mpEsc(pa.plkKinds)+'</div>':'');}
+  const top=a||pa,st=LAB_ST[top.labStatus]?'<span class="lbx-st '+top.labStatus+'">'+LAB_ST[top.labStatus]+'</span>':'';
+  el.innerHTML='<div class="lbx"><div class="lbx-h"><span>'+sh(top.date)+(a&&b?' เทียบ '+sh(b.date):'')+'</span>'+st+'</div>'
+    +gp('แย่ลง','bad',o.bad)+gp('ดีขึ้น','good',o.good)+gp('ใกล้เคียงเดิม','',o.same)+gp(b?'ครั้งก่อนไม่มีค่า':'ผลครั้งแรก','',o.first)+ph
+    +(top.notes?'<div class="lbx-k">📝 '+mpEsc(top.notes)+'</div>':'')+'</div>'
+    +'<div style="margin-top:12px"><button class="btn btn-s" onclick="jumpLab('+Q+p.id+Q+')">🔬 ดู/บันทึกผลแล็บทั้งหมด</button></div>';
 }
+// [คีย์, ป้าย, ทิศที่แย่ (1 = ขึ้นแย่ · -1 = ลงแย่), ค่าต่ำสุดที่จานอ่านได้ (เฉพาะเชื้อ — เทียบเป็นเท่า)]
+const LAB_CMP=[['hepatoGreen','🟢 เขียวตับ',1,100],['hepatoYellow','🟡 เหลืองตับ',1,100],['tcbsGreen','🟢 เขียวน้ำ',1,10],['tcbsYellow','🟡 เหลืองน้ำ',1,10],['lipidDroplet','เม็ดไขมันตับ',-1],['hepShrink','ท่อตับฝ่อ',1],['hepAtm','ATM ตับ',1],['hepRun','เชื้อวิ่งตับ',1],['hepMelanin','เมลานินตับ',1],['hepStress','เซลล์เครียด',1],['ehpLarva','EHP ตัวอ่อน',1],['ehp','EHP',1],['gutInflam','ลำไส้อักเสบ',1],['legFil','ขา Filamentous',1],['legZoo','ขา Zoothamnium',1],['gillSed','เหงือก ตะกอน',1],['poopAtm','ขี้ ATM',1],['poopRun','ขี้ เชื้อวิ่ง',1]];
 function jumpLab(pid){
   document.getElementById('tab-lab').click();
   setTimeout(()=>{
@@ -19745,7 +19787,7 @@ const AI_TOOLS={
       feed:sortLogArr('feedLog',(p.feedLog||[]).slice()).filter(inR).map(r=>aiClean({date:r.date,kg:aiR(r.totalFeed,1),brand:feedRecLabel(r),kg_per_100k:aiR(feedPer100k(r.totalFeed,feedBaseOnDate(p,r.date)),1)})),
       water:(p.records||[]).filter(inR).slice().sort((x,y)=>x.date.localeCompare(y.date)).map(r=>{const o={date:r.date};W.forEach(k=>{if(r[k]!=null&&r[k]!=='')o[k==='mg_'?'mg':k]=r[k];});const wc=wqcParse(r.notes);if(wc.cols.length)o.color=wc.cols.join('+');if(wc.rest)o.note=wc.rest;return o;}),
       mortality:(p.mortalityLog||[]).filter(inR).map(r=>aiClean({date:r.date,dead:r.count,cause:MT_CAUSE_LBL[r.cause]||r.cause})),
-      lab_latest:(p.labResults||[]).slice().sort((x,y)=>(x.date||'').localeCompare(y.date||'')).slice(-3).map(r=>aiClean({date:r.date,tcbs_green:r.tcbsGreen,tcbs_yellow:r.tcbsYellow,hepato_green:r.hepatoGreen,hepato_yellow:r.hepatoYellow,ehp:r.ehp,ehp_larva:r.ehpLarva,hepato:r.hepato,note:r.notes})),
+      lab_latest:(p.labResults||[]).slice().sort((x,y)=>(x.date||'').localeCompare(y.date||'')).slice(-3).map(r=>aiClean({date:r.date,tcbs_green:r.tcbsGreen,tcbs_yellow:r.tcbsYellow,hepato_green:r.hepatoGreen,hepato_yellow:r.hepatoYellow,ehp:r.ehp,ehp_larva:r.ehpLarva,hepato:r.hepato,note:r.notes,sheet:labXAi(r)})),
       partials:(p.partialHarvests||[]).map(r=>aiClean({date:r.date,kg:harvestRowKg(r),size:r.size,price:r.price})),
       cost:rc?Object.fromEntries(Object.entries(rc).map(([k,v])=>[k,Math.round(v)])):null,
       stock_used_this_crop:Object.values(used).map(u=>({...u,qty:aiR(u.qty,1),value:Math.round(u.value)})).sort((x,y)=>y.value-x.value).slice(0,40),
@@ -19766,7 +19808,7 @@ const AI_TOOLS={
     (D.inventoryLog||[]).forEach(l=>{if(!l||l.pondId!==p.id||l.type!=='out'||!inR(l))return;const it=items[l.itemId];if(it&&it.category==='feed')return;if(String(l.id||'').startsWith('sl_fd_'))return;
       const o=at(l.date);(o.used=o.used||[]).push((l.itemName||(it&&it.name)||'-')+' '+l.qty+' '+(l.unit||(it&&it.unit)||''));});
     (p.samples||[]).filter(inR).forEach(s=>{at(s.date).sample=aiClean({size_per_kg:s.abw?aiR(1000/s.abw,0):null,abw_g:aiR(s.abw,2),survival_pct:s.survivalRate});});
-    (p.labResults||[]).filter(inR).forEach(r=>{at(r.date).lab=aiClean({tcbs_green:r.tcbsGreen,tcbs_yellow:r.tcbsYellow,hepato_green:r.hepatoGreen,hepato_yellow:r.hepatoYellow,ehp:r.ehp,ehp_larva:r.ehpLarva});});
+    (p.labResults||[]).filter(inR).forEach(r=>{at(r.date).lab=aiClean({tcbs_green:r.tcbsGreen,tcbs_yellow:r.tcbsYellow,hepato_green:r.hepatoGreen,hepato_yellow:r.hepatoYellow,ehp:r.ehp,ehp_larva:r.ehpLarva,sheet:labXAi(r)});});
     (p.partialHarvests||[]).filter(inR).forEach(r=>{at(r.date).harvest_kg=aiR(harvestRowKg(r),0);});
     const c=pondShrimpCount(p)||{};
     return{pond:p.name,zone:pondZone(p),age:pondCurAge(p),start:p.startDate,rai:p.size,biomass_kg:c.biomass?Math.round(c.biomass):null,from,to:td,
@@ -19800,7 +19842,7 @@ const AI_TOOLS={
         if(has('dead'))(X.mortalityLog||[]).filter(r=>inR(r)&&r.date>=st).forEach(r=>{const o=row(r.date);o.dead=(o.dead||0)+(parseFloat(r.count)||0);if(r.cause)o.dead_cause=MT_CAUSE_LBL[r.cause]||r.cause;});
         if(has('fill'))(X.waterLog||[]).filter(inR).forEach(r=>{const o=row(r.date);o.water_action=(o.water_action?o.water_action+' · ':'')+(WL_ACT[r.action]||r.action||'เติมน้ำ')+(r.notes?' ('+r.notes+')':'');});
         if(has('sample'))(X.samples||[]).filter(inR).forEach(s=>{row(s.date).sample=aiClean({size_per_kg:s.abw?aiR(1000/s.abw,0):null,abw_g:aiR(s.abw,2),survival_pct:s.survivalRate,pdg:aiR(samplePdg(X.samples,s),2)});});
-        if(has('lab'))(X.labResults||[]).filter(inR).forEach(r=>{row(r.date).lab=aiClean({tcbs_green:r.tcbsGreen,tcbs_yellow:r.tcbsYellow,hepato_green:r.hepatoGreen,hepato_yellow:r.hepatoYellow,ehp:r.ehp,ehp_larva:r.ehpLarva,gut_inflam:r.gutInflam});});
+        if(has('lab'))(X.labResults||[]).filter(inR).forEach(r=>{row(r.date).lab=aiClean({tcbs_green:r.tcbsGreen,tcbs_yellow:r.tcbsYellow,hepato_green:r.hepatoGreen,hepato_yellow:r.hepatoYellow,ehp:r.ehp,ehp_larva:r.ehpLarva,gut_inflam:r.gutInflam,sheet:labXAi(r)});});
         if(has('harvest'))(X.partialHarvests||[]).filter(inR).forEach(r=>{const o=row(r.date);o.harvest_kg=aiR((o.harvest_kg||0)+harvestRowKg(r),0);if(r.size)o.harvest_size=r.size;});
         if(has('used'))(usedBy[p.id]||[]).filter(inR).forEach(l=>{const it=items[l.itemId];(row(l.date).used=row(l.date).used||[]).push((l.itemName||(it&&it.name)||'-')+' '+l.qty+' '+(l.unit||(it&&it.unit)||''));});
         const h=aiClean({pond:p.name,zone:pondZone(p),label:k.lbl,current:k.cur||null,start:st,hatchery:X.hatchery,hatch_pond:X.hatchPond,stock_order:X.stock,release:pRelease(X)||null,from,to});
@@ -20390,6 +20432,7 @@ function editLab(pid,d){
     const lipidEl=document.getElementById('lb-lipid');if(lipidEl)lipidEl.value=(typeof r.lipidDroplet==='number')?r.lipidDroplet:'';
     const hpEl=document.getElementById('lb-hepato');if(hpEl)hpEl.value=r.hepato||'';
     document.getElementById('lb-notes').value=r.notes||'';
+    labXFill(r);_lbEdit=pid+'|'+d;
     updateLabStatus();
   }
   const el=document.getElementById('lb-pond');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
@@ -21771,7 +21814,7 @@ const LAB_DUE_DAYS=7;
 function renderLabAll(){
   const el=document.getElementById('lb-all');if(!el)return;
   const t=today();
-  const rows=wqfeedActivePonds().map(p=>{const L=sortLogArr('labResults',p.labResults||[]);const l=L[L.length-1]||null,pv=L[L.length-2]||null;return{p,l,pv,ago:l?dDiff(l.date,t):null};})
+  const rows=wqfeedActivePonds().map(p=>{const L=sortLogArr('labResults',labMainOnly(p.labResults));const l=L[L.length-1]||null,pv=L[L.length-2]||null;return{p,l,pv,ago:l?dDiff(l.date,t):null};})
     .sort((a,b)=>(b.ago==null?1e9:b.ago)-(a.ago==null?1e9:a.ago)||String(a.p.name).localeCompare(String(b.p.name),'th',{numeric:true}));
   if(!rows.length){el.innerHTML='';el.style.display='none';return;}el.style.display='';
   const late=rows.filter(r=>r.ago==null||r.ago>LAB_DUE_DAYS).length,now=rows.filter(r=>r.ago===LAB_DUE_DAYS).length;
@@ -21820,6 +21863,8 @@ function updateLabStatus(){
   if(lipid!==null&&!isNaN(lipid)){const s=classifyOv('lipidDroplet',lipid);msgs.push({s,m:`เม็ดไขมันรวม: ${lipid}% — ${s==='ok'?'ยังดีอยู่':s==='warn'?'เฝ้าระวัง':'⚠️ อันตราย'}`})}
   el.innerHTML=msgs.map(m=>`<div class="ai ${m.s}" style="margin-bottom:5px"><span>${m.s==='danger'?'🔴':m.s==='warn'?'⚠️':'✅'}</span><span>${m.m}</span></div>`).join('');
 }
+// #565 เปิดจาก ✏️ = ช่องว่างแปลว่าลบค่า · กรอกเพิ่มวันเดิมเอง (ส่องกล้องวันนี้ ผลเชื้อพรุ่งนี้) = ช่องว่างคงค่าเดิม ไม่ทับหาย
+let _lbEdit='';
 function saveLab(){
   const pid=document.getElementById('lb-pond').value,d=document.getElementById('lb-date').value;
   if(!pid||!d){showMsg('lb-msg','warn','กรุณาเลือกบ่อและวันที่');return}
@@ -21837,12 +21882,14 @@ function saveLab(){
     gutInflam:document.getElementById('lb-gut').value!==''?parseFloat(document.getElementById('lb-gut').value):null,
     lipidDroplet:document.getElementById('lb-lipid').value!==''?parseFloat(document.getElementById('lb-lipid').value):null,
     hepato:document.getElementById('lb-hepato').value||null,
-    notes:document.getElementById('lb-notes').value};
+    notes:document.getElementById('lb-notes').value,...labXRead()};
   const idx=p.labResults.findIndex(r=>r.id===rec.id||r.date===d);
   rec.id=idx>=0&&p.labResults[idx].id?p.labResults[idx].id:liveId(rec.id);   // #439
   rec.enteredAt=(idx>=0&&p.labResults[idx].enteredAt)||today();   // วันที่ลงผล (#384) — เตือน 3 วันนับจากวันนี้ · แก้ผลทีหลังไม่เลื่อนวัน
+  const add=idx>=0&&_lbEdit!==pid+'|'+d;
+  if(add){const o=p.labResults[idx];Object.keys(rec).forEach(k=>{if((rec[k]==null||rec[k]==='')&&o[k]!=null)rec[k]=o[k];});}else _lbEdit=pid+'|'+d;
   const sg=tg!==null?(tg>1000?'danger':tg>100?'warn':'ok'):'ok';
-  if(idx>=0){p.labResults[idx]=rec;showMsg('lb-msg','warn',`อัปเดต ${fD(d)}`)}
+  if(idx>=0){p.labResults[idx]=rec;showMsg('lb-msg',add?'ok':'warn',add?`✅ เพิ่มลงผลเดิม ${fD(d)} · ช่องที่เว้นว่าง = ค่าเดิม`:`อัปเดต ${fD(d)}`)}
   else{p.labResults.push(rec);p.labResults.sort((a,b)=>new Date(a.date)-new Date(b.date));showMsg('lb-msg',sg==='danger'?'danger':sg==='warn'?'warn':'ok',`✅ บันทึกผลแล็บ บ่อ ${p.name} 🟢${tg??'-'} 🟡${ty??'-'} CFU/mL`)}
   save();renderLabTable();renderLabAll();renderOv();
   flashSaveBtn(document.getElementById('lb-save-btn'));
@@ -21852,7 +21899,7 @@ function clearLab(){
   ['lb-lab','lb-tcbs-g','lb-tcbs-y','lb-hep-g','lb-hep-y','lb-tvc','lb-tvc-hep','lb-notes'].forEach(id=>{document.getElementById(id).value=''});
   document.getElementById('lb-ehp').value='';document.getElementById('lb-ehp-larva').value='';
   document.getElementById('lb-gut').value='';document.getElementById('lb-lipid').value='';
-  document.getElementById('lb-hepato').value='';
+  document.getElementById('lb-hepato').value='';labXFill(null);_lbEdit='';
   document.getElementById('lb-status-display').innerHTML='';document.getElementById('lb-msg').innerHTML='';calcAge('lb');
 }
 // ── ประวัติผลแล็บรายบ่อ (แบบใหม่ entry #390 พี่สั่ง "ให้มีสีและข้อมูลเหมือนด้านบน") — คอลัมน์/สี/ยกกำลัง ชุดเดียวกับ renderLabAll
@@ -21876,7 +21923,8 @@ function renderLabTable(){
     return'<td><span class="'+c+'">'+mpEsc(EHP_LBL[r.ehp]||r.ehp)+'</span></td>';
   };
   const hepTd=r=>{if(!r.hepato)return'<td>-</td>';const c={ok:'lb-c ok',warn:'lb-c w',danger:'lb-c d'}[classifyOv('hepato',r.hepato)];return'<td><span class="'+c+'">'+mpEsc(HEPATO_LBL[r.hepato]||r.hepato)+'</span></td>';};
-  wrap.innerHTML='<table class="tbl lb-all-t"><thead><tr><th></th><th>วันที่ตรวจ</th><th>อายุ</th><th>🟡 เหลือง (น้ำ)</th><th>🟢 เขียว (น้ำ)</th><th>🟡 เหลือง (ตับ)</th><th>🟢 เขียว (ตับ)</th><th>EHP ตัวอ่อน</th><th>ลำไส้อักเสบ</th><th>เม็ดไขมัน</th><th>TVC (น้ำ)</th><th>TVC (ตับ)</th><th>EHP</th><th>ตับอ่อน</th><th>แล็บ</th><th>หมายเหตุ</th></tr></thead><tbody>'
+  const xc=labXCols(rows);
+  wrap.innerHTML='<table class="tbl lb-all-t"><thead><tr><th></th><th>วันที่ตรวจ</th><th>อายุ</th><th>🟡 เหลือง (น้ำ)</th><th>🟢 เขียว (น้ำ)</th><th>🟡 เหลือง (ตับ)</th><th>🟢 เขียว (ตับ)</th><th>EHP ตัวอ่อน</th><th>ลำไส้อักเสบ</th><th>เม็ดไขมัน</th><th>TVC (น้ำ)</th><th>TVC (ตับ)</th><th>EHP</th><th>ตับอ่อน</th>'+xc.th+'<th>แล็บ</th><th>หมายเหตุ</th></tr></thead><tbody>'
     +rows.map((r,i)=>{
       const pv=asc[asc.length-2-i];   // ครั้งก่อนหน้าของแถวนี้ (rows กลับด้านจาก asc)
       const ar=pv&&typeof pv.ehpLarva==='number'&&typeof r.ehpLarva==='number'?' <small>'+(r.ehpLarva>pv.ehpLarva?'↑ จาก '+pv.ehpLarva:r.ehpLarva<pv.ehpLarva?'↓ จาก '+pv.ehpLarva:'= '+pv.ehpLarva)+'</small>':'';
@@ -21886,7 +21934,7 @@ function renderLabTable(){
         +labCell('tcbsYellow',r.tcbsYellow,sciNum)+labCell('tcbsGreen',r.tcbsGreen,sciNum)+labCell('hepatoYellow',r.hepatoYellow,sciNum)+labCell('hepatoGreen',r.hepatoGreen,sciNum)
         +el+labCell('gutInflam',r.gutInflam,pct)+labCell('lipidDroplet',r.lipidDroplet,pct)
         +labCell('tvc',r.tvc,sciNum)+labCell('tvcHepato',r.tvcHepato,sciNum)
-        +ehpTd(r)+hepTd(r)+'<td>'+mpEsc(r.labName||'-')+'</td><td style="white-space:normal;min-width:120px">'+mpEsc(r.notes||'-')+'</td></tr>';
+        +ehpTd(r)+hepTd(r)+xc.td(r)+'<td>'+mpEsc(r.labName||'-')+'</td><td style="white-space:normal;min-width:120px">'+mpEsc(r.notes||'-')+'</td></tr>';
     }).join('')+'</tbody></table>';
 }
 function deleteLab(pid,id){
@@ -24056,8 +24104,9 @@ function renderChChemTable(c){
 function renderChLabTable(c){
   const rows=(c.labResults||[]).slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
   if(!rows.length)return '<p style="color:var(--tx3);text-align:center;padding:14px;font-style:italic">ไม่มีข้อมูล</p>';
-  return `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>วันที่</th><th>อายุ</th><th>แล็บ</th><th>🟢 น้ำ</th><th>🟡 น้ำ</th><th>🟢 ตับ</th><th>🟡 ตับ</th><th>TVC น้ำ</th><th>EHP</th><th>เม็ดไขมัน</th><th>หมายเหตุ</th></tr></thead><tbody>${
-    rows.map(r=>`<tr><td>${fD(r.date)}</td><td>${(()=>{const g=docAge(c.startDate,r.date);return g>0?g:(r.age||'-');})()}</td><td>${r.labName||'-'}</td><td>${r.tcbsGreen!=null?sciNum(r.tcbsGreen):'-'}</td><td>${r.tcbsYellow!=null?sciNum(r.tcbsYellow):'-'}</td><td>${r.hepatoGreen!=null?sciNum(r.hepatoGreen):'-'}</td><td>${r.hepatoYellow!=null?sciNum(r.hepatoYellow):'-'}</td><td>${r.tvc!=null?sciNum(r.tvc):'-'}</td><td>${r.ehp!=null?r.ehp:'-'}</td><td>${(typeof r.lipidDroplet==='number')?r.lipidDroplet+'%':'-'}</td><td>${r.notes||'-'}</td></tr>`).join('')
+  const xc=labXCols(rows);
+  return `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>วันที่</th><th>อายุ</th><th>แล็บ</th><th>🟢 น้ำ</th><th>🟡 น้ำ</th><th>🟢 ตับ</th><th>🟡 ตับ</th><th>TVC น้ำ</th><th>EHP</th><th>เม็ดไขมัน</th>${xc.th}<th>หมายเหตุ</th></tr></thead><tbody>${
+    rows.map(r=>`<tr><td>${fD(r.date)}</td><td>${(()=>{const g=docAge(c.startDate,r.date);return g>0?g:(r.age||'-');})()}</td><td>${r.labName||'-'}</td><td>${r.tcbsGreen!=null?sciNum(r.tcbsGreen):'-'}</td><td>${r.tcbsYellow!=null?sciNum(r.tcbsYellow):'-'}</td><td>${r.hepatoGreen!=null?sciNum(r.hepatoGreen):'-'}</td><td>${r.hepatoYellow!=null?sciNum(r.hepatoYellow):'-'}</td><td>${r.tvc!=null?sciNum(r.tvc):'-'}</td><td>${r.ehp!=null?r.ehp:'-'}</td><td>${(typeof r.lipidDroplet==='number')?r.lipidDroplet+'%':'-'}</td>${xc.td(r)}<td>${r.notes||'-'}</td></tr>`).join('')
   }</tbody></table></div>`;
 }
 function exportChPdf(pid,idx){
