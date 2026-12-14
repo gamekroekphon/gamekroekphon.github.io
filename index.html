@@ -947,14 +947,6 @@ button,input,select,textarea{font-family:inherit}
 .lbl-std{font-size:var(--fs10);color:var(--tx3);margin-top:1px}
 .lbl-std-warn{font-size:var(--fs10);color:var(--w);margin-top:1px;font-weight:700}
 .lbl-std-danger{font-size:var(--fs10);color:var(--d);margin-top:1px;font-weight:700}
-.lb-src-toggle{display:flex;gap:0;background:var(--sf2);border-radius:10px;padding:4px}
-.lb-src-btn{flex:1;border:none;background:none;border-radius:7px;padding:10px;font-size:calc(13px * var(--ui-scale));font-weight:600;color:var(--tx2);cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px}
-.lb-src-btn.on-water{background:var(--in);color:#fff}
-.lb-src-btn.on-hep{background:#7c3aed;color:#fff}
-.lb-src-count{font-size:var(--fs10);font-weight:700;background:rgba(255,255,255,.25);border-radius:10px;padding:1px 6px}
-.lb-src-btn:not(.on-water):not(.on-hep) .lb-src-count{background:var(--bd);color:var(--tx2)}
-.lb-src-pane{display:none}
-.lb-src-pane.on{display:block}
 .lb-sect-hdr{font-size:var(--fs11);font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.03em;margin:12px 0 8px;padding-top:8px;border-top:1px solid var(--bd)}
 .lb-sect-hdr:first-child{margin-top:0;padding-top:0;border-top:none}
 .pond-chk{display:flex;align-items:center;gap:6px;padding:5px 12px;border:1.5px solid var(--bd);border-radius:20px;cursor:pointer;font-size:calc(13px * var(--ui-scale));user-select:none;transition:all .15s}
@@ -4620,64 +4612,56 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
           <div class="fg"><label class="fl" for="lb-age">อายุ (วัน)</label><input type="number" class="fi" id="lb-age" readonly style="background:var(--sf2);color:var(--p);font-weight:700"></div>
           <div class="fg"><label class="fl" for="lb-lab">ห้องแล็บ / ผู้ตรวจ</label><input type="text" class="fi" id="lb-lab" placeholder="CP Lab, มหาวิทยาลัย..."></div>
         </div>
-        <div class="lb-src-toggle">
-          <button type="button" class="lb-src-btn on-water" id="lb-src-water" onclick="setLabSrc('water',this)">🌊 ตรวจจากน้ำ <span class="lb-src-count" id="lb-cnt-water">0/3</span></button>
-          <button type="button" class="lb-src-btn" id="lb-src-hep" onclick="setLabSrc('hep',this)">🦐 ตรวจจากตับ-ตัวกุ้ง <span class="lb-src-count" id="lb-cnt-hep">0/8</span></button>
-        </div>
-        <div class="lb-src-pane on" id="lb-pane-water">
-          <div class="lb-sect-hdr">🦠 TCBS — เชื้อในน้ำ</div>
+        <!-- #562 เรียงตามใบตรวจของโม (บนลงล่าง ซ้ายไปขวา) ห้ามสลับ: สุขภาพกุ้ง → น้ำ Y G Total → ตับ Y G Total -->
+        <div>
+          <div class="lb-sect-hdr">🦐 สุขภาพกุ้ง</div>
+          <div class="fgrid" style="grid-template-columns:1fr 1fr">
+            <div class="fg"><label class="fl" for="lb-gut">ลำไส้อักเสบ (%)</label><input type="number" class="fi" id="lb-gut" placeholder="0" min="0" max="100" step="0.1" oninput="updateLabStatus()"><span class="lbl-std">ปกติ: 0–10% | เฝ้าระวัง: 10–30% | อันตราย: &gt;30%</span></div>
+            <div class="fg"><label class="fl" for="lb-lipid">เม็ดไขมันรวม (%)</label><input type="number" class="fi" id="lb-lipid" placeholder="0" min="0" max="100" step="0.1" oninput="updateLabStatus()"><span class="lbl-std">ดี: &gt;70% | เฝ้าระวัง: 50–70% | อันตราย: &lt;50%</span></div>
+          </div>
+          <div class="fgrid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+            <div class="fg"><label class="fl" for="lb-ehp-larva">ตัวอ่อน EHP (%)</label><input type="number" class="fi" id="lb-ehp-larva" placeholder="0" min="0" max="100" step="0.1" oninput="updateLabStatus()"><span class="lbl-std">ปกติ: ≤25% | เฝ้าระวัง: 30–35% | อันตราย: ≥40%</span></div>
+            <div class="fg"><label class="fl" for="lb-ehp">EHP (% พบเชื้อ)</label><input type="number" class="fi" id="lb-ehp" placeholder="0" min="0" max="100" step="0.1" oninput="updateLabStatus()"><span class="lbl-std">ปลอดภัย: 0% | เฝ้าระวัง: 0–5% | อันตราย: &gt;5%</span></div>
+          </div>
+          <div class="lb-sect-hdr">🌊 ผลเชื้อ — น้ำ</div>
           <div class="fgrid" style="grid-template-columns:1fr 1fr">
             <div class="fg">
-              <label class="fl" for="lb-tcbs-g">เชื้อเขียว — V. parahaemolyticus</label>
-              <input type="number" class="fi" id="lb-tcbs-g" placeholder="CFU/mL" oninput="onLabInput('water')">
-              <span class="lbl-std">ปลอดภัย: &lt;100 | เฝ้าระวัง: 100–1,000 | อันตราย: &gt;1,000</span>
-            </div>
-            <div class="fg">
-              <label class="fl" for="lb-tcbs-y">เชื้อเหลือง — V. alginolyticus / cholerae</label>
-              <input type="number" class="fi" id="lb-tcbs-y" placeholder="CFU/mL" oninput="onLabInput('water')">
+              <label class="fl" for="lb-tcbs-y">Y เชื้อเหลือง — V. alginolyticus / cholerae</label>
+              <input type="number" class="fi" id="lb-tcbs-y" placeholder="CFU/mL" oninput="updateLabStatus()">
               <span class="lbl-std">ปลอดภัย: &lt;1,000 | เฝ้าระวัง: &gt;1,000</span>
             </div>
-          </div>
-          <div class="lb-sect-hdr">🧫 Total Viable Count — น้ำ</div>
-          <div class="fg">
-            <label class="fl" for="lb-tvc">TVC น้ำ (CFU/mL)</label>
-            <input type="number" class="fi" id="lb-tvc" placeholder="0" oninput="onLabInput('water')">
-            <span class="lbl-std">ปกติ: &lt;10^5</span>
-          </div>
-        </div>
-        <div class="lb-src-pane" id="lb-pane-hep">
-          <div class="lb-sect-hdr">🦠 TCBS — เชื้อในตับ</div>
-          <div class="fgrid" style="grid-template-columns:1fr 1fr">
             <div class="fg">
-              <label class="fl" for="lb-hep-g">เชื้อเขียว — V. parahaemolyticus</label>
-              <input type="number" class="fi" id="lb-hep-g" placeholder="CFU/g" oninput="onLabInput('hep')">
+              <label class="fl" for="lb-tcbs-g">G เชื้อเขียว — V. parahaemolyticus</label>
+              <input type="number" class="fi" id="lb-tcbs-g" placeholder="CFU/mL" oninput="updateLabStatus()">
               <span class="lbl-std">ปลอดภัย: &lt;100 | เฝ้าระวัง: 100–1,000 | อันตราย: &gt;1,000</span>
             </div>
-            <div class="fg">
-              <label class="fl" for="lb-hep-y">เชื้อเหลือง — V. alginolyticus / cholerae</label>
-              <input type="number" class="fi" id="lb-hep-y" placeholder="CFU/g" oninput="onLabInput('hep')">
-              <span class="lbl-std">ปลอดภัย: &lt;1,000 | เฝ้าระวัง: &gt;1,000</span>
-            </div>
           </div>
-          <div class="lb-sect-hdr">🧫 Total Viable Count — ตับ</div>
-          <div class="fg">
-            <label class="fl" for="lb-tvc-hep">TVC ตับ (CFU/g)</label>
-            <input type="number" class="fi" id="lb-tvc-hep" placeholder="0" oninput="onLabInput('hep')">
+          <div class="fg" style="margin-top:10px">
+            <label class="fl" for="lb-tvc">Total น้ำ (CFU/mL)</label>
+            <input type="number" class="fi" id="lb-tvc" placeholder="0" oninput="updateLabStatus()">
             <span class="lbl-std">ปกติ: &lt;10^5</span>
           </div>
-          <div class="lb-sect-hdr">🔬 EHP / Microsporidian</div>
+          <div class="lb-sect-hdr">🦠 ผลเชื้อ — ตับ</div>
           <div class="fgrid" style="grid-template-columns:1fr 1fr">
-            <div class="fg"><label class="fl" for="lb-ehp">EHP (% พบเชื้อ)</label><input type="number" class="fi" id="lb-ehp" placeholder="0" min="0" max="100" step="0.1" oninput="onLabInput('hep')"><span class="lbl-std">ปลอดภัย: 0% | เฝ้าระวัง: 0–5% | อันตราย: &gt;5%</span></div>
-            <div class="fg"><label class="fl" for="lb-ehp-larva">ตัวอ่อน EHP (%)</label><input type="number" class="fi" id="lb-ehp-larva" placeholder="0" min="0" max="100" step="0.1" oninput="onLabInput('hep')"><span class="lbl-std">ปกติ: ≤25% | เฝ้าระวัง: 30–35% | อันตราย: ≥40%</span></div>
+            <div class="fg">
+              <label class="fl" for="lb-hep-y">Y เชื้อเหลือง — V. alginolyticus / cholerae</label>
+              <input type="number" class="fi" id="lb-hep-y" placeholder="CFU/g" oninput="updateLabStatus()">
+              <span class="lbl-std">ปลอดภัย: &lt;1,000 | เฝ้าระวัง: &gt;1,000</span>
+            </div>
+            <div class="fg">
+              <label class="fl" for="lb-hep-g">G เชื้อเขียว — V. parahaemolyticus</label>
+              <input type="number" class="fi" id="lb-hep-g" placeholder="CFU/g" oninput="updateLabStatus()">
+              <span class="lbl-std">ปลอดภัย: &lt;100 | เฝ้าระวัง: 100–1,000 | อันตราย: &gt;1,000</span>
+            </div>
           </div>
-          <div class="lb-sect-hdr">🍽️ เนื้อเยื่อตับ-ลำไส้</div>
-          <div class="fgrid" style="grid-template-columns:1fr 1fr">
-            <div class="fg"><label class="fl" for="lb-gut">ลำไส้อักเสบ (%)</label><input type="number" class="fi" id="lb-gut" placeholder="0" min="0" max="100" step="0.1" oninput="onLabInput('hep')"><span class="lbl-std">ปกติ: 0–10% | เฝ้าระวัง: 10–30% | อันตราย: &gt;30%</span></div>
-            <div class="fg"><label class="fl" for="lb-lipid">เม็ดไขมันรวม (%)</label><input type="number" class="fi" id="lb-lipid" placeholder="0" min="0" max="100" step="0.1" oninput="onLabInput('hep')"><span class="lbl-std">ดี: &gt;70% | เฝ้าระวัง: 50–70% | อันตราย: &lt;50%</span></div>
+          <div class="fg" style="margin-top:10px">
+            <label class="fl" for="lb-tvc-hep">Total ตับ (CFU/g)</label>
+            <input type="number" class="fi" id="lb-tvc-hep" placeholder="0" oninput="updateLabStatus()">
+            <span class="lbl-std">ปกติ: &lt;10^5</span>
           </div>
           <div class="fg" style="margin-top:8px">
             <label class="fl" for="lb-hepato">ลักษณะตับอ่อน (มองด้วยตา)</label>
-            <select class="fi" id="lb-hepato" onchange="onLabInput('hep')">
+            <select class="fi" id="lb-hepato" onchange="updateLabStatus()">
               <option value="">-- เลือก --</option>
               <option value="normal">ปกติ — สีน้ำตาลเข้ม เต่ง</option>
               <option value="pale">ซีด — อาจเป็น AHPND</option>
@@ -5884,7 +5868,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 561;
+const APP_BUILD = 562;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -20354,7 +20338,6 @@ function editLab(pid,d){
     const hpEl=document.getElementById('lb-hepato');if(hpEl)hpEl.value=r.hepato||'';
     document.getElementById('lb-notes').value=r.notes||'';
     updateLabStatus();
-    updateLabSrcCount('water');updateLabSrcCount('hep');
   }
   const el=document.getElementById('lb-pond');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -21684,9 +21667,9 @@ function renderLabAll(){
   const arrow=r=>{if(!r.pv||typeof r.pv.ehpLarva!=='number'||typeof r.l.ehpLarva!=='number')return'';const a=r.l.ehpLarva,b=r.pv.ehpLarva;return' <small>'+(a>b?'↑ จาก '+b:a<b?'↓ จาก '+b:'= '+b)+'</small>';};
   el.innerHTML='<div class="card-t">🗂️ ผลล่าสุดทุกบ่อ</div>'
     +'<div class="lb-sum">'+(late?'<span class="lb-due late">⏰ เกิน '+LAB_DUE_DAYS+' วัน '+late+' บ่อ</span>':'')+(now?'<span class="lb-due now">📅 ครบ '+LAB_DUE_DAYS+' วัน '+now+' บ่อ</span>':'')+'<span class="lb-due">ตรวจแล้ว '+(rows.length-late-now)+' บ่อ</span></div>'
-    +'<div class="tbl-wrap"><table class="tbl lb-all-t"><thead><tr><th>บ่อ</th><th>ตรวจล่าสุด</th><th>อายุตอนตรวจ</th><th>🟢 เขียว (น้ำ)</th><th>🟡 เหลือง (น้ำ)</th><th>🟢 เขียว (ตับ)</th><th>🟡 เหลือง (ตับ)</th><th>EHP ตัวอ่อน</th><th>ลำไส้อักเสบ</th><th>เม็ดไขมัน</th></tr></thead><tbody>'
+    +'<div class="tbl-wrap"><table class="tbl lb-all-t"><thead><tr><th>บ่อ</th><th>ตรวจล่าสุด</th><th>อายุตอนตรวจ</th><th>🟡 เหลือง (น้ำ)</th><th>🟢 เขียว (น้ำ)</th><th>🟡 เหลือง (ตับ)</th><th>🟢 เขียว (ตับ)</th><th>EHP ตัวอ่อน</th><th>ลำไส้อักเสบ</th><th>เม็ดไขมัน</th></tr></thead><tbody>'
     +rows.map(r=>{const l=r.l||{};return'<tr onclick="labOpenPond(\''+r.p.id+'\')" style="cursor:pointer"><td><b>'+mpEsc(r.p.name)+'</b></td><td>'+due(r)+'</td><td>'+(r.l?(recAge(r.p,l)??l.age)+' วัน':'-')+'</td>'
-      +(r.l?cell('tcbsGreen',l.tcbsGreen,sciNum)+cell('tcbsYellow',l.tcbsYellow,sciNum)+cell('hepatoGreen',l.hepatoGreen,sciNum)+cell('hepatoYellow',l.hepatoYellow,sciNum)
+      +(r.l?cell('tcbsYellow',l.tcbsYellow,sciNum)+cell('tcbsGreen',l.tcbsGreen,sciNum)+cell('hepatoYellow',l.hepatoYellow,sciNum)+cell('hepatoGreen',l.hepatoGreen,sciNum)
         +(typeof l.ehpLarva==='number'?'<td><span class="'+C[classifyOv('ehpLarva',l.ehpLarva)]+'">'+l.ehpLarva+'%</span>'+arrow(r)+'</td>':'<td>-</td>')
         +cell('gutInflam',l.gutInflam,pct)+cell('lipidDroplet',l.lipidDroplet,pct):'<td colspan="7"></td>')+'</tr>';}).join('')
     +'</tbody></table></div><div class="lb-hint">กดแถว = ดูประวัติ</div>';
@@ -21695,7 +21678,7 @@ function labOpenPond(pid){
   const s=document.getElementById('lb-pond');if(!s)return;s.value=pid;onLbPond();
   document.getElementById('lb-tbl-wrap')?.closest('.card')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function initLab(){populateAll();document.getElementById('lb-date').value=today();calcAge('lb');renderLabTable();renderLabAll();try{renderLabUse();}catch(e){console.warn('labuse',e);}updateLabSrcCount('water');updateLabSrcCount('hep');}
+function initLab(){populateAll();document.getElementById('lb-date').value=today();calcAge('lb');renderLabTable();renderLabAll();try{renderLabUse();}catch(e){console.warn('labuse',e);}}
 // ช่องว่าง = ไม่ได้ตรวจ (null) · 0 = ตรวจแล้วไม่พบ — เดิม parseFloat()||null ทำให้ 0 หายเป็นช่องว่าง (entry #438)
 function labNum(id){const v=document.getElementById(id)?.value;if(v==null||String(v).trim()==='')return null;const n=parseFloat(v);return isFinite(n)?n:null;}
 function updateLabStatus(){
@@ -21704,12 +21687,12 @@ function updateLabStatus(){
   const tvc=labNum('lb-tvc');
   const tvcHep=labNum('lb-tvc-hep');
   const el=document.getElementById('lb-status-display');const msgs=[];
-  if(tg!==null){const s=classifyOv('tcbsGreen',tg);msgs.push({s,m:`🟢 เชื้อเขียว: ${tg.toLocaleString()} CFU/mL — ${s==='ok'?'ปลอดภัย':s==='warn'?'เฝ้าระวัง':'⚠️ อันตราย AHPND!'}`})}
   if(ty!==null){const s=classifyOv('tcbsYellow',ty);msgs.push({s,m:`🟡 เชื้อเหลือง: ${ty.toLocaleString()} CFU/mL — ${s==='ok'?'ปกติ':'เฝ้าระวัง'}`})}
+  if(tg!==null){const s=classifyOv('tcbsGreen',tg);msgs.push({s,m:`🟢 เชื้อเขียว: ${tg.toLocaleString()} CFU/mL — ${s==='ok'?'ปลอดภัย':s==='warn'?'เฝ้าระวัง':'⚠️ อันตราย AHPND!'}`})}
   const hg=labNum('lb-hep-g');
   const hy=labNum('lb-hep-y');
-  if(hg!==null){const s=classifyOv('hepatoGreen',hg);msgs.push({s,m:`🟢 เชื้อเขียวในตับ: ${hg.toLocaleString()} CFU/g — ${s==='ok'?'ปลอดภัย':s==='warn'?'เฝ้าระวัง':'⚠️ อันตราย AHPND!'}`})}
   if(hy!==null){const s=classifyOv('hepatoYellow',hy);msgs.push({s,m:`🟡 เชื้อเหลืองในตับ: ${hy.toLocaleString()} CFU/g — ${s==='ok'?'ปกติ':'เฝ้าระวัง'}`})}
+  if(hg!==null){const s=classifyOv('hepatoGreen',hg);msgs.push({s,m:`🟢 เชื้อเขียวในตับ: ${hg.toLocaleString()} CFU/g — ${s==='ok'?'ปลอดภัย':s==='warn'?'เฝ้าระวัง':'⚠️ อันตราย AHPND!'}`})}
   if(tvc!==null){const s=classifyOv('tvc',tvc);msgs.push({s,m:`TVC น้ำ: ${tvc?tvc.toExponential(1):0} CFU/mL — ${s==='ok'?'ปกติ':s==='warn'?'เริ่มสูง':'สูงมาก'}`})}
   if(tvcHep!==null){const s=classifyOv('tvcHepato',tvcHep);msgs.push({s,m:`TVC ตับ: ${tvcHep?tvcHep.toExponential(1):0} CFU/g — ${s==='ok'?'ปกติ':s==='warn'?'เริ่มสูง':'สูงมาก'}`})}
   const ehpRaw=document.getElementById('lb-ehp')?.value;const ehp=ehpRaw!==''&&ehpRaw!=null?parseFloat(ehpRaw):null;
@@ -21756,23 +21739,7 @@ function clearLab(){
   document.getElementById('lb-gut').value='';document.getElementById('lb-lipid').value='';
   document.getElementById('lb-hepato').value='';
   document.getElementById('lb-status-display').innerHTML='';document.getElementById('lb-msg').innerHTML='';calcAge('lb');
-  updateLabSrcCount('water');updateLabSrcCount('hep');
 }
-// ── การ์ดผลแล็บแยก 2 แท็บตามแหล่งตัวอย่าง (น้ำ/ตับ-ตัวกุ้ง) — สลับแท็บไม่ล้างค่าที่กรอกไว้ ──
-function setLabSrc(src,btn){
-  document.querySelectorAll('.lb-src-btn').forEach(b=>b.classList.remove('on-water','on-hep'));
-  btn.classList.add(src==='water'?'on-water':'on-hep');
-  document.getElementById('lb-pane-water').classList.toggle('on',src==='water');
-  document.getElementById('lb-pane-hep').classList.toggle('on',src==='hep');
-}
-function updateLabSrcCount(src){
-  const pane=document.getElementById('lb-pane-'+src);if(!pane)return;
-  const els=[...pane.querySelectorAll('input,select')];
-  const filled=els.filter(el=>el.value!=='').length;
-  const cnt=document.getElementById('lb-cnt-'+src);
-  if(cnt)cnt.textContent=filled+'/'+els.length;
-}
-function onLabInput(src){updateLabStatus();updateLabSrcCount(src);}
 // ── ประวัติผลแล็บรายบ่อ (แบบใหม่ entry #390 พี่สั่ง "ให้มีสีและข้อมูลเหมือนด้านบน") — คอลัมน์/สี/ยกกำลัง ชุดเดียวกับ renderLabAll
 //    ช่องค่าเป็นป้ายสีทุกช่องตาม classifyOv · EHP ตัวอ่อนมีลูกศรเทียบครั้งก่อน · ต่อท้ายด้วย TVC · EHP · ตับอ่อน · แล็บ · หมายเหตุ
 function labCell(k,v,fmt){
@@ -21794,14 +21761,14 @@ function renderLabTable(){
     return'<td><span class="'+c+'">'+mpEsc(EHP_LBL[r.ehp]||r.ehp)+'</span></td>';
   };
   const hepTd=r=>{if(!r.hepato)return'<td>-</td>';const c={ok:'lb-c ok',warn:'lb-c w',danger:'lb-c d'}[classifyOv('hepato',r.hepato)];return'<td><span class="'+c+'">'+mpEsc(HEPATO_LBL[r.hepato]||r.hepato)+'</span></td>';};
-  wrap.innerHTML='<table class="tbl lb-all-t"><thead><tr><th></th><th>วันที่ตรวจ</th><th>อายุ</th><th>🟢 เขียว (น้ำ)</th><th>🟡 เหลือง (น้ำ)</th><th>🟢 เขียว (ตับ)</th><th>🟡 เหลือง (ตับ)</th><th>EHP ตัวอ่อน</th><th>ลำไส้อักเสบ</th><th>เม็ดไขมัน</th><th>TVC (น้ำ)</th><th>TVC (ตับ)</th><th>EHP</th><th>ตับอ่อน</th><th>แล็บ</th><th>หมายเหตุ</th></tr></thead><tbody>'
+  wrap.innerHTML='<table class="tbl lb-all-t"><thead><tr><th></th><th>วันที่ตรวจ</th><th>อายุ</th><th>🟡 เหลือง (น้ำ)</th><th>🟢 เขียว (น้ำ)</th><th>🟡 เหลือง (ตับ)</th><th>🟢 เขียว (ตับ)</th><th>EHP ตัวอ่อน</th><th>ลำไส้อักเสบ</th><th>เม็ดไขมัน</th><th>TVC (น้ำ)</th><th>TVC (ตับ)</th><th>EHP</th><th>ตับอ่อน</th><th>แล็บ</th><th>หมายเหตุ</th></tr></thead><tbody>'
     +rows.map((r,i)=>{
       const pv=asc[asc.length-2-i];   // ครั้งก่อนหน้าของแถวนี้ (rows กลับด้านจาก asc)
       const ar=pv&&typeof pv.ehpLarva==='number'&&typeof r.ehpLarva==='number'?' <small>'+(r.ehpLarva>pv.ehpLarva?'↑ จาก '+pv.ehpLarva:r.ehpLarva<pv.ehpLarva?'↓ จาก '+pv.ehpLarva:'= '+pv.ehpLarva)+'</small>':'';
       const el=typeof r.ehpLarva==='number'?'<td><span class="'+({ok:'lb-c ok',warn:'lb-c w',danger:'lb-c d'}[classifyOv('ehpLarva',r.ehpLarva)])+'">'+r.ehpLarva+'%</span>'+ar+'</td>':'<td>-</td>';
       return'<tr class="'+(i===0?'hi':'')+'"><td style="white-space:nowrap"><button class="btn btn-s" style="padding:2px 8px;font-size:var(--fs11)" onclick="editLab(\''+pid+'\',\''+r.date+'\')">✏️</button> <button class="btn btn-s" style="padding:2px 8px;font-size:var(--fs11)" onclick="deleteLab(\''+pid+'\',\''+(r.id||r.date)+'\')">🗑️</button></td>'
         +'<td><b>'+fD(r.date)+'</b></td><td>'+(recAge(p,r)??r.age)+' วัน</td>'
-        +labCell('tcbsGreen',r.tcbsGreen,sciNum)+labCell('tcbsYellow',r.tcbsYellow,sciNum)+labCell('hepatoGreen',r.hepatoGreen,sciNum)+labCell('hepatoYellow',r.hepatoYellow,sciNum)
+        +labCell('tcbsYellow',r.tcbsYellow,sciNum)+labCell('tcbsGreen',r.tcbsGreen,sciNum)+labCell('hepatoYellow',r.hepatoYellow,sciNum)+labCell('hepatoGreen',r.hepatoGreen,sciNum)
         +el+labCell('gutInflam',r.gutInflam,pct)+labCell('lipidDroplet',r.lipidDroplet,pct)
         +labCell('tvc',r.tvc,sciNum)+labCell('tvcHepato',r.tvcHepato,sciNum)
         +ehpTd(r)+hepTd(r)+'<td>'+mpEsc(r.labName||'-')+'</td><td style="white-space:normal;min-width:120px">'+mpEsc(r.notes||'-')+'</td></tr>';
