@@ -2682,12 +2682,12 @@ table.wqg td.wqg-oddc{position:relative}
 table.wqg td.wqg-oddc::after{content:'?';position:absolute;top:0;right:0;width:16px;height:16px;line-height:16px;border-radius:99px;background:#7C3AED;color:#fff;font-size:11px;font-weight:700;text-align:center;pointer-events:none}
 table.wqg .wqg-in.wqg-flash{animation:wqgFlash .6s ease-in-out 4}
 @keyframes wqgFlash{50%{box-shadow:0 0 0 4px rgba(124,58,237,.45)}}
-.wqo-ask{margin:6px 0 2px}.wqo-ask div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--sf2);font-size:calc(14px * var(--ui-scale))}.wqo-ask b{color:#6D28D9}
+.wqo-ask{margin:6px 0 2px}.wqo-ask div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--sf2);font-size:calc(14px * var(--ui-scale))}.wqo-ask b{color:#6D28D9;font-size:calc(22px * var(--ui-scale));align-self:center}.wqo-ask span{font-weight:700}.wqo-ask small{display:block;font-weight:500;font-size:calc(14px * var(--ui-scale))}
 .wqo-card{border:1.5px solid #D8B4FE}
 .wqo>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:700;cursor:pointer;font-size:calc(14.5px * var(--ui-scale))}
 .wqo>summary::-webkit-details-marker{display:none}
 .wqo>summary b{color:#6D28D9}
-.wqo-r{display:grid;grid-template-columns:76px 50px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--sf2);font-size:calc(13.5px * var(--ui-scale))}
+.wqo-r{display:grid;grid-template-columns:76px 50px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--sf2);font-size:calc(13.5px * var(--ui-scale))}
 .wqo-r .v{font-weight:700;color:#6D28D9}
 .wqo-r button{border:1.5px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:8px;min-height:34px;padding:0 12px;font-family:inherit;font-weight:600;cursor:pointer}
 table.wqg th.wq1,table.wqg th.wqg-gh.wq1{background:#FEF3C7}table.wqg th.wq2,table.wqg th.wqg-gh.wq2{background:#E0E7FF}
@@ -5884,7 +5884,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 559;
+const APP_BUILD = 561;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -17806,11 +17806,31 @@ function wqgSalOf(pid,rec){const dr=_wqDraft[pid];const s=dr&&'sal' in dr?String
 const WQ_ODD={phM:[6,10.5],phA:[6,10.5],tM:[18,40],tA:[18,40],doM:[0.5,25],doA:[0.5,25],alk:[40,400],sal:[3,50],nh4:[0,15],no2:[0,15],no3:[0,300],ca:[50,800],mg_:[100,2500],hard:[500,10000]};
 const WQ_ODD_DAYS=60;
 function wqOdd(k,v){const r=WQ_ODD[k];return!!r&&typeof v==='number'&&isFinite(v)&&(v<r[0]||v>r[1]);}
+// ── ค่าโดดจากครั้งก่อนของบ่อเอง (#561 พี่สั่ง 14 ธ.ค. 69) — จับพิมพ์ผิดที่ยังอยู่ในช่วงเป็นไปได้ เช่น Ca 160 → 60 ──
+//    เตือนเมื่อห่างจาก "ทุกค่า" ใน 3 ครั้งก่อน (ไม่เกิน WQ_JUMP_DAYS วัน) ≥ WQ_JUMP · เทียบ 3 ครั้งเพื่อไม่ให้วันที่ค่ากลับมาปกติโดนเตือนซ้ำ
+//    ครั้งถัดไปวัดได้ใกล้ค่านี้ = ค่าจริง ไม่เตือน (รายการท้ายหน้าหายเอง ไม่ต้องเก็บว่าใครยืนยัน)
+//    ทดสอบข้อมูลจริง 1 ก.ค.–14 ธ.ค. 69: 13,785 ค่า ตอนกรอกเตือน 12 ครั้ง · เหลือในรายการ 8 (น่าจะพิมพ์ผิด 7) · WQ_ODD จับไม่ได้เลย
+//    ไม่มี no2: ทุกครั้งที่ขยับเป็นขั้นของชุดตรวจ (0→1→2) ไม่มีค่าโดดให้จับ
+const WQ_JUMP={phM:0.85,phA:1.05,tM:6,tA:7,doM:5,doA:5,alk:65,sal:8,nh4:3.25,no3:75,ca:130,mg_:500,hard:2000};
+const WQ_JUMP_X={ca:2,mg_:2,hard:2};   // หรือต่างกันกี่เท่าขึ้นไป — จับเลขหลักหน้าหาย (160 → 60) ที่ส่วนต่างไม่ถึงเกณฑ์
+const WQ_JUMP_DAYS=21;
+// คืนค่าครั้งก่อน (ตัวเลข) ถ้าโดดผิดปกติ · ไม่โดด/เทียบไม่ได้ = null
+function wqJump(p,k,v,d){
+  const t=WQ_JUMP[k];if(!t||!p||!d||typeof v!=='number'||!isFinite(v)||wqOdd(k,v))return null;
+  const L=(p.records||[]).filter(r=>r&&r.date&&r.date!==d&&r[k]!=null&&r[k]!==''&&isFinite(+r[k])&&!wqOdd(k,+r[k])).sort((a,b)=>a.date.localeCompare(b.date));
+  const from=addDaysStr(d,-WQ_JUMP_DAYS),prev=L.filter(r=>r.date<d&&r.date>=from).slice(-3);
+  const m=WQ_JUMP_X[k],far=x=>Math.abs(v-x)>=t-1e-9||!!(m&&v>0&&x>0&&Math.max(v/x,x/v)>=m);
+  if(!prev.length||!prev.every(r=>far(+r[k])))return null;
+  const next=L.find(r=>r.date>d&&r.date<=addDaysStr(d,WQ_JUMP_DAYS));
+  if(next&&!far(+next[k]))return null;
+  return +prev[prev.length-1][k];
+}
+function wqOddAt(pid,k,v){return wqOdd(k,v)||wqJump(pond(pid),k,v,wqgDate())!=null;}   // ช่องในตาราง (วันที่ที่เปิดอยู่)
 function wqOddLbl(k){return(WQG_HG[k]||WQG_SHORT[k])+(['phM','tM','doM'].includes(k)?' เช้า':['phA','tA','doA'].includes(k)?' บ่าย':'');}
 function wqgCls(k,raw,rec,sal,pid){
   if(raw===''||raw==null)return'';
   const v=parseFloat(raw);if(isNaN(v))return' wqg-bad';
-  if(wqOdd(k,v))return' wqg-odd';
+  if(pid?wqOddAt(pid,k,v):wqOdd(k,v))return' wqg-odd';
   let s;
   if(k==='mg_'||k==='ca'){   // Ca:Mg ต้องรู้ค่าอีกตัวในแถวเดียวกัน (พิมพ์ค้างใน draft ก่อน ไม่มีค่อยใช้ที่บันทึก) — #387
     const o={sal:sal!==undefined?sal:(rec&&rec.sal)},dr=(pid&&_wqDraft[pid])||{};
@@ -17840,26 +17860,26 @@ function renderWqGrid(){
         +'<small>'+(age>0?age+' วัน':'')+'</small>'+(ref?'<small>'+ref+'</small>':'')+'</div>'
         +'<button type="button" class="wqg-note'+(rec&&rec.notes?' has':'')+'" onclick="wqgNote(\''+p.id+'\')" aria-label="หมายเหตุ บ่อ '+mpEsc(p.name)+'"'+(rec&&rec.notes?' title="'+mpEsc(rec.notes)+'"':'')+'>'+wqcBtnFace(rec&&rec.notes)+'</button></div></td>'
       +WQG_KEYS.map(k=>{const raw=k in dr?dr[k]:(rec&&rec[k]!=null?String(rec[k]):'');
-        return '<td class="'+grpOf(k)+(WQG_SEP.has(k)?' wqg-sep':'')+(wqOdd(k,parseFloat(raw))?' wqg-oddc':'')+'"><input class="wqg-in'+wqgCls(k,raw,rec,wqgSalOf(p.id,rec),p.id)+'" data-k="'+k+'" value="'+mpEsc(raw)+'" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="'+mpEsc(p.name)+' '+mpEsc((P(k)||{}).lbl||k)+'"></td>';}).join('')
+        return '<td class="'+grpOf(k)+(WQG_SEP.has(k)?' wqg-sep':'')+(wqOddAt(p.id,k,parseFloat(raw))?' wqg-oddc':'')+'"><input class="wqg-in'+wqgCls(k,raw,rec,wqgSalOf(p.id,rec),p.id)+'" data-k="'+k+'" value="'+mpEsc(raw)+'" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="'+mpEsc(p.name)+' '+mpEsc((P(k)||{}).lbl||k)+'"></td>';}).join('')
       +'<td class="wqg-ck">'+(dr&&Object.keys(dr).length?'<span class="wqg-dirty">●</span>':rec?'✓':'')+'</td></tr>';
   }).join('')+'</tbody>';
   tbl.innerHTML=html;
   wqgProg();wqgFit();renderWqOdd();
 }
-// การ์ดท้ายหน้า (admin) รวมค่าที่เป็นไปไม่ได้ย้อนหลัง WQ_ODD_DAYS วัน — แตะ "แก้" = เปิดวัน/บ่อนั้นในตาราง ช่องกระพริบ
+// การ์ดท้ายหน้า (admin) รวมค่าที่เป็นไปไม่ได้ + ค่าโดดจากครั้งก่อน (#561) ย้อนหลัง WQ_ODD_DAYS วัน — แตะ "แก้" = เปิดวัน/บ่อนั้นในตาราง ช่องกระพริบ
 let _wqoOpen=false;
 function renderWqOdd(){
   const el=document.getElementById('wq-odd-card');if(!el)return;
   if(APP_ROLE!=='admin'){el.style.display='none';el.innerHTML='';return;}
   const from=addDaysStr(today(),-WQ_ODD_DAYS),inGrid=new Set(wqEntryPonds().map(p=>p.id)),L=[];
   (D.ponds||[]).forEach(p=>{if(!inGrid.has(p.id))return;(p.records||[]).forEach(r=>{if(!r||!r.date||r.date<from)return;
-    Object.keys(WQ_ODD).forEach(k=>{const v=r[k];if(v!=null&&v!==''&&wqOdd(k,+v))L.push({p,d:r.date,k,v});});});});
+    Object.keys(WQ_ODD).forEach(k=>{const v=r[k];if(v==null||v==='')return;const pv=wqJump(p,k,+v,r.date);if(pv!=null||wqOdd(k,+v))L.push({p,d:r.date,k,v,pv});});});});
   if(!L.length){el.style.display='none';el.innerHTML='';return;}
   L.sort((a,b)=>b.d.localeCompare(a.d)||String(a.p.name).localeCompare(String(b.p.name),'th',{numeric:true}));
   const q=String.fromCharCode(39);
   el.style.display='';
   el.innerHTML='<details class="wqo"'+(_wqoOpen?' open':'')+' ontoggle="_wqoOpen=this.open"><summary><span>⚠️ ค่าที่น่าจะพิมพ์ผิด</span><b>'+L.length+'</b></summary>'
-    +L.map(x=>'<div class="wqo-r"><span>'+fD(x.d)+'</span><b>'+mpEsc(x.p.name)+'</b><span>'+mpEsc(wqOddLbl(x.k))+'</span><span class="v">'+mpEsc(String(x.v))+'</span>'
+    +L.map(x=>'<div class="wqo-r"><span>'+fD(x.d)+'</span><b>'+mpEsc(x.p.name)+'</b><span class="l">'+mpEsc(wqOddLbl(x.k))+' <span class="v">'+mpEsc(String(x.v))+'</span>'+(x.pv!=null?' · ก่อน '+mpEsc(String(x.pv)):'')+'</span>'
       +'<button type="button" onclick="wqoGo('+q+x.p.id+q+','+q+x.d+q+','+q+x.k+q+')">แก้</button></div>').join('')+'</details>';
 }
 function wqoGo(pid,d,k){
@@ -17964,7 +17984,7 @@ function wqOddAsk(list){
   const bg=document.createElement('div');bg.id='wqo-bg';bg.className='wqc-bg';
   bg.onclick=e=>{if(e.target===bg)bg.remove();};
   bg.innerHTML='<div class="wqc-sh" role="dialog" aria-label="ค่าแปลก"><div class="wqc-t">⚠️ ค่าแปลก '+list.length+' ช่อง</div>'
-    +'<div class="wqo-ask">'+list.map(x=>'<div><span>'+mpEsc(x.n)+' · '+mpEsc(wqOddLbl(x.k))+'</span><b>'+mpEsc(String(x.v))+'</b></div>').join('')+'</div>'
+    +'<div class="wqo-ask">'+list.map(x=>'<div><span>'+mpEsc(x.n)+' · '+mpEsc(wqOddLbl(x.k))+(x.pv!=null?'<small>ครั้งก่อน '+mpEsc(String(x.pv))+'</small>':'')+'</span><b>'+mpEsc(String(x.v))+'</b></div>').join('')+'</div>'
     +'<div class="wqc-btns"><button type="button" class="btn btn-s" onclick="document.getElementById(\'wqo-bg\').remove()">กลับไปแก้</button>'
     +'<button type="button" class="btn btn-p" onclick="document.getElementById(\'wqo-bg\').remove();saveWqGrid(true)">บันทึกเลย</button></div></div>';
   document.body.appendChild(bg);
@@ -17974,7 +17994,7 @@ function saveWqGrid(force){
   if(force!==true){
     const odd=[];
     ids.forEach(pid=>{const p=pond(pid);if(!p)return;const dr=_wqDraft[pid];
-      Object.keys(dr).forEach(k=>{const s=String(dr[k]).trim().replace(',','.');if(s==='')return;const v=parseFloat(s);if(wqOdd(k,v))odd.push({n:p.name,k,v});});});
+      Object.keys(dr).forEach(k=>{const s=String(dr[k]).trim().replace(',','.');if(s==='')return;const v=parseFloat(s),pv=wqJump(p,k,v,d);if(pv!=null||wqOdd(k,v))odd.push({n:p.name,k,v,pv});});});
     if(odd.length){wqOddAsk(odd);return;}
   }
   const bad=[];let n=0;
@@ -17999,7 +18019,7 @@ document.addEventListener('input',e=>{
   const p=pond(pid),rec=p&&(p.records||[]).find(r=>r.date===_wqDraftDate);
   const sal=wqgSalOf(pid,rec);
   i.className='wqg-in'+wqgCls(k,i.value,rec,sal,pid);
-  if(i.parentElement)i.parentElement.classList.toggle('wqg-oddc',wqOdd(k,parseFloat(String(i.value).replace(',','.'))));
+  if(i.parentElement)i.parentElement.classList.toggle('wqg-oddc',wqOddAt(pid,k,parseFloat(String(i.value).replace(',','.'))));
   if(k==='sal'||k==='ca'||k==='mg_')tr.querySelectorAll('.wqg-in[data-k="mg_"],.wqg-in[data-k="ca"]').forEach(x=>{x.className='wqg-in'+wqgCls(x.dataset.k,x.value,rec,sal,pid);});   // ความเค็ม/Ca/Mg เปลี่ยน → ระบายสีคู่ใหม่ทันที   // ความเค็มเปลี่ยน → Mg/Ca ระบายสีใหม่ทันที
   const ck=tr.querySelector('.wqg-ck');if(ck)ck.innerHTML='<span class="wqg-dirty">●</span>';
   wqgProg();
