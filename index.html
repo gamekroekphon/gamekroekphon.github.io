@@ -2061,6 +2061,8 @@ body.role-vip .pr-it{cursor:default}
 @media (pointer:coarse){.fdg-mixb{min-width:44px;height:44px}}
 .fdg-mix td{background:var(--sf2)!important;border-top:none}
 /* #564 ถามเบอร์อาหารเมื่อบ่ออายุถึง แต่ยังลงเบอร์เดิม */
+.fdg-late{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#FDE8E8;border:2px solid #C62828;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:calc(16px * var(--ui-scale));font-weight:700;color:#8E1B1B}
+.fdg-late button{min-height:44px;padding:0 16px;border:none;border-radius:10px;background:#C62828;color:#fff;font-family:inherit;font-size:calc(15px * var(--ui-scale));font-weight:700;cursor:pointer}
 .fdg-ask[hidden]{display:none!important}.fdg-ask td{background:var(--wb)!important;border-top:none;white-space:normal}
 .fdg-ask .in{position:sticky;left:10px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;width:fit-content;max-width:min(620px,calc(100vw - 90px));font-size:calc(15px * var(--ui-scale));font-weight:700;color:var(--tx)}
 .fdg-ask .bs{display:flex;flex-wrap:wrap;gap:8px}.fdg-ask button,.skc-fdw button{min-height:44px;padding:0 14px;border:1.5px solid var(--bd);border-radius:10px;background:var(--sf);color:var(--tx);font-family:inherit;font-size:calc(15px * var(--ui-scale));font-weight:700;cursor:pointer}
@@ -5918,7 +5920,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 566;
+const APP_BUILD = 567;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -18428,7 +18430,7 @@ function renderPdWqHistory(p){
 function pdEditFeed(pid,d){
   document.getElementById('tab-feed')?.click();
   setTimeout(()=>{
-    const dEl=document.getElementById('fd-date');if(dEl){dEl.value=d;renderFeedGrid();}
+    fdGoDate(d);
     const row=document.querySelector(`tr[data-pond="${pid}"]`);if(row)row.scrollIntoView({behavior:'smooth',block:'center'});
   },80);
 }
@@ -20489,9 +20491,24 @@ function editLab(pid,d){
 // ===== FEEDING (สมุดให้อาหารรายวัน — ทุกบ่อในหน้าเดียว) =====
 function initFeed(){
   populateAll();
-  const dEl=document.getElementById('fd-date');if(dEl&&!dEl.value)dEl.value=today();
+  const dEl=document.getElementById('fd-date');if(dEl){dEl.value=fdFirstBlank()||today();syncDateHint(dEl);}
   renderFeedGrid();
 }
+// ══════ #567 หน้าอาหารเปิดมาที่วันเก่าสุดที่ยังไม่ได้กรอก (พี่สั่ง 15 ธ.ค. 69) ══════
+//   ที่มา: อาหารกรอกเช้าวันถัดไปแทบทุกครั้ง แต่หน้าเปิดเป็น "วันนี้" → 15 ธ.ค. ของวันที่ 14 ถูกลงเป็น 15 ทั้ง 6 บ่อ
+//   "ยังไม่ได้กรอก" = ว่างทุกบ่อทั้งวัน (ว่างบางบ่อเป็นเรื่องปกติของบ่อที่งดอาหาร/จับ — ไม่นับ) · ดูย้อน 7 วัน ไม่รวมวันนี้
+const FD_BLANK_BACK=7;
+function fdFirstBlank(){
+  const ponds=wqfeedActivePonds(),t=today();
+  if(!ponds.some(p=>(p.feedLog||[]).length))return'';   // ยังไม่เคยกรอกเลย = เริ่มวันนี้
+  for(let i=FD_BLANK_BACK;i>=1;i--){
+    const d=addDaysStr(t,-i),L=ponds.filter(p=>(p.feedLog||[]).some(r=>r.date<d));   // เฉพาะบ่อที่เริ่มให้อาหารแล้ว
+    if(L.length&&!L.some(p=>p.feedLog.some(r=>r.date===d)))return d;
+  }
+  return'';
+}
+function fdDayLbl(d){const n=dDiff(d,today());return(n===0?'วันนี้ ':n===1?'เมื่อวาน ':'')+fD(d).replace(/\s\d{2}$/,'');}
+function fdGoDate(d){const e=document.getElementById('fd-date');if(e){e.value=d;syncDateHint(e);renderFeedGrid();}}
 function reverseFeedStockDeduction(rec){
   if(rec)[rec.mix2,...(Array.isArray(rec.mixes)?rec.mixes:[])].forEach(m=>{if(m&&m.stockLogId)reverseFeedStockDeduction(m);});   // เบอร์ผสม (#353 mix2 · #482 mixes) — ใช้ช่องชื่อเดียวกัน
   if(!rec||!rec.stockItemId||!rec.stockLogId)return;
@@ -20675,11 +20692,13 @@ function renderFeedGrid(){
   _fdItems=feedItems;
   // ── เตือนบ่อที่ยังไม่ได้กรอกอาหารของวันที่เลือก — มองปราดเดียวรู้ว่าขาดบ่อไหน ──
   const missing=ponds.filter(p=>!(p.feedLog||[]).some(r=>r.date===d));
-  const banner=missing.length?`<div style="background:var(--wb);border:1px solid var(--w);border-radius:8px;padding:8px 12px;font-size:calc(12.5px * var(--ui-scale));margin-bottom:10px">⚠️ ${d===today()?'วันนี้':'วันที่ '+fD(d)}ยังไม่ได้กรอกอาหาร ${missing.length} บ่อ: <b>${missing.map(p=>p.name).join(', ')}</b></div>`:'';
+  const blank=fdFirstBlank(),QD=String.fromCharCode(39);
+  const banner=blank&&blank<d?`<div class="fdg-late"><span>⚠️ ${fdDayLbl(blank)} ยังไม่ได้กรอก</span><button type="button" onclick="fdGoDate(${QD}${blank}${QD})">ไปกรอก</button></div>`
+    :missing.length?`<div style="background:var(--wb);border:1px solid var(--w);border-radius:8px;padding:8px 12px;font-size:calc(14px * var(--ui-scale));margin-bottom:10px">⚠️ <b>${fdDayLbl(d)}</b> ยังไม่ได้กรอก ${missing.length} บ่อ: <b>${missing.map(p=>p.name).join(', ')}</b></div>`:'';
   // คอลัมน์ "ต้นทุนอาหารสะสม" เห็นเฉพาะ admin (ข้อมูลการเงิน) — เลขชุดเดียวกับที่ auto-fill ตอนปิดรอบ
   wrap.innerHTML=banner+fdChipsHtml(ponds,d,feedItems)+`<table class="tbl" style="white-space:nowrap"><thead><tr>
-    <th>บ่อ</th><th>อายุ</th><th style="text-align:right">Biomass</th><th style="text-align:right">เมื่อวาน</th>
-    <th style="text-align:right">อาหารวันนี้ (กก.)</th><th style="text-align:right">Feed Rate</th><th style="text-align:right">กก./แสน${FEED_BASE_BUY?'ซื้อ':''}</th>
+    <th>บ่อ</th><th>อายุ</th><th style="text-align:right">Biomass</th><th style="text-align:right">ครั้งก่อน</th>
+    <th style="text-align:right">อาหาร ${fD(d).replace(/\s\d{2}$/,'')} (กก.)</th><th style="text-align:right">Feed Rate</th><th style="text-align:right">กก./แสน${FEED_BASE_BUY?'ซื้อ':''}</th>
     <th>สต็อกที่ตัด</th>${APP_ROLE==='admin'?'<th style="text-align:right">ต้นทุนอาหารสะสม</th>':''}<th>หมายเหตุ</th>
   </tr></thead><tbody>${ponds.map(p=>feedGridRow(p,d,feedItems)).join('')}</tbody>${fdGridFoot(ponds,d)}</table>`;
   ponds.forEach(p=>fdMixCalc(p.id));
