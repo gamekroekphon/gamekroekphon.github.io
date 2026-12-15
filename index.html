@@ -2176,6 +2176,7 @@ body:not(.role-admin) #skb-tx{order:-1}
 .sko-more button.back{background:var(--sn-bg);border-color:var(--sn-bg);color:#fff}
 #skp-tx.sko-on>.card{padding:13px 14px}
 #skp-tx.sko-on #sk-tx-title,#skp-tx.sko-on #sk-tx-pond-row,#skp-tx.sko-on .sko-date-f,#skp-tx.sko-on #sk-tx-search-row .fl{display:none!important}
+.sk-lime{background:#fdecec;border:2px solid #c53030;border-radius:10px;padding:10px 12px;margin-bottom:8px;color:#7a1616;font-size:calc(15px * var(--ui-scale));line-height:1.5}
 #skp-tx.sko-pick #sk-tx-search-row,#skp-tx.sko-pick #sk-tx-entry{display:none!important}
 #skp-tx.sko-on .sko-dn{display:block!important}
 #sko-note-btn{display:none;background:none;border:none;padding:0;min-height:0;font:inherit;font-size:calc(12.5px * var(--ui-scale));font-weight:500;color:var(--tx);text-decoration:underline;cursor:pointer;margin:0 0 6px}
@@ -5920,7 +5921,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 567;
+const APP_BUILD = 568;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -8556,6 +8557,23 @@ function labAlertLatest(p){
   const from=lab.enteredAt&&lab.enteredAt>lab.date?lab.enteredAt:lab.date;
   return from&&dDiff(from,today())<LAB_ALERT_DAYS?lab:null;
 }
+// ══════ #568 แอมโมเนียเป็นพิษ (NH3) = NH4 ล่าสุด × สัดส่วนที่เป็นพิษตาม pH + อุณหภูมิ (พี่สั่ง 15 ธ.ค. 69) ══════
+//   ที่มา: A.27 ลงปูนร้อน 8 ถุง pH 7.62→8.28 ขณะ NH4 3.5 (วัด 2 วันก่อน) แอปไม่เตือน เพราะเกณฑ์ NH4 ดูเฉพาะ record วันล่าสุด
+//   NH4 วัด ~3–5 วันครั้ง แต่ pH วัดทุกวัน → ใช้ NH4 ล่าสุดไม่เกิน back วัน คู่ pH/อุณหภูมิของ record ล่าสุด (เช้า/บ่าย เอาค่าที่แย่กว่า)
+//   ทดสอบย้อนหลัง 2,121 วัน-บ่อ: ≥0.2 = 31 วัน · ≥0.3 = 12 วัน · ปูนร้อน ≥8 ถุง pH เช้าถัดไปขึ้นได้ถึง ~0.5 (p90)
+const NH3_RULE={warn:0.2,danger:0.3,back:6,lime:0.5};
+function nh3Frac(ph,t,sal){return 1/(1+Math.pow(10,0.09018+2729.92/(t+273.15)+0.0025*sal-ph));}
+function nh3Info(p){
+  const n=v=>v==null||v===''||!isFinite(parseFloat(v))?null:parseFloat(v);
+  const rs=(p&&p.records||[]).filter(r=>r&&r.date&&(!p.startDate||r.date>=p.startDate)).sort((a,b)=>a.date.localeCompare(b.date)),last=rs[rs.length-1];if(!last)return null;
+  const a=rs.filter(r=>n(r.nh4)!=null).pop();if(!a||dDiff(a.date,last.date)>NH3_RULE.back)return null;
+  const sr=rs.filter(r=>n(r.sal)!=null).pop(),sal=sr?n(sr.sal):15,nh4=n(a.nh4);let best=null;
+  [['phM','tM'],['phA','tA']].forEach(([k,t])=>{const ph=n(last[k]);if(ph==null)return;const v=nh4*nh3Frac(ph,n(last[t])??30,sal);if(!best||v>best.v)best={v,ph};});
+  if(!best)return null;
+  const v=Math.round(best.v*100)/100;
+  return{v,ph:best.ph,nh4,d:a.date,level:v>=NH3_RULE.danger?'danger':v>=NH3_RULE.warn?'warn':'ok',
+    lime:nh4*nh3Frac(best.ph+NH3_RULE.lime,31,sal)>=NH3_RULE.danger&&nh4>WQ_RULE.nh4.hiD};   // ลงปูนร้อนแล้วน่าจะถึงขั้นแดง
+}
 function pondStatusOv(p){
   if(!Array.isArray(p.records))p.records=[];
   // ── ไม่มีวันลงกุ้ง + เคยปิดรอบแล้ว = บ่อว่าง (entry #299) — ห้ามเอาอายุจาก record ที่ค้างอยู่มาทำให้ดูเหมือนมีกุ้ง
@@ -8576,6 +8594,7 @@ function pondStatusOv(p){
     });
     if(last.phM!=null&&last.phA!=null&&last.phM!==''&&last.phA!=='')
       level=worstOv(level,classifyOv('phSwing',Math.abs(last.phM-last.phA)));
+    const x3=nh3Info(p);if(x3)level=worstOv(level,x3.level);   // #568
   }
   const lab=labAlertLatest(p);
   if(lab){
@@ -9956,7 +9975,10 @@ function allReasonsOv(p,last,age){
     out.push({k,level:s,text});
   };
   if(last){
-    consider('nh4',last.nh4);consider('no2',last.no2);consider('doM',last.doM);consider('doA',last.doA);
+    const x3=nh3Info(p);   // #568 เป็นพิษแล้ว = แทนบรรทัด NH4 ธรรมดา (ไม่ขึ้นซ้ำ 2 บรรทัด)
+    if(x3&&x3.level!=='ok')out.push({k:'nh4',level:x3.level,text:'แอมโมเนียพิษ '+x3.v.toFixed(2)+' งดปูนร้อน · NH4 '+x3.nh4+' · pH '+x3.ph});
+    else consider('nh4',last.nh4);
+    consider('no2',last.no2);consider('doM',last.doM);consider('doA',last.doA);
     consider('tM',last.tM);consider('tA',last.tA);consider('alk',last.alk);consider('sal',last.sal);consider('phM',last.phM);consider('phA',last.phA);
     if(last.phM!=null&&last.phA!=null&&last.phM!==''&&last.phA!=='')consider('phSwing',Math.abs(last.phM-last.phA));
   }
@@ -10110,7 +10132,7 @@ function pondRiskDisease(p,last){
     });
   }
   const doT=fcDoTrend(p),feedT=fcFeedTrend(p);
-  const nh4Up=fcRisingTrend(p,'nh4',0.05),no2Up=fcRisingTrend(p,'no2',0.3);
+  const nh4Up=fcRisingTrend(p,'nh4',0.05)&&(nh3Info(p)||{level:'ok'}).level==='ok',no2Up=fcRisingTrend(p,'no2',0.3);
   if(feedT.dir==='down'&&doT.dir==='down')cands.push({level:'danger',reason:'กินอาหารลดลง + DO ลดลงพร้อมกัน — สัญญาณเตือนโรคล่วงหน้าตามหลักวิชาการ'});
   else if(feedT.dir==='down')cands.push({level:'warn',reason:'กินอาหารมีแนวโน้มลดลงต่อเนื่อง — สัญญาณเตือนโรคที่ดีที่สุดอย่างหนึ่ง'});
   if(nh4Up||no2Up)cands.push({level:'warn',reason:`${nh4Up?'แอมโมเนีย':'ไนไตรท์'}มีแนวโน้มสูงขึ้น — เสี่ยงต่อภูมิคุ้มกันกุ้ง`});
@@ -10484,7 +10506,7 @@ function renderPondDetail(id){
   const pdWk=(()=>{const rs=(p.records||[]).filter(r=>r&&r.date).slice().sort((a,b)=>a.date.localeCompare(b.date));
     return [['NH₄','nh4',1],['NO₂','no2',1],['NO₃','no3',1],['เค็ม','sal',0]].map(([l,k,tr])=>{const h=rs.filter(r=>r[k]!=null&&r[k]!==''&&isFinite(parseFloat(r[k])));if(!h.length)return null;
       const a=h[h.length-1],b=h.length>1?h[h.length-2]:null;return{l,k,v:parseFloat(a[k]),d:a.date,pv:tr&&b?parseFloat(b[k]):null};}).filter(Boolean);})();
-  const pdWq2=pdWk.length?'<div class="pd-wq pd-wq2">'+pdWk.map(x=>{const c=classifyOv(x.k,x.v),ar=x.pv!=null&&x.v!==x.pv?(x.v>x.pv?'<i class="up">▲</i>':'<i class="dn">▼</i>'):'';
+  const pdWq2=pdWk.length?'<div class="pd-wq pd-wq2">'+pdWk.map(x=>{const x3=x.k==='nh4'?nh3Info(p):null,c=x3?worstOv(classifyOv(x.k,x.v),x3.level):classifyOv(x.k,x.v),ar=x.pv!=null&&x.v!==x.pv?(x.v>x.pv?'<i class="up">▲</i>':'<i class="dn">▼</i>'):'';
     return'<div class="pd-w '+c+'"><div class="l">'+x.l+'</div><div class="v">'+pdE(String(x.v))+ar+'</div><div class="s">'+fD(x.d).replace(/\s\d{2}$/,'')+'</div></div>';}).join('')+'</div>':'';
   const pdWq=pdWqItems.length?`<div class="pd-sec"><span>💧 น้ำ ${fD(last.date).replace(/\s\d{2}$/,'')}${pdWqItems.some(([,,a])=>a&&last[a]!=null&&last[a]!=='')?' (เช้า / บ่าย)':''}</span><button type="button" onclick="pdToggleCard('wqhist')">ย้อนหลัง ▾</button></div><!--pdrisk-->
     <div class="pd-wq">${pdWqItems.map(([l,k,a])=>{const c=classifyOv(k,parseFloat(last[k]));const av=a&&last[a]!=null&&last[a]!==''?last[a]:null;
@@ -14896,6 +14918,12 @@ function itemUseOnArrival(i){
   if(typeof i.useOnArrival==='boolean')return i.useOnArrival;
   return USE_ON_ARRIVAL_DEFAULT.some(re=>re.test(String(i.name||'')));
 }
+// #568 ใส่ปูนร้อนในตะกร้าของบ่อที่ NH4 ยังสูง = เตือน ไม่ห้ามบันทึก
+function skLimeWarn(){
+  const p=_stockMode==='out'?pond(skoPond()):null;if(!p||clsNoShrimp(pondStatusOv(p))||!_stockCart.some(c=>/ปูนร้อน/.test(c.itemName||'')))return'';
+  const x=nh3Info(p);if(!x||!(x.lime||x.level!=='ok'))return'';
+  return'<div class="sk-lime">⚠️ <b>'+mpEsc(p.name)+' NH4 ยังสูง '+x.nh4+'</b> ('+mpEsc(skoShort(x.d))+')<br>ลงปูนร้อนตอนนี้ แอมโมเนียเป็นพิษมากขึ้น</div>';
+}
 function renderStockCart(){
   const wrap=document.getElementById('sk-cart-wrap');
   const list=document.getElementById('sk-cart-list');
@@ -14906,7 +14934,7 @@ function renderStockCart(){
   const isOut=_stockMode==='out'||skoShr();
   const isSale=_stockMode==='sale';
   const isShared=_stockMode==='shared';
-  list.innerHTML=_stockCart.map(c=>`
+  list.innerHTML=skLimeWarn()+_stockCart.map(c=>`
     <div class="sk-cart-item">
       ${isShared?`<span class="ceo-cat-dot" style="background:${CEO_CAT_DOT[c.category]||'var(--tx3)'}"></span>`:''}
       <span class="sk-cart-name">${c.itemName}${(_stockMode==='xfer'&&_xferDir!=='toShop'&&APP_ROLE==='admin'&&itemUseOnArrival((D.inventoryItems||[]).find(x=>x.id===c.itemId)))?' <span class="sk-useon-tag">🧪 ใช้เลย ไม่เข้าสต็อก</span>':''}${c.manual?' <span style="font-size:var(--fs10);font-weight:700;color:var(--p)">(ซื้อข้างนอก)</span>':''}${(()=>{const it=(D.inventoryItems||[]).find(x=>x.id===c.itemId);const pl=itemPropsLine(it,70);return pl?`<div style="font-size:var(--fs10);color:var(--tx3);font-weight:400;line-height:1.5;margin-top:1px">${pl}</div>`:'';})()}</span>
@@ -22356,7 +22384,8 @@ function calcRisk(d,ix,p){
 // ── งานที่ต้องทำ = คำแนะนำ + ชื่อบ่อที่เข้าเงื่อนไข (#393) — จับคู่จากข้อความเหตุผลของ allReasonsOv/calcRisk ──
 const RISK_TODO=[
   {re:/ตัวแดง/,t:'🔴 กุ้งตายตัวแดง',a:'เก็บกุ้งสดตรวจ WSSV · ดูบ่อที่ใช้น้ำ T3 เดียวกัน'},
-  {re:/แอมโมเนีย/,t:'🧪 แอมโมเนียเกิน '+WQ_RULE.nh4.hiD,a:'เปลี่ยนน้ำ/ลดอาหาร · เพิ่มแบคทีเรียย่อยแอมโมเนีย'},
+  {re:/แอมโมเนียพิษ/,t:'🧪 แอมโมเนียพิษ (NH4 + pH สูง)',a:'งดปูนร้อน · วัด NH4 ซ้ำ · ลดอาหาร เปลี่ยนน้ำ'},
+  {re:/แอมโมเนีย(?!พิษ)/,t:'🧪 แอมโมเนียเกิน '+WQ_RULE.nh4.hiD,a:'เปลี่ยนน้ำ/ลดอาหาร · เพิ่มแบคทีเรียย่อยแอมโมเนีย'},
   {re:/ALK/,t:'🪨 ALK ต่ำ / ใกล้เกณฑ์',a:'เติมปูน/โดโลไมต์ รักษา ALK ≥ '+WQ_RULE.alk.lo},
   {re:/DO/,t:'🌊 DO ต่ำ / ใกล้เกณฑ์',a:'เพิ่มเครื่องตีน้ำ ช่วง 01:00–06:00'},
   {re:/pH/,t:'⚗️ pH ต่ำ / เช้า–บ่ายต่างมาก',a:'เติมปูน ปรับ ALK ดูแพลงก์ตอน'},
@@ -22367,7 +22396,7 @@ const RISK_TODO=[
   {re:/EHP|ตับ|ลำไส้|ไขมัน/,t:'🔬 ผลแล็ปตัวกุ้ง',a:'ดูรายละเอียดในหน้าผลแล็ป'},
   {re:/อายุ/,t:'📅 อายุเกินเป้า',a:'วางแผนจับ'},
 ];
-function riskNum(m){const x=String(m).match(/(?:แอมโมเนีย|ALK|DO|pH เช้า|pH บ่าย|อุณหภูมิน้ำ|อุณหภูมิเช้า|อุณหภูมิบ่าย|ไนไตรท์|ความเค็ม) (\d+(?:\.\d+)?)/);return x?x[1]:'';}
+function riskNum(m){const x=String(m).match(/(?:แอมโมเนียพิษ|แอมโมเนีย|ALK|DO|pH เช้า|pH บ่าย|อุณหภูมิน้ำ|อุณหภูมิเช้า|อุณหภูมิบ่าย|ไนไตรท์|ความเค็ม) (\d+(?:\.\d+)?)/);return x?x[1]:'';}
 function renderRisk(d){
   const weatherDays=d.time.slice(1,4).map((_,i)=>calcWeatherRisk(d,i+1));
   const DN=d.time.slice(1,4).map(t=>new Date(t+'T00:00:00').toLocaleDateString('th-TH',{weekday:'short'}));
