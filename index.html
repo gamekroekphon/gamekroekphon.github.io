@@ -3068,6 +3068,7 @@ body.role-admin .mob-sheet-item.admin-only{display:flex!important}
 .lg-sheet.waiting .lg-wait{display:block}
 .lg-sheet.waiting .lg-fields,.lg-sheet.waiting #login-go,.lg-sheet.waiting .login-err{display:none!important}
 .lg-wait{border:1px solid #ffffff4d;border-radius:12px;background:#06191a8c;padding:14px 16px}
+.lg-wait.bare{border:0;background:none;padding:0}.lg-wait.bare .lg-go{margin:0}
 .lg-hi{text-align:center;font-size:18px;font-weight:500}
 .lg-wt{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px;font-size:calc(14.5px * var(--ui-scale))}
 .lg-spin{display:inline-block;flex-shrink:0;width:16px;height:16px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#E9C27A;border-radius:50%;animation:lgSpin 1s linear infinite}
@@ -5955,7 +5956,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 574;
+const APP_BUILD = 575;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -6562,6 +6563,7 @@ function lgScene(){
 function lgInfo(){
   const now=new Date(),hr=now.getHours(),g=document.getElementById('lg-greet'),d=document.getElementById('lg-day');
   if(g)g.textContent=hr>=5&&hr<10?'อรุณสวัสดิ์':hr>=10&&hr<12?'สวัสดีตอนสาย':hr>=12&&hr<16?'สวัสดีตอนบ่าย':hr>=16&&hr<19?'สวัสดีตอนเย็น':'สวัสดีตอนค่ำ';
+  if(g&&lsGet(LG_USER_K))g.textContent+=' '+lsGet(LG_USER_K);
   if(d)d.innerHTML='<div class="lg-num">'+now.getDate()+'</div><div class="lg-dt"><b>'+now.toLocaleDateString('th-TH',{weekday:'long'})+'</b>'+now.toLocaleDateString('th-TH',{month:'long'})+' '+(now.getFullYear()+543)+'</div>';
   lgToday();
 }
@@ -6581,6 +6583,7 @@ async function doLogin(){
   errEl.style.display='none';
   if(!email||!pass){loginOpenSheet();errEl.textContent='กรุณากรอกอีเมลและรหัสผ่าน';errEl.style.display='block';return;}
   const btn=document.getElementById('login-go');if(btn){btn.disabled=true;btn.textContent='กำลังเข้าสู่ระบบ...';}
+  _lgWant=true;
   try{
     const authTimeout=new Promise((_,reject)=>setTimeout(()=>reject(Object.assign(new Error('timeout'),{code:'app/timeout'})),15000));
     await Promise.race([firebase.auth().signInWithEmailAndPassword(email,pass),authTimeout]);
@@ -6588,36 +6591,49 @@ async function doLogin(){
     const msg=e.code==='app/timeout'?'เชื่อมต่อ Firebase ไม่ได้ — กรุณาเปิดแอปผ่าน gamekroekphon.github.io หรือตรวจสอบอินเทอร์เน็ต'
       :e.code==='auth/wrong-password'||e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
       :'เข้าสู่ระบบไม่ได้: '+e.message;
-    errEl.textContent=msg;errEl.style.display='block';
+    _lgWant=false;errEl.textContent=msg;errEl.style.display='block';
     if(btn){btn.disabled=false;btn.textContent='เข้าสู่ระบบ';}
   }
 }
 // ══ ช่วงรอเข้าแอป (#414) ══
-//   ① จำชื่อคนล่าสุด (LG_USER_K) ตอนล็อกอินผ่าน → เปิดครั้งต่อไปขึ้น "สวัสดี X · กำลังเปิดแอป…" แทนปุ่ม · เกิน LG_WAIT_MS หรือไม่ได้ล็อกอิน = ปุ่มเดิม
+//   ① จำชื่อคนล่าสุด (LG_USER_K) ตอนล็อกอินผ่าน → เปิดครั้งต่อไปไม่ต้องใส่รหัส · หน้ารูปค้างรอให้กด "เข้าสู่ระบบ" เอง (#576 พี่สั่ง ให้มีเวลาดูรูป)
+//      ระหว่างค้าง โหลดข้อมูล/ส่งของค้างอยู่ข้างหลังแล้ว → กดปุ๊บเข้าเลย · เข้าได้เมื่อ กดแล้ว (_lgWant) + พร้อม (_lgReady) = lgEnter()
+//      ไม่ต้องกด: เพิ่งใส่รหัสเอง · แอปโหลดตัวใหม่เองระหว่างใช้งาน (tw_lgSkip จาก verReload) · ไม่ได้ล็อกอินค้าง/เกิน LG_WAIT_MS = ช่องกรอกเดิม
 //   ② เครื่องไม่มีข้อมูลเก่า → ค้างฉากนี้ "โหลดข้อมูลฟาร์ม…" จน initFirebase โหลดครั้งแรกเสร็จ (lgLoaded) · พัง = ปุ่มลองใหม่
 //   ③ มีข้อมูลเก่า → แถบ #sync-bar ใต้หัวจอ "กำลังอัปเดต · ข้อมูลเมื่อ X" (X = tw_dataAt ที่จดทุกครั้งที่ได้/ส่งข้อมูล cloud)
-const LG_USER_K='tw_lastUser',LG_DATA_K='tw_dataAt',LG_WAIT_MS=6000;let _lgWaitT=0,_sbT=0;
+const LG_USER_K='tw_lastUser',LG_DATA_K='tw_dataAt',LG_WAIT_MS=6000;let _lgWaitT=0,_sbT=0,_lgWant=false,_lgReady=false,_lgErr=false;
 function lsGet(k){try{return localStorage.getItem(k)||'';}catch(e){return'';}}
 function lsDataAt(u){try{if(u)localStorage.setItem(LG_DATA_K,u);}catch(e){}}
 function lgSetWait(mode){
   const sh=document.getElementById('lg-sheet'),w=document.getElementById('lg-wait');if(!sh||!w)return;
   sh.classList.toggle('waiting',!!mode);document.getElementById('login-screen').classList.toggle('lg-w',!!mode);if(!mode){w.innerHTML='';return;}
-  const ok='<div><b>✓</b>เข้าสู่ระบบ</div>';
-  w.innerHTML=mode==='open'?'<div class="lg-hi">สวัสดี '+mpEsc(lsGet(LG_USER_K))+' 👋</div><div class="lg-wt"><span class="lg-spin"></span>กำลังเปิดแอป…</div>'
+  const ok='<div><b>✓</b>เข้าสู่ระบบ</div>';w.classList.toggle('bare',mode==='enter');
+  w.innerHTML=mode==='enter'?'<button type="button" class="lg-go" onclick="lgTap()">เข้าสู่ระบบ</button>'
+    :mode==='open'?'<div class="lg-hi">สวัสดี '+mpEsc(lsGet(LG_USER_K))+' 👋</div><div class="lg-wt"><span class="lg-spin"></span>กำลังเปิดแอป…</div>'
     :mode==='load'?'<div class="lg-steps">'+ok+'<div><span class="lg-spin"></span>โหลดข้อมูลฟาร์ม…</div></div><div class="lg-bar"><i></i></div>'
     :'<div class="lg-steps">'+ok+'<div>⚠️ โหลดข้อมูลไม่ได้</div></div><button type="button" class="lg-go" onclick="lgRetry()">ลองใหม่</button>';
 }
 function lgBootWait(){
   if(!lsGet(LG_USER_K))return;
-  lgSetWait('open');
+  try{_lgWant=!!sessionStorage.getItem('tw_lgSkip');sessionStorage.removeItem('tw_lgSkip');}catch(e){}
+  lgSetWait(_lgWant?'open':'enter');
   _lgWaitT=setTimeout(()=>{const sh=document.getElementById('lg-sheet');if(sh&&sh.classList.contains('waiting')&&!firebase.auth().currentUser)lgSetWait(null);},LG_WAIT_MS);
 }
+function lgShown(){const ls=document.getElementById('login-screen');return !!ls&&ls.style.display!=='none';}
+function lgTap(){_lgWant=true;lgEnter();}
+function lgEnter(){
+  if(!lgShown())return;
+  if(!_lgWant)lgSetWait('enter');
+  else if(!firebase.auth().currentUser)lgSetWait('open');
+  else if(_lgReady){document.getElementById('login-screen').style.display='none';lgSetWait(null);}
+  else lgSetWait(_lgErr?'err':'load');
+}
 function lgLoaded(ok){
-  const ls=document.getElementById('login-screen');
-  if(ls&&ls.style.display!=='none'&&firebase.auth().currentUser){if(ok){ls.style.display='none';lgSetWait(null);}else lgSetWait('err');}
+  if(ok)_lgReady=true;else _lgErr=true;
+  if(firebase.auth().currentUser)lgEnter();
   syncBar(ok?'done':'err');
 }
-function lgRetry(){lgSetWait('load');initFirebase();}
+function lgRetry(){_lgErr=false;lgSetWait('load');initFirebase();}
 function lgDataAtTxt(){
   const t=lsGet(LG_DATA_K);if(!t)return'';const d=new Date(t);if(isNaN(d))return'';
   return ' · ข้อมูลเมื่อ '+d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
@@ -7867,7 +7883,7 @@ function verModal(){
 function verReload(){
   _verGoing=true;
   const b=_verLatest||APP_BUILD;
-  try{sessionStorage.setItem('tw_verReload',String(b));}catch(e){}
+  try{sessionStorage.setItem('tw_verReload',String(b));if(!lgShown()||_lgWant)sessionStorage.setItem('tw_lgSkip','1');}catch(e){}
   const go=()=>location.replace(location.pathname+'?v='+b+location.hash);
   if(unsynced())setTimeout(go,1500);else go();   // ให้สำเนาในเครื่อง (บีบอัด) เขียนเสร็จก่อน
 }
@@ -7884,6 +7900,7 @@ function verReport(){
   }catch(e){}
 }
 function twResumePull(){
+  if(lgShown())lgInfo();   // #576
   verCheck('resume');   // #532
   verReport();   // #538
   try{
@@ -25682,7 +25699,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   document.getElementById('costSumModal').addEventListener('click',e=>{if(e.target===document.getElementById('costSumModal'))closeCostSummary()});
   lsZBoot();   // iPhone: แตกสำเนาบีบอัดในเครื่องมาใช้ก่อน cloud (#420)
   lgStart();   // หน้า login โชว์ทันทีระหว่างรอ Firebase เช็คสิทธิ์ — หยุดวาดเองเมื่อถูกซ่อน
-  lgBootWait();   // คนเคยล็อกอิน → "สวัสดี X · กำลังเปิดแอป…" แทนปุ่ม (#414)
+  lgBootWait();   // คนเคยล็อกอิน → ปุ่มเข้าสู่ระบบ ไม่ต้องใส่รหัส (#414 · #576)
   fetchWx().catch(()=>{});
   if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
   firebase.auth().onAuthStateChanged(async user=>{
@@ -25706,11 +25723,11 @@ document.addEventListener('DOMContentLoaded',()=>{
       updateUserHeader(user,role);
       clearTimeout(_lgWaitT);
       try{localStorage.setItem(LG_USER_K,user.displayName||(user.email||'').split('@')[0]);}catch(e){}
-      if(_hadCache)document.getElementById('login-screen').style.display='none';
-      else lgSetWait('load');   // เครื่องไม่มีข้อมูลเก่า → ค้างฉากจนโหลดเสร็จ (lgLoaded)
+      if(_hadCache)_lgReady=true;   // เครื่องไม่มีข้อมูลเก่า → ค้างฉากจนโหลดเสร็จ (lgLoaded)
+      lgEnter();   // ยังไม่กด = ค้างหน้ารูป (#576)
       initFirebase();
     }else{
-      clearTimeout(_lgWaitT);lgSetWait(null);
+      clearTimeout(_lgWaitT);lgSetWait(null);_lgWant=_lgReady=_lgErr=false;
       document.getElementById('login-screen').style.display='flex';
       lgStart();
     }
