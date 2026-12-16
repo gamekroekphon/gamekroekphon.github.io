@@ -3045,6 +3045,7 @@ body.role-admin .mob-sheet-item.admin-only{display:flex!important}
 .lg-greet{display:flex;align-items:center;gap:12px;color:var(--lg);font-weight:500;font-size:15px;letter-spacing:.06em}
 .lg-greet:before{content:"";width:38px;height:1px;background:var(--lg)}
 .lg-title{font-size:34px;font-weight:400;line-height:1.36;letter-spacing:-.01em;margin-top:10px;text-shadow:0 2px 18px #06191a99}
+@media(max-width:430px){.lg-title.long{font-size:min(34px,calc((100vw - 52px)/10.8));white-space:nowrap}}
 .lg-sp{flex:1}
 .lg-day{display:flex;align-items:flex-end;gap:16px;margin-bottom:18px}
 .lg-num{font-size:100px;font-weight:300;line-height:.74;letter-spacing:-.04em;padding-bottom:3px;margin-left:-6px}
@@ -3546,7 +3547,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <img class="lg-logo" src="icons/logo_w.png" alt="TAWAN FARM">
     <div class="lg-head">
       <div class="lg-greet" id="lg-greet">สวัสดี</div>
-      <div class="lg-title">ทุกบ่อ ทุกวัน<br>อยู่ในที่เดียว</div>
+      <div class="lg-title"><span id="lg-t1">ทุกบ่อ ทุกวัน</span><br><span id="lg-t2">อยู่ในที่เดียว</span></div>
     </div>
     <div class="lg-sp"></div>
     <div class="lg-info">
@@ -5956,7 +5957,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 575;
+const APP_BUILD = 576;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -6533,28 +6534,40 @@ function loginOpenSheet(){
 }
 function loginGo(){if(!loginOpenSheet())doLogin();}
 function lgOpen(){['lg-sheet','login-screen'].forEach((id,i)=>{const e=document.getElementById(id);if(e)e.classList.add(i?'lg-open':'open');});}
-// ── รูปฟาร์มหน้าเข้าสู่ระบบ (#575) — เปิดแอปแต่ละครั้งสุ่ม 1 รูป ไม่ซ้ำรูปล่าสุด (tw_lgPic) · โหลดรูปเดียว ──
-//   เพิ่มรูป = ใส่ icons/login/<id>-d.webp (จอกว้าง) + <id>-m.webp (มือถือตั้ง) แล้วเพิ่ม 1 รายการ
+// ── รูปฟาร์มหน้าเข้าสู่ระบบ (#575) — เปิดแอปแต่ละครั้งสุ่ม 1 รูป ไม่ซ้ำครึ่งหนึ่งของรูปทั้งหมดที่เพิ่งเห็น (tw_lgPic) · โหลดรูปเดียว ──
+//   เพิ่มรูป = ใส่ icons/login/<id>-d.webp (จอนอน) + <id>-m.webp (มือถือตั้ง) + ถ้ารูปต้นฉบับแนวตั้ง <id>-t.webp (iPad ตั้ง) แล้วเพิ่ม 1 รายการ
+//   title/title2 = หัวเรื่องบรรทัด 1/2 (ไม่ใส่ = ทุกบ่อ ทุกวัน / อยู่ในที่เดียว)
 //   w,h = ขนาดไฟล์ · y = จุดยึดแนวตั้ง 0–1 ตอนจอนอน · pins = [ชื่อ,x,y (พิกเซลในไฟล์),'s2'=เส้นสั้น] · repo สาธารณะ: ห้ามรูปที่เห็นที่ดินคนอื่น/หน้าคน/ทะเบียนรถ
 const LG_PHOTOS=[
   {id:'farm1',   // มุมสูงโซนบ่อ — ตัดสวนปาล์มฝั่งซ้ายออก (ไม่ใช่ของฟาร์ม)
    d:{w:1328,h:1222,y:.38,pins:[['ทะเล',1028,324,'s2'],['บ่อเลี้ยง',598,614],['โซลาร์เซลล์',368,708]]},
    m:{w:690,h:1450,pins:[['ทะเล',555,502,'s2'],['บ่อเลี้ยง',435,792],['โซลาร์เซลล์',225,886]]}},
+  {id:'palm1',title:'ทุกสวน ทุกวัน',m:{w:760,h:1597,pins:[['ทะลายปาล์ม',515,601]]},d:{w:1600,h:1200,y:0.5,pins:[['ทะลายปาล์ม',952,380]]},t:{w:1200,h:1600}},
+  {id:'smile',title:'อากาศร้อน',title2:'ลงมาเล่นน้ำกันหน่อยไหม?',m:{w:760,h:1597},d:{w:1600,h:1200,y:0.62},t:{w:1200,h:1600}},
+  {id:'harvest',m:{w:760,h:1597},d:{w:1600,h:1200,y:0.5},t:{w:1200,h:1600}},
+  {id:'shrimp',m:{w:760,h:1597},d:{w:1600,h:1200,y:0.3},t:{w:1200,h:1600}},
+  {id:'walk',title:'ทุกสวน ทุกวัน',m:{w:760,h:1597},d:{w:1600,h:1200,y:0.75},t:{w:1200,h:1600}},
+  {id:'truck',m:{w:760,h:1597},d:{w:1600,h:1200,y:0.35},t:{w:1200,h:1600}},
+  {id:'farm2',m:{w:760,h:1597,pins:[['ทะเล',595,463,'s2'],['บ่อเลี้ยง',275,914]]},d:{w:1600,h:1100,y:0.6,pins:[['ทะเล',1200,294,'s2'],['บ่อเลี้ยง',1296,616]]}},
+  {id:'splash',m:{w:760,h:1597,pins:[['เครื่องตีน้ำ',405,752]]},d:{w:1600,h:1200,y:0.45,pins:[['เครื่องตีน้ำ',1232,488]]},t:{w:1200,h:1600}},
+  {id:'sunset',m:{w:760,h:1597,pins:[['เครื่องตีน้ำ',500,1075]]},d:{w:1600,h:1200,y:0.75,pins:[['เครื่องตีน้ำ',928,808]]}},
 ];
 let _lgPic=null;
 function lgPick(){
   if(_lgPic)return _lgPic;
-  const last=lsGet('tw_lgPic'),a=LG_PHOTOS.length>1?LG_PHOTOS.filter(p=>p.id!==last):LG_PHOTOS;
+  const seen=lsGet('tw_lgPic').split(',').slice(0,LG_PHOTOS.length>>1),a=LG_PHOTOS.filter(p=>!seen.includes(p.id));
   _lgPic=a[Math.floor(Math.random()*a.length)];
-  try{localStorage.setItem('tw_lgPic',_lgPic.id);}catch(e){}
+  try{localStorage.setItem('tw_lgPic',[_lgPic.id,...seen].join(','));}catch(e){}
   return _lgPic;
 }
 function lgScene(){
   const im=document.getElementById('login-bg'),pn=document.getElementById('lg-pins');if(!im||!pn)return;
-  const W=innerWidth,H=innerHeight,k=W/H>.6?'d':'m',p=lgPick(),I=p[k],src='icons/login/'+p.id+'-'+k+'.webp';
+  const W=innerWidth,H=innerHeight,p=lgPick(),k=W/H<=.6?'m':W<H&&p.t?'t':'d',I=p[k],tt=document.getElementById('lg-t1'),t2=document.getElementById('lg-t2'),src='icons/login/'+p.id+'-'+k+'.webp';
   const y=W>H?I.y||0:0,z=Math.max(W/I.w,H/I.h),dx=(W-I.w*z)/2,dy=(H-I.h*z)*y;
+  if(tt)tt.textContent=p.title||'ทุกบ่อ ทุกวัน';
+  if(t2){t2.textContent=p.title2||'อยู่ในที่เดียว';t2.parentNode.classList.toggle('long',!!p.title2);}
   im.style.objectPosition='50% '+y*100+'%';
-  const pins=()=>{pn.innerHTML=I.pins.map(q=>'<div class="lg-pin '+(q[3]||'')+'" style="left:'+(q[1]*z+dx)+'px;top:'+(q[2]*z+dy)+'px">'+q[0]+'</div>').join('');};
+  const pins=()=>{pn.innerHTML=(I.pins||[]).map(q=>'<div class="lg-pin '+(q[3]||'')+'" style="left:'+(q[1]*z+dx)+'px;top:'+(q[2]*z+dy)+'px">'+q[0]+'</div>').join('');};
   if(im.getAttribute('src')===src){if(im.classList.contains('on'))pins();return;}
   im.classList.remove('on');pn.innerHTML='';
   im.onload=()=>{im.classList.add('on');lgScene();};   // โหลดไม่ได้ = พื้นเขียวเข้ม ใช้งานได้ปกติ
