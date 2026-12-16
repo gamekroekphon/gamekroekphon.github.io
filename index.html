@@ -17,7 +17,7 @@
 <title>ตะวันฟาร์ม · Dashboard v2 Online</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Prompt:wght@300;400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -3026,45 +3026,56 @@ body.role-admin .mob-sheet-item.admin-only{display:flex!important}
 .bm-extra-row .vals{display:flex;gap:14px;font-weight:600}
 .bm-extra-row .vals .cur{color:var(--p)}
 .bm-extra-row .vals .ref{color:var(--tx3);font-weight:500}
-/* ── หน้าเข้าสู่ระบบ แบบ ก-1 (entry #400 พี่เลือก 10 ต.ค. 69 · mockup_หน้าล็อกอิน_แบบก.html) ──
-   ฟ้าเหนือบ่อวาดด้วย canvas ตามเวลาจริง (เช้า/กลางวัน/เย็น/กลางคืน) · โลโก้ขาว icons/logo_w.png · แผ่นล่างกดแล้วค่อยเลื่อนช่องกรอกขึ้น
-   ตัวหนังสือบนฉากเป็นสีขาวทั้งหมด (พื้นหลังเข้มทุกช่วงเวลา) — ช่องกรอกพื้นขาวตัวดำ */
-.login-screen{position:fixed;inset:0;z-index:9999;background:#1E1B4B;display:flex;justify-content:center;overflow:hidden;color:#fff}
-#login-bg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.lg-ui{position:relative;display:flex;flex-direction:column;width:100%;max-width:440px;height:100%;padding:max(46px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom))}
-.lg-brand{text-align:center;margin-top:18px}
-.lg-greet{font-size:calc(16px * var(--ui-scale));font-weight:500;letter-spacing:.5px;opacity:0;animation:lgUp .8s .2s forwards}
-.lg-logo{display:block;width:270px;max-width:78vw;height:auto;margin:6px auto 2px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.28));opacity:0;animation:lgPop .9s .3s cubic-bezier(.2,1.4,.4,1) forwards}
-.lg-name{font-size:calc(26px * var(--ui-scale));font-weight:700;line-height:1.1;letter-spacing:.5px;text-shadow:0 3px 16px rgba(0,0,0,.4);opacity:0;animation:lgUp .9s .45s forwards}
-.lg-chips{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:9px;opacity:0;animation:lgUp .9s .6s forwards}
-.lg-chips span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:99px;padding:3px 11px;font-size:calc(13px * var(--ui-scale));font-weight:600}
+/* ── หน้าเข้าสู่ระบบ รูปฟาร์มจริง (#575 พี่เลือกแบบ ก 16 ธ.ค. 69) ──
+   รูปสุ่มจาก LG_PHOTOS (lgScene) · ตัวหนังสือขาวบนพื้นเข้มเสมอ · ฟอนต์ Prompt เฉพาะหน้านี้ · จอ ≥900px = 2 ฝั่ง ช่องกรอกเปิดค้าง */
+.login-screen{--lg:#E9C27A;position:fixed;inset:0;z-index:9999;background:linear-gradient(180deg,#0d2f30,#06191a 70%);overflow:hidden;color:#fff;font-family:Prompt,Kanit,sans-serif}
+#login-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;opacity:0;transition:opacity .5s}
+#login-bg.on{opacity:1;animation:lgZoom 26s ease-out both}
+@keyframes lgZoom{from{transform:scale(1.07)}to{transform:none}}
+.lg-shade{position:absolute;inset:0;background:linear-gradient(180deg,#06191a66 0,#06191a00 34%,#06191a00 46%,#06191ad9 74%,#06191a 92%)}
+.lg-pin{position:absolute;font-size:15.5px;white-space:nowrap;text-shadow:0 1px 6px #000a;transform:translate(-3px,-100%);padding:0 0 38px 10px;animation:lgIn .9s .8s both}
+.lg-pin:before{content:"";position:absolute;left:2.5px;bottom:5px;top:3px;width:1px;background:linear-gradient(#fff,var(--lg))}
+.lg-pin:after{content:"";position:absolute;left:0;bottom:0;width:6px;height:6px;border-radius:50%;background:var(--lg);box-shadow:0 0 0 4px #e9c27a40}
+.lg-pin.s2{padding-bottom:20px}
+@keyframes lgIn{from{opacity:0}to{opacity:1}}
+.lg-side{display:none}
+.lg-ui{position:absolute;inset:0;display:flex;flex-direction:column;padding:max(26px,env(safe-area-inset-top)) 26px max(24px,env(safe-area-inset-bottom))}
+.lg-logo{display:block;width:124px;height:auto}
+.lg-head{margin-top:24px}
+.lg-greet{display:flex;align-items:center;gap:12px;color:var(--lg);font-weight:500;font-size:15px;letter-spacing:.06em}
+.lg-greet:before{content:"";width:38px;height:1px;background:var(--lg)}
+.lg-title{font-size:34px;font-weight:400;line-height:1.36;letter-spacing:-.01em;margin-top:10px;text-shadow:0 2px 18px #06191a99}
 .lg-sp{flex:1}
-.lg-sheet{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.38);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border-radius:26px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.25);opacity:0;animation:lgUp 1s .8s forwards}
-.lg-grab{width:42px;height:5px;border-radius:9px;background:rgba(255,255,255,.6);margin:-4px auto 10px}
-.lg-fields{max-height:0;overflow:hidden;opacity:0;transition:max-height .5s cubic-bezier(.2,.9,.3,1),opacity .4s}
-.lg-sheet.open .lg-fields{max-height:260px;opacity:1}
-.lg-fields label{display:block;font-size:calc(13.5px * var(--ui-scale));font-weight:600;margin:0 0 4px 2px;color:#fff}
-.lg-fields input{width:100%;box-sizing:border-box;font-family:inherit;font-size:calc(16px * var(--ui-scale));border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.94);color:#111827;border-radius:13px;padding:11px 13px;margin-bottom:10px;outline:none}
-.lg-fields input:focus{border-color:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.35)}
-@media (pointer:coarse){.lg-fields input{font-size:16px}}
-.lg-go{width:100%;font-family:inherit;font-size:calc(17px * var(--ui-scale));font-weight:700;border:none;border-radius:14px;padding:13px;color:#1a1204;background:linear-gradient(90deg,#FCD34D,#F59E0B,#FCD34D);background-size:200% 100%;animation:lgShine 3.5s linear infinite;cursor:pointer;box-shadow:0 6px 18px rgba(245,158,11,.45)}
+.lg-day{display:flex;align-items:flex-end;gap:16px;margin-bottom:18px}
+.lg-num{font-size:100px;font-weight:300;line-height:.74;letter-spacing:-.04em;padding-bottom:3px;margin-left:-6px}
+.lg-dt{font-size:16px;line-height:1.45}.lg-dt b{display:block;font-weight:500}
+.lg-sheet{position:relative;flex-shrink:0}
+.lg-fields{max-height:0;overflow:hidden;visibility:hidden;transition:max-height .45s cubic-bezier(.2,.9,.3,1)}
+.lg-sheet.open .lg-fields{max-height:260px;visibility:visible;padding:3px;margin:0 -3px}
+.lg-fields label{display:block;font-size:15px;margin:0 0 5px;color:#fff}
+.login-screen .lg-fields input{width:100%;box-sizing:border-box;font-family:inherit;font-size:16px;min-height:48px;border-radius:12px;border:1px solid #ffffff8c;background:#06191a8c;color:#fff;padding:0 14px;margin-bottom:12px;outline:none}
+.login-screen .lg-fields input::placeholder{color:#ffffffe0;opacity:1}
+.login-screen .lg-fields input:focus{border-color:var(--lg);box-shadow:0 0 0 2px #e9c27a66}
+.login-screen .lg-fields input:-webkit-autofill{-webkit-text-fill-color:#fff;caret-color:#fff;box-shadow:0 0 0 60px #0b2526 inset}
+.lg-go{display:block;width:100%;font-family:inherit;font-size:17px;font-weight:500;min-height:52px;border:0;border-radius:12px;color:#1d1503;background:var(--lg);cursor:pointer}
 .lg-go:disabled{opacity:.75;cursor:wait}
-.lg-go:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.lg-go:focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* ช่วงรอเข้าแอป (#414) — แผ่นล่างโหมดรอ (.waiting) · กล่อง "วันนี้" = สูบน้ำ/อากาศเท่านั้น (ยังไม่ล็อกอิน ห้ามข้อมูลฟาร์ม) */
-.lg-today{max-width:290px;margin:12px auto 0;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:14px;padding:7px 12px;font-size:calc(13.5px * var(--ui-scale));text-align:left;opacity:0;animation:lgUp .9s .7s forwards}
+.lg-today{display:grid;gap:3px;font-size:15.5px;border-top:1px solid #ffffff4d;padding:12px 0 16px}
 .lg-today[hidden]{display:none!important}
-.lg-today .r{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.lg-today b{font-weight:800;white-space:nowrap}
+.lg-today .r{display:flex;justify-content:space-between;gap:18px}.lg-today b{font-weight:500;white-space:nowrap}
 .lg-wait{display:none}
 .lg-sheet.waiting .lg-wait{display:block}
-.lg-sheet.waiting .lg-fields,.lg-sheet.waiting #login-go,.lg-sheet.waiting .lg-hint,.lg-sheet.waiting .login-err{display:none!important}
-.lg-hi{text-align:center;font-size:calc(18px * var(--ui-scale));font-weight:700}
+.lg-sheet.waiting .lg-fields,.lg-sheet.waiting #login-go,.lg-sheet.waiting .login-err{display:none!important}
+.lg-wait{border:1px solid #ffffff4d;border-radius:12px;background:#06191a8c;padding:14px 16px}
+.lg-hi{text-align:center;font-size:18px;font-weight:500}
 .lg-wt{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px;font-size:calc(14.5px * var(--ui-scale))}
-.lg-spin{display:inline-block;flex-shrink:0;width:16px;height:16px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#FCD34D;border-radius:50%;animation:lgSpin 1s linear infinite}
+.lg-spin{display:inline-block;flex-shrink:0;width:16px;height:16px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#E9C27A;border-radius:50%;animation:lgSpin 1s linear infinite}
 @keyframes lgSpin{to{transform:rotate(360deg)}}
 .lg-steps{display:flex;flex-direction:column;gap:6px;font-size:calc(15px * var(--ui-scale))}
 .lg-steps div{display:flex;align-items:center;gap:8px}.lg-steps b{color:#86EFAC;width:16px;text-align:center}
 .lg-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:9px}
-.lg-bar i{display:block;height:100%;width:40%;border-radius:99px;background:#FCD34D;animation:lgBar 1.4s ease-in-out infinite}
+.lg-bar i{display:block;height:100%;width:40%;border-radius:99px;background:var(--lg);animation:lgBar 1.4s ease-in-out infinite}
 @keyframes lgBar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
 .lg-wait .lg-go{margin-top:10px}
 .sync-bar{position:absolute;left:0;right:0;top:100%;z-index:1;display:flex;align-items:center;gap:8px;background:#FEF3C7;color:#78350F;border-bottom:1px solid #FDE68A;padding:5px 14px;font-size:calc(13px * var(--ui-scale));font-weight:600}
@@ -3083,12 +3094,25 @@ body.role-admin .mob-sheet-item.admin-only{display:flex!important}
 .ver-modal .ver-no{margin-top:8px;color:var(--tx)}
 .sync-bar .lg-spin{width:14px;height:14px;border-color:rgba(120,53,15,.25);border-top-color:#B45309}
 @media (prefers-reduced-motion:reduce){.lg-spin,.lg-bar i{animation:none}}
-.lg-hint{text-align:center;font-size:calc(13px * var(--ui-scale));font-weight:600;margin-top:9px}
-.lg-sheet.open .lg-hint{display:none}
-.login-err{font-size:calc(13px * var(--ui-scale));font-weight:600;background:#FEE2E2;color:#B91C1C;border-radius:10px;padding:7px 10px;text-align:center;margin-top:10px;display:none}
-@keyframes lgUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes lgPop{from{opacity:0;transform:scale(.6) rotate(-4deg)}to{opacity:1;transform:none}}
-@keyframes lgShine{to{background-position:-200% 0}}
+.login-err{font-size:15px;font-weight:500;background:#FEE2E2;color:#B91C1C;border-radius:10px;padding:7px 10px;text-align:center;margin-top:10px;display:none}
+/* มือถือ: เปิดช่องกรอก = ซ่อนวันที่/ป้าย ให้ที่ว่างพอ */
+@media(max-width:899px){.login-screen.lg-open:not(.lg-w) .lg-info,.login-screen.lg-open .lg-pin{display:none}}
+@media(min-width:600px) and (max-width:899px){.lg-pin{display:none}.lg-ui{padding-left:60px;padding-right:60px}}
+@media(max-width:899px) and (max-height:779px){.lg-pin{display:none}}
+@media(max-width:899px) and (max-height:540px){.lg-head{display:none}.lg-day{margin-bottom:10px}.lg-num{font-size:60px}}
+@media(min-width:900px){
+ .lg-shade{background:linear-gradient(180deg,#06191a59 0,#06191a00 30%,#06191a00 58%,#06191acc 82%,#06191af2 100%),linear-gradient(90deg,#06191ad9 0,#06191a8c 24%,#06191a00 50%)}
+ .lg-ui{padding:44px 64px 46px 108px;display:grid;grid-template:auto 1fr auto/1fr 372px;column-gap:60px}
+ .lg-logo{width:150px;grid-column:1/3}.lg-head{align-self:start;margin-top:26px}.lg-title{font-size:58px;margin-top:14px}.lg-greet{font-size:17px}
+ .lg-sp{display:none}
+ .lg-info{grid-area:3/1;display:flex;align-items:flex-end;gap:44px}.lg-day{margin:0}.lg-num{font-size:156px}.lg-dt{font-size:18px}
+ .lg-today{border-top:0;border-left:1px solid #ffffff66;padding:2px 0 2px 30px;min-width:290px;font-size:17px}
+ .lg-sheet{grid-area:2/2/4/3;align-self:end}
+ .lg-side{display:block;position:absolute;left:44px;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;font-size:15px;letter-spacing:.08em}
+ .lg-side:after{content:"";display:inline-block;width:1px;height:80px;background:#ffffffa6;margin-top:16px}
+}
+@media(min-width:900px) and (max-width:1279px),(min-width:900px) and (max-height:760px){.lg-pin{display:none}.lg-ui{padding:34px 40px 34px 84px;grid-template-columns:1fr 320px;column-gap:36px}.lg-side{left:28px}.lg-logo{width:120px}.lg-head{margin-top:16px}.lg-title{font-size:44px}.lg-num{font-size:116px}.lg-info{gap:26px}.lg-today{min-width:210px;padding-left:20px;font-size:16px}}
+@media(min-width:900px) and (max-height:520px){.lg-ui{padding-top:18px;padding-bottom:18px}.lg-logo{width:84px}.lg-title{font-size:30px}.lg-num{font-size:70px}}
 @media (prefers-reduced-motion:reduce){.login-screen *{animation:none!important;opacity:1!important}}
 .hdr-user{display:flex;align-items:center;gap:8px;font-size:calc(12px * var(--ui-scale));color:var(--tx2)}
 .hdr-user .uname{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3513,18 +3537,22 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
 </head>
 <body>
 <div class="login-screen" id="login-screen">
-  <canvas id="login-bg" aria-hidden="true"></canvas>
+  <img id="login-bg" alt="">
+  <div class="lg-shade"></div>
+  <div id="lg-pins" aria-hidden="true"></div>
+  <div class="lg-side" aria-hidden="true">ตะวันฟาร์ม</div>
   <div class="lg-ui">
-    <div class="lg-brand">
+    <img class="lg-logo" src="icons/logo_w.png" alt="TAWAN FARM">
+    <div class="lg-head">
       <div class="lg-greet" id="lg-greet">สวัสดี</div>
-      <img class="lg-logo" src="icons/logo_w.png" alt="TAWAN FARM">
-      <div class="lg-name">ตะวันฟาร์ม</div>
-      <div class="lg-chips" id="lg-chips"></div>
-      <div class="lg-today" id="lg-today" hidden></div>
+      <div class="lg-title">ทุกบ่อ ทุกวัน<br>อยู่ในที่เดียว</div>
     </div>
     <div class="lg-sp"></div>
+    <div class="lg-info">
+      <div class="lg-day" id="lg-day"></div>
+      <div class="lg-today" id="lg-today" hidden></div>
+    </div>
     <div class="lg-sheet" id="lg-sheet">
-      <div class="lg-grab"></div>
       <div class="lg-wait" id="lg-wait" aria-live="polite"></div>
       <div class="lg-fields">
         <label for="login-email">อีเมล</label><input type="email" id="login-email" placeholder="email@example.com" autocomplete="email" onkeydown="if(event.key==='Enter')document.getElementById('login-pass').focus()">
@@ -3532,7 +3560,6 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
       </div>
       <button type="button" class="lg-go" id="login-go" onclick="loginGo()">เข้าสู่ระบบ</button>
       <div class="login-err" id="login-err"></div>
-      <div class="lg-hint">🦐 บ่อ · น้ำ · อาหาร ในมือถือเครื่องเดียว</div>
     </div>
   </div>
 </div>
@@ -5928,7 +5955,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 573;
+const APP_BUILD = 574;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -6495,79 +6522,58 @@ async function addNewUser(){
     if(btn){btn.disabled=false;btn.textContent='💾 เพิ่มผู้ใช้';}
   }
 }
-// ── หน้าเข้าสู่ระบบ ก-1: กดครั้งแรก = เลื่อนแผ่นช่องกรอกขึ้น · แผ่นเปิดอยู่แล้ว = เข้าสู่ระบบ (entry #400) ──
+// ── หน้าเข้าสู่ระบบ: กดครั้งแรก = เปิดช่องกรอก · เปิดอยู่แล้ว (หรือจอ ≥900px ที่เปิดค้าง) = เข้าสู่ระบบ (#400 · #575) ──
 function loginOpenSheet(){
   const sh=document.getElementById('lg-sheet');if(!sh||sh.classList.contains('open'))return false;
-  sh.classList.add('open');
+  lgOpen();
   const em=document.getElementById('login-email');
   setTimeout(()=>{(em&&em.value?document.getElementById('login-pass'):em).focus();},250);
   return true;
 }
 function loginGo(){if(!loginOpenSheet())doLogin();}
-// ── ฉากฟ้าเหนือบ่อ (canvas) — เปลี่ยนตามชั่วโมงจริง · หยุดวาดเองเมื่อหน้านี้ถูกซ่อน (เข้าแอปแล้วไม่กินแบต) ──
-const LG_SKY={6:['#1E1B4B','#7C3AED','#F97316','#FCD34D'],12:['#0369A1','#38BDF8','#7DD3FC','#E0F2FE'],18:['#312E81','#BE185D','#F97316','#FDE68A'],22:['#020617','#0B1437','#1E293B','#334155']};
-const LG_WATER={6:['#7C2D12','#1E1B4B'],12:['#0E7490','#083344'],18:['#9A3412','#1E1B4B'],22:['#0F172A','#020617']};
-let _lgRaf=0,_lgT=6,_lgV=null,_lgStars=null,_lgJ={last:0,j:[]};
-function lgSlot(hr){return hr<5?22:hr<10?6:hr<16?12:hr<19?18:22;}
-function lgFit(){const c=document.getElementById('login-bg');if(!c)return null;const r=c.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);
-  c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height};}
-function lgInfo(){
-  const now=new Date(),hr=now.getHours();_lgT=lgSlot(hr);
-  const g=document.getElementById('lg-greet');
-  if(g)g.textContent=_lgT===6?'อรุณสวัสดิ์':_lgT===12?(hr<12?'สวัสดีตอนสาย':'สวัสดีตอนบ่าย'):_lgT===18?'สวัสดีตอนเย็น':'สวัสดีตอนค่ำ';
-  const ch=document.getElementById('lg-chips');if(!ch)return;
-  const parts=[now.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})];
-  try{const m=moonInfo(now);parts.push(m.ico+' '+m.txt);}catch(e){}
-  try{const w=wanphraInfo(now);if(w==='phra'||w==='kon2')parts.push(w==='phra'?'🙏 วันนี้วันพระ':'🙏 พรุ่งนี้วันพระ');}catch(e){}
-  ch.innerHTML=parts.map(t=>'<span>'+t+'</span>').join('');
-  lgToday();
+function lgOpen(){['lg-sheet','login-screen'].forEach((id,i)=>{const e=document.getElementById(id);if(e)e.classList.add(i?'lg-open':'open');});}
+// ── รูปฟาร์มหน้าเข้าสู่ระบบ (#575) — เปิดแอปแต่ละครั้งสุ่ม 1 รูป ไม่ซ้ำรูปล่าสุด (tw_lgPic) · โหลดรูปเดียว ──
+//   เพิ่มรูป = ใส่ icons/login/<id>-d.webp (จอกว้าง) + <id>-m.webp (มือถือตั้ง) แล้วเพิ่ม 1 รายการ
+//   w,h = ขนาดไฟล์ · y = จุดยึดแนวตั้ง 0–1 ตอนจอนอน · pins = [ชื่อ,x,y (พิกเซลในไฟล์),'s2'=เส้นสั้น] · repo สาธารณะ: ห้ามรูปที่เห็นที่ดินคนอื่น/หน้าคน/ทะเบียนรถ
+const LG_PHOTOS=[
+  {id:'farm1',   // มุมสูงโซนบ่อ — ตัดสวนปาล์มฝั่งซ้ายออก (ไม่ใช่ของฟาร์ม)
+   d:{w:1328,h:1222,y:.38,pins:[['ทะเล',1028,324,'s2'],['บ่อเลี้ยง',598,614],['โซลาร์เซลล์',368,708]]},
+   m:{w:690,h:1450,pins:[['ทะเล',555,502,'s2'],['บ่อเลี้ยง',435,792],['โซลาร์เซลล์',225,886]]}},
+];
+let _lgPic=null;
+function lgPick(){
+  if(_lgPic)return _lgPic;
+  const last=lsGet('tw_lgPic'),a=LG_PHOTOS.length>1?LG_PHOTOS.filter(p=>p.id!==last):LG_PHOTOS;
+  _lgPic=a[Math.floor(Math.random()*a.length)];
+  try{localStorage.setItem('tw_lgPic',_lgPic.id);}catch(e){}
+  return _lgPic;
 }
-function lgDraw(ms){
-  const V=_lgV;if(!V)return;const{x,w,h}=V,s=ms/1000,T=_lgT,hz=h*.58,S=LG_SKY[T],W=LG_WATER[T];
-  let g=x.createLinearGradient(0,0,0,hz);g.addColorStop(0,S[0]);g.addColorStop(.45,S[1]);g.addColorStop(.8,S[2]);g.addColorStop(1,S[3]);x.fillStyle=g;x.fillRect(0,0,w,hz);
-  if(T===22){if(!_lgStars)_lgStars=Array.from({length:90},()=>({x:Math.random(),y:Math.random()*.6,r:Math.random()*1.3+.3,p:Math.random()*6}));
-    _lgStars.forEach(t=>{x.globalAlpha=.4+.6*Math.abs(Math.sin(s*1.2+t.p));x.fillStyle='#fff';x.beginPath();x.arc(t.x*w,t.y*hz,t.r,0,7);x.fill();});x.globalAlpha=1;}
-  const sun={6:[w*.5,hz-18,46],12:[w*.84,h*.075,26],18:[w*.32,hz-10,52],22:[w*.84,h*.08,20]}[T];
-  const gc=T===22?'rgba(226,232,240,':T===12?'rgba(255,255,255,':'rgba(253,186,116,';
-  g=x.createRadialGradient(sun[0],sun[1],0,sun[0],sun[1],sun[2]*4);g.addColorStop(0,gc+'.75)');g.addColorStop(.3,gc+'.25)');g.addColorStop(1,gc+'0)');x.fillStyle=g;x.fillRect(0,0,w,hz);
-  x.save();x.beginPath();x.rect(0,0,w,hz);x.clip();
-  const sy=sun[1]+(T===6?Math.sin(s*.3)*3:0);
-  x.fillStyle=T===22?'#F1F5F9':T===12?'#FFFBEB':'#FDE68A';x.beginPath();x.arc(sun[0],sy,sun[2],0,7);x.fill();
-  if(T===22){   // เงาพระจันทร์ตามข้างขึ้น/แรมจริง (moonPhase) — ข้างขึ้นสว่างด้านขวา
-    let k=1;try{const p=moonPhase(new Date()),half=29.530588853/2;k=Math.abs(p-half)/half;const off=sun[2]*2*(1-k)*(p<half?-1:1);
-      if(k>.08){x.fillStyle=S[1];x.beginPath();x.arc(sun[0]+off,sy,sun[2]*1.02,0,7);x.fill();}}catch(e){}
-  }
-  x.restore();
-  // คันบ่อ + มะพร้าว
-  x.fillStyle=T===12?'#14532D':'rgba(10,8,30,.92)';x.beginPath();x.moveTo(0,hz);for(let i=0;i<=w;i+=6)x.lineTo(i,hz-6-Math.sin(i*.05)*2);x.lineTo(w,hz);x.fill();
-  [[.08,46],[.16,58],[.88,52],[.95,40]].forEach(([px,ht])=>{const bx=px*w;x.strokeStyle=x.fillStyle;x.lineWidth=2.5;x.beginPath();x.moveTo(bx,hz-6);x.quadraticCurveTo(bx+4,hz-ht/2,bx+2,hz-ht);x.stroke();
-    for(let k=0;k<6;k++){const a=k/6*Math.PI*2+Math.sin(s+px*9)*.08;x.beginPath();x.moveTo(bx+2,hz-ht);x.quadraticCurveTo(bx+2+Math.cos(a)*12,hz-ht+Math.sin(a)*6-6,bx+2+Math.cos(a)*20,hz-ht+Math.abs(Math.sin(a))*12);x.stroke();}});
-  // น้ำ + แสงสะท้อน + คลื่น
-  g=x.createLinearGradient(0,hz,0,h);g.addColorStop(0,W[0]);g.addColorStop(1,W[1]);x.fillStyle=g;x.fillRect(0,hz,w,h-hz);
-  for(let i=0;i<26;i++){const yy=hz+6+i*i*.55,ww=(30+i*5)*(1+.25*Math.sin(s*2+i));x.globalAlpha=Math.max(0,.55-i*.02);x.fillStyle=T===22?'#E2E8F0':'#FDE68A';x.fillRect(sun[0]-ww/2+Math.sin(s*1.6+i)*6,yy,ww,1.6);}x.globalAlpha=1;
-  x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1;for(let r=0;r<14;r++){const yy=hz+12+r*r*1.5;x.beginPath();for(let i=0;i<=w;i+=8)x.lineTo(i,yy+Math.sin(i*.04+s*1.5+r)*1.5*(1+r*.2));x.stroke();}
-  // เครื่องตีน้ำ
-  [[.2,.64],[.76,.67]].forEach(([px,py])=>{const ax=px*w,ay=py*h;x.fillStyle='rgba(255,255,255,.85)';
-    for(let j=0;j<14;j++){const ph=(s*2.2+j/14)%1,dx=(j%2?1:-1)*(8+ph*26),dy=-Math.sin(ph*Math.PI)*16;x.globalAlpha=1-ph;x.beginPath();x.arc(ax+dx,ay+dy,1.6+ph*1.4,0,7);x.fill();}
-    x.globalAlpha=1;x.fillStyle=T===12?'#1F2937':'#0b0b18';x.fillRect(ax-14,ay-3,28,6);x.fillRect(ax-2,ay-11,4,8);});
-  // กุ้งกระโดด
-  const J=_lgJ;if(ms-J.last>1800){J.last=ms;J.j.push({x:w*(.1+Math.random()*.8),y:h*(.62+Math.random()*.08),t0:ms,dir:Math.random()<.5?-1:1});}
-  for(let i=J.j.length-1;i>=0;i--){const j=J.j[i],p=(ms-j.t0)/900;if(p>1.4){J.j.splice(i,1);continue;}
-    if(p<=1){x.save();x.translate(j.x+j.dir*p*36,j.y-Math.sin(p*Math.PI)*34);x.rotate(j.dir*(p-.5)*2);x.font='20px serif';x.textAlign='center';x.fillText('🦐',0,6);x.restore();}
-    [j.x,j.x+j.dir*36].forEach((rx,k)=>{const q=k?p-1:p;if(q<0||q>.4)return;x.strokeStyle='rgba(255,255,255,'+(.6-q*1.5)+')';x.beginPath();x.ellipse(rx,j.y,6+q*60,2+q*14,0,0,7);x.stroke();});}
-  // มืดบน/ล่างให้ตัวหนังสือ + แผ่นอ่านง่าย
-  g=x.createLinearGradient(0,h*.62,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.45)');x.fillStyle=g;x.fillRect(0,h*.62,w,h*.38);
-  g=x.createLinearGradient(0,0,0,h*.3);g.addColorStop(0,'rgba(0,0,0,.12)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,w,h*.3);
+function lgScene(){
+  const im=document.getElementById('login-bg'),pn=document.getElementById('lg-pins');if(!im||!pn)return;
+  const W=innerWidth,H=innerHeight,k=W/H>.6?'d':'m',p=lgPick(),I=p[k],src='icons/login/'+p.id+'-'+k+'.webp';
+  const y=W>H?I.y||0:0,z=Math.max(W/I.w,H/I.h),dx=(W-I.w*z)/2,dy=(H-I.h*z)*y;
+  im.style.objectPosition='50% '+y*100+'%';
+  const pins=()=>{pn.innerHTML=I.pins.map(q=>'<div class="lg-pin '+(q[3]||'')+'" style="left:'+(q[1]*z+dx)+'px;top:'+(q[2]*z+dy)+'px">'+q[0]+'</div>').join('');};
+  if(im.getAttribute('src')===src){if(im.classList.contains('on'))pins();return;}
+  im.classList.remove('on');pn.innerHTML='';
+  im.onload=()=>{im.classList.add('on');lgScene();};   // โหลดไม่ได้ = พื้นเขียวเข้ม ใช้งานได้ปกติ
+  im.src=src;
+}
+function lgInfo(){
+  const now=new Date(),hr=now.getHours(),g=document.getElementById('lg-greet'),d=document.getElementById('lg-day');
+  if(g)g.textContent=hr>=5&&hr<10?'อรุณสวัสดิ์':hr>=10&&hr<12?'สวัสดีตอนสาย':hr>=12&&hr<16?'สวัสดีตอนบ่าย':hr>=16&&hr<19?'สวัสดีตอนเย็น':'สวัสดีตอนค่ำ';
+  if(d)d.innerHTML='<div class="lg-num">'+now.getDate()+'</div><div class="lg-dt"><b>'+now.toLocaleDateString('th-TH',{weekday:'long'})+'</b>'+now.toLocaleDateString('th-TH',{month:'long'})+' '+(now.getFullYear()+543)+'</div>';
+  lgToday();
 }
 function lgStart(){
   const ls=document.getElementById('login-screen');if(!ls)return;
-  lgInfo();_lgV=lgFit();if(!_lgV)return;
-  const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  cancelAnimationFrame(_lgRaf);
-  const step=ms=>{if(ls.style.display==='none'){_lgRaf=0;return;}lgDraw(ms);if(!still)_lgRaf=requestAnimationFrame(step);};
-  _lgRaf=requestAnimationFrame(step);
+  lgInfo();lgScene();if(innerWidth>=900)lgOpen();
 }
-window.addEventListener('resize',()=>{if(_lgRaf){_lgV=lgFit();}});
+window.addEventListener('resize',()=>{
+  const ls=document.getElementById('login-screen');if(!ls||ls.style.display==='none')return;
+  if(ls.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;   // แป้นพิมพ์มือถือเด้ง = ไม่สลับรูป
+  lgScene();if(innerWidth>=900)lgOpen();
+});
 async function doLogin(){
   const email=document.getElementById('login-email').value.trim();
   const pass=document.getElementById('login-pass').value;
@@ -6595,7 +6601,7 @@ function lsGet(k){try{return localStorage.getItem(k)||'';}catch(e){return'';}}
 function lsDataAt(u){try{if(u)localStorage.setItem(LG_DATA_K,u);}catch(e){}}
 function lgSetWait(mode){
   const sh=document.getElementById('lg-sheet'),w=document.getElementById('lg-wait');if(!sh||!w)return;
-  sh.classList.toggle('waiting',!!mode);if(!mode){w.innerHTML='';return;}
+  sh.classList.toggle('waiting',!!mode);document.getElementById('login-screen').classList.toggle('lg-w',!!mode);if(!mode){w.innerHTML='';return;}
   const ok='<div><b>✓</b>เข้าสู่ระบบ</div>';
   w.innerHTML=mode==='open'?'<div class="lg-hi">สวัสดี '+mpEsc(lsGet(LG_USER_K))+' 👋</div><div class="lg-wt"><span class="lg-spin"></span>กำลังเปิดแอป…</div>'
     :mode==='load'?'<div class="lg-steps">'+ok+'<div><span class="lg-spin"></span>โหลดข้อมูลฟาร์ม…</div></div><div class="lg-bar"><i></i></div>'
@@ -6623,7 +6629,7 @@ function syncBar(st){
   if(st==='done'){b.className='sync-bar ok';b.textContent='✅ อัปเดตแล้ว '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});_sbT=setTimeout(()=>{b.hidden=true;},2000);}
   else{b.className='sync-bar err';b.textContent='⚠️ อัปเดตไม่ได้'+lgDataAtTxt();}
 }
-// ④ กล่อง "วันนี้" บนฉากล็อกอิน — เวลาสูบน้ำ (ตารางน้ำในโค้ด) + อากาศ (open-meteo) เท่านั้น · ช่วงสูบวันนี้ผ่านหมดแล้ว = โชว์ของพรุ่งนี้
+// ④ แถว "วันนี้" หน้าเข้าสู่ระบบ — เวลาสูบน้ำ (ตารางน้ำในโค้ด) + อากาศ (open-meteo) + วันพระ เท่านั้น · ช่วงสูบวันนี้ผ่านหมดแล้ว = โชว์ของพรุ่งนี้
 function lgToday(){
   const el=document.getElementById('lg-today');if(!el)return;
   const rows=[];
@@ -6631,10 +6637,11 @@ function lgToday(){
     const td=today(),tm=addDaysStr(td,1),now=Date.now(),has=ds=>!!(_TH[ds]||TIDE_TABLE[ds]);
     let ws=has(td)?tidePumpWindows(td).filter(w=>w.e>now):[],lbl='วันนี้';
     if(!ws.length&&has(tm)){ws=tidePumpWindows(tm);lbl='พรุ่งนี้';}
-    if(ws.length)rows.push(['💧 สูบน้ำ'+lbl,ws.map(w=>tideHM(w.s)+'–'+tideHM(w.e)).join(' · ')]);
+    if(ws.length)rows.push(['สูบน้ำ'+lbl,ws.map(w=>tideHM(w.s)+'–'+tideHM(w.e)).join(' · ')]);
   }catch(e){}
   const d=_wxDaily;
-  if(d&&d.time&&d.weathercode)rows.push([wmoIco(d.weathercode[0])+' '+wmoDesc(d.weathercode[0]),'ฝน '+Math.round(d.precipitation_sum[0])+' มม.']);
+  if(d&&d.time&&d.weathercode)rows.push([wmoDesc(d.weathercode[0]),(/^ฝน/.test(wmoDesc(d.weathercode[0]))?'':'ฝน ')+Math.round(d.precipitation_sum[0])+' มม.']);
+  try{const w=wanphraInfo(new Date());if(w==='phra'||w==='kon2')rows.push([w==='phra'?'วันนี้':'พรุ่งนี้','วันพระ']);}catch(e){}
   el.hidden=!rows.length;
   el.innerHTML=rows.map(r=>'<div class="r"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('');
 }
