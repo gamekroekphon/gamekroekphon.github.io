@@ -2729,6 +2729,7 @@ table.wqg tr.sel td.wqg-pc{background:var(--pl);box-shadow:inset 3px 0 0 var(--p
 .wqc-btns{display:flex;gap:8px;margin-top:14px}.wqc-btns .btn{flex:1;min-height:46px;justify-content:center;font-size:calc(15px * var(--ui-scale));width:auto!important}
 .wqg-in{width:100%;min-width:58px;height:44px;border:2px solid var(--bd);border-radius:9px;text-align:center;font-family:inherit;font-size:16px;font-weight:800;background:#fff;color:var(--tx);font-variant-numeric:tabular-nums;padding:0 2px}
 .wqg-in:focus{outline:none;border:3px solid #2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.wqg-in.wqg-due{border:2.5px dashed #EA580C;background:#FFF7ED}.wqg-in.wqg-due::placeholder{color:#9A3412;opacity:1;font-size:13px;font-weight:800}.pd-due{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:99px;background:#EA580C;color:#fff;font-weight:700;white-space:nowrap}
 .wqg-in.wqg-ok{border-color:#86EFAC;color:var(--ok)}
 .wqg-in.wqg-warn{border-color:#FDBA74;background:#FFEDD5;color:#9A3412}
 .wqg-in.wqg-bad{border-color:#FCA5A5;background:var(--db);color:var(--d)}
@@ -4458,7 +4459,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
       <button type="button" class="btn btn-p wqg-save" id="wqg-save" onclick="saveWqGrid()">💾 บันทึก</button>
     </div>
     <div class="wqg-scroll"><table class="wqg" id="wqg-table"></table></div>
-    <div class="wqg-help">แตะชื่อบ่อ = ดูย้อนหลังด้านล่าง · 📝 = หมายเหตุ · ปุ่ม Enter/ถัดไป = ไปช่องถัดไป</div>
+    <div class="wqg-help"><b>ช่อง NH4 ส้ม = ไม่ได้วัดมากี่วัน</b> · แตะชื่อบ่อ = ดูย้อนหลังด้านล่าง · 📝 = หมายเหตุ · ปุ่ม Enter/ถัดไป = ไปช่องถัดไป</div>
   </div>
   <div class="card" id="ep-oldform" style="display:none;margin-bottom:16px">
     <div style="margin-bottom:14px">
@@ -4627,7 +4628,6 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
 <div id="sec-lab" class="sec">
   <div class="sec-hdr"><div class="sec-title">🔬 ผลตรวจแล็บ</div></div>
   <div class="card" id="lb-all" style="margin-bottom:16px"></div>
-  <div class="card admin-only" id="lb-imp" style="margin-bottom:16px;display:none"></div>
   <div class="card admin-only" id="lb-use" style="margin-bottom:16px"></div>
   <div class="g2" style="margin-bottom:16px;align-items:start">
     <div class="card vip-hide-form">
@@ -5921,7 +5921,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 568;
+const APP_BUILD = 569;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -8504,54 +8504,6 @@ function labXCols(rows){const n=LAB_X.concat(LAB_PLK).filter(([k])=>rows.some(r=
     td:r=>(st?'<td>'+(LAB_ST[r.labStatus]||'-')+'</td>':'')+n.map(([k])=>'<td>'+(r[k]!=null?r[k]+'%':'-')+'</td>').join('')+(kd?'<td style="white-space:normal;min-width:150px">'+mpEsc(r.plkKinds||'-')+'</td>':'')};}
 function labXAi(r){const o={};LAB_X.concat(LAB_PLK).forEach(([k,l])=>{if(r[k]!=null)o[l+' %']=r[k];});if(r.plkKinds)o['ชนิดแพลงก์ตอน']=r.plkKinds;if(r.labStatus)o['สถานะที่โมติ๊ก']=LAB_ST[r.labStatus];return Object.keys(o).length?o:null;}
 const LAB_ALERT_DAYS=3;
-// ══ #566 นำเข้าใบตรวจโมย้อนหลัง (ก.ค.–ธ.ค. 69) จากไฟล์ที่อ่านจากรูปใบ — ใช้ครั้งเดียว ลงแล้วการ์ดหายเอง
-//    เติมเฉพาะช่องว่าง ห้ามทับค่าที่มีอยู่ · ไม่มีผลวันนั้น = เพิ่มผลใหม่ในรอบที่คลุมวันนั้น · หารอบไม่เจอ = ข้าม ══
-let _labImp=null,_labImpMsg='';
-function labImpDone(){return(D.ponds||[]).some(p=>(p.cropHistory||[]).some(c=>((c&&c.labResults)||[]).some(r=>r&&r.labStatus&&r.date<'2026-12-01')));}
-function labImpRun(items,apply){
-  const o={fill:0,cells:0,add:0,same:0,skip:[]};
-  items.forEach(x=>{
-    const p=(D.ponds||[]).find(q=>q.id===x.pid);if(!p||!x.date||!x.v){o.skip.push(x);return;}
-    const boxes=[p].concat((p.cropHistory||[]).filter(Boolean));
-    let r=null;for(const b of boxes){r=(b.labResults||[]).find(q=>q&&q.date===x.date);if(r)break;}
-    if(r){const ks=Object.keys(x.v).filter(k=>r[k]==null||r[k]==='');
-      if(!ks.length){o.same++;return;}
-      o.fill++;o.cells+=ks.length;if(apply)ks.forEach(k=>{r[k]=x.v[k];});return;}
-    const b=boxes.slice(1).find(c=>c.startDate&&c.closeDate&&x.date>=c.startDate&&x.date<=c.closeDate)||(p.startDate&&x.date>=p.startDate?p:null);
-    if(!b){o.skip.push(x);return;}
-    o.add++;if(!apply)return;
-    if(!b.labResults)b.labResults=[];
-    b.labResults.push({id:liveId('lb_'+p.id+'_'+x.date),date:x.date,age:docAge(b.startDate,x.date),labName:'โม',enteredAt:x.date,notes:x.note||'',...x.v});
-    b.labResults.sort((a,c)=>String(a.date).localeCompare(String(c.date)));
-  });
-  return o;
-}
-function labImpPick(inp){
-  const f=inp.files&&inp.files[0];if(!f)return;
-  const rd=new FileReader();
-  rd.onload=()=>{let j=null;try{j=JSON.parse(rd.result);}catch(e){}
-    if(!j||j.kind!=='twf-lab-import'||!Array.isArray(j.items)){_labImp=null;_labImpMsg='⚠️ ไฟล์นี้ไม่ใช่ไฟล์ใบตรวจ';}
-    else{_labImp=j.items;_labImpMsg='';}
-    labImpRender();};
-  rd.readAsText(f);
-}
-function labImpGo(){
-  if(APP_ROLE!=='admin'||!_labImp)return;
-  const o=labImpRun(_labImp,true);_labImp=null;
-  _labImpMsg='✅ ลงแล้ว '+(o.fill+o.add)+' ใบ'+(o.skip.length?' · ข้าม '+o.skip.length+' ใบ (หารอบไม่เจอ)':'');
-  save();renderLabTable();renderLabAll();labImpRender();
-}
-function labImpRender(){
-  const el=document.getElementById('lb-imp');if(!el)return;
-  const show=APP_ROLE==='admin'&&(!labImpDone()||!!_labImpMsg);el.style.display=show?'':'none';if(!show){el.innerHTML='';return;}
-  let h='<div class="card-t">📥 นำเข้าใบตรวจย้อนหลัง</div>';
-  if(_labImpMsg)h+='<div style="font-weight:700;margin-bottom:8px">'+_labImpMsg+'</div>';
-  if(_labImp){const o=labImpRun(_labImp,false);
-    h+='<div style="line-height:1.9">เติมช่องว่างในผลเดิม = <b>'+o.fill+' ใบ</b> ('+o.cells.toLocaleString()+' ช่อง)<br>เพิ่มผลที่แอปไม่มี = <b>'+o.add+' ใบ</b>'+(o.skip.length?'<br>ข้าม (หารอบไม่เจอ) = <b>'+o.skip.length+' ใบ</b>':'')+'<br>ค่าที่มีอยู่แล้ว = ไม่ทับ</div>'
-      +'<div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-p" onclick="labImpGo()">✅ ลงข้อมูล</button><button class="btn btn-s" onclick="_labImp=null;labImpRender()">ยกเลิก</button></div>';
-  }else if(!labImpDone())h+='<label class="btn btn-p" style="cursor:pointer;display:inline-flex">📂 เลือกไฟล์<input type="file" accept=".json,application/json" hidden onchange="labImpPick(this)"></label>';
-  el.innerHTML=h;
-}
 function labAlertLatest(p){
   const lab=sortLogArr('labResults',labMainOnly(p&&p.labResults)).slice(-1)[0];if(!lab)return null;
   const from=lab.enteredAt&&lab.enteredAt>lab.date?lab.enteredAt:lab.date;
@@ -8573,6 +8525,13 @@ function nh3Info(p){
   const v=Math.round(best.v*100)/100;
   return{v,ph:best.ph,nh4,d:a.date,level:v>=NH3_RULE.danger?'danger':v>=NH3_RULE.warn?'warn':'ok',
     lime:nh4*nh3Frac(best.ph+NH3_RULE.lime,31,sal)>=NH3_RULE.danger&&nh4>WQ_RULE.nh4.hiD};   // ลงปูนร้อนแล้วน่าจะถึงขั้นแดง
+}
+// #569 NH4 ไม่ได้วัดกี่วัน (พี่สั่ง 15 ธ.ค. 69) — อายุ ≥14 วันและห่าง ≥4 วัน = ครบกำหนดวัด · NH4 เก่ากว่า NH3_RULE.back วัน nh3Info ไม่คำนวณ = ตัวเตือนเงียบ
+const NH4_DUE={age:14,days:4};
+function nh4Due(p,d){
+  if(!p||!p.startDate||p.harvestDate||!(docAge(p.startDate,d)>=NH4_DUE.age))return 0;
+  const l=(p.records||[]).filter(r=>r&&r.date>=p.startDate&&r.date<=d&&r.nh4!=null&&r.nh4!=='').map(r=>r.date).sort().pop()||p.startDate;
+  const n=dDiff(l,d);return n>=NH4_DUE.days?n:0;
 }
 function pondStatusOv(p){
   if(!Array.isArray(p.records))p.records=[];
@@ -10507,7 +10466,7 @@ function renderPondDetail(id){
     return [['NH₄','nh4',1],['NO₂','no2',1],['NO₃','no3',1],['เค็ม','sal',0]].map(([l,k,tr])=>{const h=rs.filter(r=>r[k]!=null&&r[k]!==''&&isFinite(parseFloat(r[k])));if(!h.length)return null;
       const a=h[h.length-1],b=h.length>1?h[h.length-2]:null;return{l,k,v:parseFloat(a[k]),d:a.date,pv:tr&&b?parseFloat(b[k]):null};}).filter(Boolean);})();
   const pdWq2=pdWk.length?'<div class="pd-wq pd-wq2">'+pdWk.map(x=>{const x3=x.k==='nh4'?nh3Info(p):null,c=x3?worstOv(classifyOv(x.k,x.v),x3.level):classifyOv(x.k,x.v),ar=x.pv!=null&&x.v!==x.pv?(x.v>x.pv?'<i class="up">▲</i>':'<i class="dn">▼</i>'):'';
-    return'<div class="pd-w '+c+'"><div class="l">'+x.l+'</div><div class="v">'+pdE(String(x.v))+ar+'</div><div class="s">'+fD(x.d).replace(/\s\d{2}$/,'')+'</div></div>';}).join('')+'</div>':'';
+    return'<div class="pd-w '+c+'"><div class="l">'+x.l+'</div><div class="v">'+pdE(String(x.v))+ar+'</div><div class="s">'+fD(x.d).replace(/\s\d{2}$/,'')+(x.k==='nh4'&&nh4Due(p,today())?'<br><span class="pd-due">ค้าง '+nh4Due(p,today())+' วัน</span>':'')+'</div></div>';}).join('')+'</div>':'';
   const pdWq=pdWqItems.length?`<div class="pd-sec"><span>💧 น้ำ ${fD(last.date).replace(/\s\d{2}$/,'')}${pdWqItems.some(([,,a])=>a&&last[a]!=null&&last[a]!=='')?' (เช้า / บ่าย)':''}</span><button type="button" onclick="pdToggleCard('wqhist')">ย้อนหลัง ▾</button></div><!--pdrisk-->
     <div class="pd-wq">${pdWqItems.map(([l,k,a])=>{const c=classifyOv(k,parseFloat(last[k]));const av=a&&last[a]!=null&&last[a]!==''?last[a]:null;
       const tx={danger:'ผิดเกณฑ์',warn:'เฝ้าระวัง',ok:'ดี'}[c]||'';
@@ -18002,7 +17961,7 @@ function wqJump(p,k,v,d){
 function wqOddAt(pid,k,v){return wqOdd(k,v)||wqJump(pond(pid),k,v,wqgDate())!=null;}   // ช่องในตาราง (วันที่ที่เปิดอยู่)
 function wqOddLbl(k){return(WQG_HG[k]||WQG_SHORT[k])+(['phM','tM','doM'].includes(k)?' เช้า':['phA','tA','doA'].includes(k)?' บ่าย':'');}
 function wqgCls(k,raw,rec,sal,pid){
-  if(raw===''||raw==null)return'';
+  if(raw===''||raw==null)return k==='nh4'&&pid&&nh4Due(pond(pid),wqgDate())?' wqg-due':'';
   const v=parseFloat(raw);if(isNaN(v))return' wqg-bad';
   if(pid?wqOddAt(pid,k,v):wqOdd(k,v))return' wqg-odd';
   let s;
@@ -18034,7 +17993,7 @@ function renderWqGrid(){
         +'<small>'+(age>0?age+' วัน':'')+'</small>'+(ref?'<small>'+ref+'</small>':'')+'</div>'
         +'<button type="button" class="wqg-note'+(rec&&rec.notes?' has':'')+'" onclick="wqgNote(\''+p.id+'\')" aria-label="หมายเหตุ บ่อ '+mpEsc(p.name)+'"'+(rec&&rec.notes?' title="'+mpEsc(rec.notes)+'"':'')+'>'+wqcBtnFace(rec&&rec.notes)+'</button></div></td>'
       +WQG_KEYS.map(k=>{const raw=k in dr?dr[k]:(rec&&rec[k]!=null?String(rec[k]):'');
-        return '<td class="'+grpOf(k)+(WQG_SEP.has(k)?' wqg-sep':'')+(wqOddAt(p.id,k,parseFloat(raw))?' wqg-oddc':'')+'"><input class="wqg-in'+wqgCls(k,raw,rec,wqgSalOf(p.id,rec),p.id)+'" data-k="'+k+'" value="'+mpEsc(raw)+'" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="'+mpEsc(p.name)+' '+mpEsc((P(k)||{}).lbl||k)+'"></td>';}).join('')
+        return '<td class="'+grpOf(k)+(WQG_SEP.has(k)?' wqg-sep':'')+(wqOddAt(p.id,k,parseFloat(raw))?' wqg-oddc':'')+'"><input class="wqg-in'+wqgCls(k,raw,rec,wqgSalOf(p.id,rec),p.id)+'" data-k="'+k+'"'+(k==='nh4'&&nh4Due(p,d)?' placeholder="'+nh4Due(p,d)+' วัน"':'')+' value="'+mpEsc(raw)+'" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="'+mpEsc(p.name)+' '+mpEsc((P(k)||{}).lbl||k)+'"></td>';}).join('')
       +'<td class="wqg-ck">'+(dr&&Object.keys(dr).length?'<span class="wqg-dirty">●</span>':rec?'✓':'')+'</td></tr>';
   }).join('')+'</tbody>';
   tbl.innerHTML=html;
@@ -21932,7 +21891,7 @@ function labOpenPond(pid){
   const s=document.getElementById('lb-pond');if(!s)return;s.value=pid;onLbPond();
   document.getElementById('lb-tbl-wrap')?.closest('.card')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function initLab(){populateAll();document.getElementById('lb-date').value=today();calcAge('lb');renderLabTable();renderLabAll();try{renderLabUse();}catch(e){console.warn('labuse',e);}_labImpMsg='';labImpRender();}
+function initLab(){populateAll();document.getElementById('lb-date').value=today();calcAge('lb');renderLabTable();renderLabAll();try{renderLabUse();}catch(e){console.warn('labuse',e);}}
 // ช่องว่าง = ไม่ได้ตรวจ (null) · 0 = ตรวจแล้วไม่พบ — เดิม parseFloat()||null ทำให้ 0 หายเป็นช่องว่าง (entry #438)
 function labNum(id){const v=document.getElementById(id)?.value;if(v==null||String(v).trim()==='')return null;const n=parseFloat(v);return isFinite(n)?n:null;}
 function updateLabStatus(){
