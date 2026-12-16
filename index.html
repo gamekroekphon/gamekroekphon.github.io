@@ -3074,6 +3074,13 @@ body.role-admin .mob-sheet-item.admin-only{display:flex!important}
 .sync-bar.err{background:#FEE2E2;color:#7F1D1D;border-bottom-color:#FECACA}
 .sync-bar.audit-bar{position:static}   /* #530 แถบเตือนตรวจทุกคืน — อยู่ใต้หัว ไม่ทับแถบซิงค์ */
 .sync-bar.audit-bar[hidden]{display:none}
+/* #573 หน้าต่างเตือนแอปเก่า */
+#verModal{z-index:100000;align-items:center}
+.modal.ver-modal{width:360px;max-width:92vw;height:auto;border-radius:16px;padding:22px;text-align:center}
+.ver-t{font-size:calc(20px * var(--ui-scale));font-weight:800;color:#B71C1C}
+.ver-x{font-size:calc(16px * var(--ui-scale));line-height:1.7;margin:12px 0 18px;color:var(--tx)}
+.ver-modal .btn{width:100%;justify-content:center;min-height:48px;font-size:calc(16px * var(--ui-scale))}
+.ver-modal .ver-no{margin-top:8px;color:var(--tx)}
 .sync-bar .lg-spin{width:14px;height:14px;border-color:rgba(120,53,15,.25);border-top-color:#B45309}
 @media (prefers-reduced-motion:reduce){.lg-spin,.lg-bar i{animation:none}}
 .lg-hint{text-align:center;font-size:calc(13px * var(--ui-scale));font-weight:600;margin-top:9px}
@@ -5921,7 +5928,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 572;
+const APP_BUILD = 573;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -7743,6 +7750,7 @@ function unsynced(){return !!lsGet(LS_UNSYNC_K);}
 // แถบใต้หัวจอเมื่อมีของค้างส่ง — staff เห็นว่าข้อมูลยังไม่ขึ้น (เดิมมีแค่จุดสีเล็กๆ)
 function unsyncBar(st){
   const b=document.getElementById('sync-bar');if(!b)return;
+  if(st==='err'&&verIsOld()){_unsyncShown=true;b.className='sync-bar err';b.innerHTML='⚠️ แอปเวอร์ชันเก่า · ยังไม่ได้บันทึกขึ้นระบบ <button type="button" class="sync-retry" onclick="verReload()">เปิดตัวใหม่</button>';b.hidden=false;return;}   // #573
   if(st==='err'){_unsyncShown=true;b.className='sync-bar err';b.innerHTML='⚠️ ยังส่งข้อมูลไม่ได้ · ส่งให้เองเมื่อมีเน็ต <button type="button" class="sync-retry" onclick="saveRetry()">ส่งเลย</button>';b.hidden=false;return;}
   if(st==='ok'&&_unsyncShown){_unsyncShown=false;b.className='sync-bar ok';b.textContent='✅ ส่งข้อมูลขึ้นระบบแล้ว';clearTimeout(_sbT);_sbT=setTimeout(()=>{b.hidden=true;},2500);}
 }
@@ -7763,7 +7771,7 @@ function billBar(st){
   _unsyncShown=true;b.className='sync-bar err';b.innerHTML='⚠️ ส่งบิลไม่สำเร็จ <button type="button" class="sync-retry" onclick="saveRetry()">แตะเพื่อส่งอีกครั้ง</button>';b.hidden=false;
 }
 // ส่งซ้ำเองเมื่อเน็ตกลับมา + ทุก 60 วิ ระหว่างมีของค้าง
-window.addEventListener('online',()=>{if(unsynced()&&firebase.apps.length&&firebase.auth().currentUser)save();});
+window.addEventListener('online',()=>{if(unsynced()&&!verIsOld()&&firebase.apps.length&&firebase.auth().currentUser)save();});
 // #530 กลับเข้าแอป (สลับแอป/เปิดจอ/เน็ตกลับ) → ดึงของใหม่ก่อน — มือถือที่เปิดค้างไว้หลายวัน listener อาจหลุดโดยไม่รู้ตัว
 //      pullRemote เช็ก updated ก่อน (ไม่กี่ไบต์) ไม่เปลี่ยน = ไม่โหลด · มีของค้างส่ง = รวมแล้วส่งเอง
 // #530 แถบเตือน admin: บอทสำรองทุกคืน (functions/audit.js) เจอช่องที่แก้แล้วกลับเป็นค่าเก่า → /tawan_audit/latest
@@ -7824,7 +7832,33 @@ async function verCheck(mode){
     return true;
   }catch(e){return false;}
 }
+// #573 กดบันทึกด้วยแอปเก่า = ไม่ส่งขึ้นระบบ + ขึ้นหน้าต่างเตือน (พี่สั่ง 16 ธ.ค. 69)
+//   ของที่กรอกอยู่ในเครื่องแล้ว (ธงค้างส่ง) → เปิดตัวใหม่แล้วส่งเอง · ห้ามบอกให้กดบันทึกซ้ำ = รายการซ้ำ
+//   เช็ก version.json ไม่ถี่กว่า 1 นาที · เช็กไม่ได้ (เน็ตช้า/หลุด) = ปล่อยผ่าน ให้กฎ Firebase กันแทน (b ต้อง ≥ ของบน cloud)
+let _verAt=0,_verGoing=false;
+function verIsOld(){return _verLatest>APP_BUILD;}
+async function verOld(force){
+  if(verIsOld())return true;
+  if(!force&&Date.now()-_verAt<60000)return false;
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),2500);
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store',signal:c.signal});if(r.ok){_verAt=Date.now();_verLatest=Math.max(_verLatest,+((await r.json()).build)||0);}}catch(e){}
+  clearTimeout(t);
+  return verIsOld();
+}
+function verModal(){
+  if(_verGoing)return;
+  let m=document.getElementById('verModal');
+  if(!m){
+    m=document.createElement('div');m.className='modal-bg';m.id='verModal';
+    m.innerHTML='<div class="modal ver-modal" role="alertdialog" aria-labelledby="ver-t"><div class="ver-t" id="ver-t">⚠️ แอปนี้เป็นเวอร์ชันเก่า</div>'
+      +'<div class="ver-x"><b>ยังไม่ได้บันทึกขึ้นระบบ</b><br>ปิดแอปแล้วเปิดใหม่ = บันทึกให้เอง<br>ของที่กรอกไม่หาย <b>ไม่ต้องกรอกซ้ำ</b></div>'
+      +'<button type="button" class="btn btn-p ver-go" onclick="verReload()">🔄 เปิดตัวใหม่เลย</button><button type="button" class="btn btn-s ver-no" onclick="document.getElementById(\'verModal\').classList.remove(\'on\')">ปิด</button></div>';
+    document.body.appendChild(m);
+  }
+  m.classList.add('on');
+}
 function verReload(){
+  _verGoing=true;
   const b=_verLatest||APP_BUILD;
   try{sessionStorage.setItem('tw_verReload',String(b));}catch(e){}
   const go=()=>location.replace(location.pathname+'?v='+b+location.hash);
@@ -7849,13 +7883,13 @@ function twResumePull(){
     if(typeof window._twPull!=='function'||navigator.onLine===false)return;
     if(!firebase.apps.length||!firebase.auth().currentUser)return;
     window._twPull();
-    if(unsynced()&&!_saveInflight)save();
+    if(unsynced()&&!_saveInflight&&!verIsOld())save();
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')twResumePull();});
 window.addEventListener('pageshow',e=>{if(e.persisted)twResumePull();});
 window.addEventListener('online',twResumePull);
-setInterval(()=>{if(unsynced()&&!_saveInflight&&navigator.onLine!==false&&firebase.apps.length&&firebase.auth().currentUser)save();},60000);
+setInterval(()=>{if(unsynced()&&!verIsOld()&&!_saveInflight&&navigator.onLine!==false&&firebase.apps.length&&firebase.auth().currentUser)save();},60000);
 // ── #445 บันทึกทีละรอบ (ต่อคิว) — 4 พ.ย. 69 ลบ 4 รายการแล้วกรอกใหม่ ยอดลดซ้ำ 2–3 เท่า: save หลายรอบวิ่งซ้อนกัน + pullRemote merge ระหว่างที่ยังเขียนไม่เสร็จ
 //    ทำให้ _stkBase (#443) ไม่ตรงกับของที่อยู่บน cloud จริง → ส่วนต่างถูกบวกซ้ำ · ตอนนี้: เขียนลงเครื่องทันทีเหมือนเดิม แต่ส่งขึ้น cloud ทีละรอบ
 //    รอบที่รอคิวอยู่แล้วใช้ร่วมกัน (ส่ง D ล่าสุดตอนเริ่ม) · base = ยอดของ JSON ที่เขียนจริง ไม่ใช่ D ตอนเขียนเสร็จ ──
@@ -7888,6 +7922,7 @@ async function saveCore() {
     //    มีคนอื่นบันทึกแทรกมา (updated ไม่ตรง / ไม่รู้เวอร์ชัน) → ดึงมา merge แบบเดิม ──
     //    #531 ส่งแบบมีเงื่อนไข (prev) — มีเครื่องอื่นบันทึกแทรกระหว่างรวม/ส่ง → กฎ Firebase ปฏิเสธ → วนดึงมารวมใหม่ (สูงสุด 5 รอบ)
     let wBase, json;
+    if (await verOld()) { verModal(); throw new Error('แอปเวอร์ชันเก่า'); }   // #573
     for (let attempt = 0; ; attempt++) {
       const remoteUpd = (await firebase.database().ref(RTDB_PATH).child('updated').once('value')).val();
       if (remoteUpd && remoteUpd !== _lastUpdated) {
@@ -7907,7 +7942,12 @@ async function saveCore() {
       catch (e) {
         if (!isDenied(e) || attempt >= 4) throw e;
         const now = (await firebase.database().ref(RTDB_PATH).child('updated').once('value')).val();
-        if (now === _lastUpdated) { verCheck('save'); throw new Error('แอปเวอร์ชันเก่า — กำลังโหลดตัวใหม่'); }   // ไม่ได้ชนกัน = cloud ไม่รับแอปตัวนี้ (#532)
+        if (now === _lastUpdated) {   // ไม่ได้ชนกัน = cloud ไม่รับแอปตัวนี้ (#532)
+          const cb = +(await firebase.database().ref(RTDB_PATH).child('b').once('value')).val() || 0;   // #573 มีเครื่องตัวใหม่กว่าบันทึกแล้ว
+          _verLatest = Math.max(_verLatest, cb);
+          if (await verOld(true)) { verModal(); throw new Error('แอปเวอร์ชันเก่า'); }
+          throw new Error('ระบบไม่รับการบันทึก');
+        }
         console.info('[#531] มีเครื่องอื่นบันทึกแทรก → รวมใหม่แล้วส่งซ้ำ', attempt + 1);
       }
     }
@@ -7934,6 +7974,7 @@ async function saveForce(){
   lsSetD(JSON.stringify(D));
   lsPut(LS_UNSYNC_K,'1');
   if(!firebase.apps.length)return false;
+  if(await verOld())return save();   // #573 save() ขึ้นหน้าต่างเตือนเอง
   _remoteIgnoreUntil=Date.now()+4000;
   setSyncStatus('sync-load','กำลังบันทึก...');
   try{
