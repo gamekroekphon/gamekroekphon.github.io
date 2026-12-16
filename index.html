@@ -5921,7 +5921,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 570;
+const APP_BUILD = 571;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -7774,9 +7774,9 @@ async function auditBarLoad(){
     if(!a)return;
     const b=document.getElementById('audit-bar');if(!b)return;
     let seen='';try{seen=localStorage.getItem('tw_auditSeen')||'';}catch(e){}
-    if(a.n&&seen!==a.day){
+    if((a.n||a.sn)&&seen!==a.day){   // sn = #571 ยอดสต็อกไม่ตรงประวัติ
       window._auditLast=a;b.className='sync-bar err audit-bar';
-      b.innerHTML='⚠️ ข้อมูลถูกเขียนกลับ '+a.n+' ช่อง <button type="button" class="sync-retry" onclick="auditBarList()">ดู</button><button type="button" class="sync-retry" style="margin-left:0" onclick="auditBarOk()">รับทราบ</button>';
+      b.innerHTML='⚠️ '+[a.n?'ข้อมูลถูกเขียนกลับ '+a.n+' ช่อง':'',a.sn?'สต็อกไม่ตรงประวัติ '+a.sn+' รายการ':''].filter(Boolean).join(' · ')+' <button type="button" class="sync-retry" onclick="auditBarList()">ดู</button><button type="button" class="sync-retry" style="margin-left:0" onclick="auditBarOk()">รับทราบ</button>';
       b.hidden=false;return;
     }
     // #533 ข้อมูลที่ส่งทุกครั้งที่บันทึกโตเกินเกณฑ์ → ถึงเวลาย้ายข้อมูลเก่าออก (เตือนเดือนละครั้ง)
@@ -7792,7 +7792,11 @@ async function auditBarLoad(){
 function auditBarList(){
   const a=window._auditLast;if(!a)return;
   const rows=(a.rows||[]).slice(0,15).map(r=>'• '+r.l+'\n   '+r.b+' → '+r.c).join('\n');
-  alert('ตรวจคืน '+fD(a.day)+' · แก้แล้วกลับเป็นค่าเก่า\n\n'+rows+(a.n>15?'\n… อีก '+(a.n-15)+' ช่อง':'')+'\n\nให้ผู้ช่วย (Claude) ตรวจ/กู้คืนได้');
+  const stk=(a.stk||[]).slice(0,15).map(r=>'• '+r.n+'  '+(r.d<0?'−':'+')+skcN(Math.abs(r.d))+' '+r.u).join('\n');   // #571
+  alert('ตรวจคืน '+fD(a.day)
+    +(a.sn?'\n\nยอดสต็อกเปลี่ยนโดยไม่มีในประวัติ\n(− = แอปต่ำกว่าของจริง)\n'+stk+(a.sn>15?'\n… อีก '+(a.sn-15)+' รายการ':''):'')
+    +(a.n?'\n\nแก้แล้วกลับเป็นค่าเก่า\n'+rows+(a.n>15?'\n… อีก '+(a.n-15)+' ช่อง':''):'')
+    +'\n\nให้ผู้ช่วย (Claude) ตรวจ/กู้คืนได้');
 }
 const SIZE_WARN_MB=1.2;   // #533 ~เม.ย. 70 (โต ~0.135 MB/เดือน · 30 พ.ย. 69 = 0.60) · 1.5 MB ≈ มือถือ 4G ส่ง ~12 วิ
 function sizeBarOk(){

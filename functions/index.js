@@ -14,7 +14,7 @@ const {onValueCreated} = require("firebase-functions/v2/database");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {billEventText, stockEmptyText} = require("./billNotify");
 const {backupRecord, pruneKeys, addDays} = require("./backup");
-const {unz, findReverts} = require("./audit");
+const {unz, findReverts, findStockDrift} = require("./audit");
 const {handleAiChat} = require("./ai");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
@@ -310,10 +310,11 @@ exports.nightlyBackup = onSchedule(
       // #530 ตรวจค่าที่ถูกเขียนกลับ (ก่อน 2 คืน → เมื่อคืน → คืนนี้) · พังก็ไม่กระทบการสำรอง
       // #533 + ขนาดข้อมูลที่แอปส่งทุกครั้งที่บันทึก (gzip base64 = เท่ากับ tawan_app/z/d) · แอปเตือนเมื่อเกิน SIZE_WARN_MB
       const mb = Math.round(rec.z.length / 1048576 * 100) / 100;
-      let rows = [];
+      let rows = [], stk = [];   // stk = #571 ยอดสต็อกไม่ตรงประวัติ
       try {
         const get = async (k) => (await admin.database().ref(`tawan_backups/${k}/z`).get()).val();
         const [za, zb] = await Promise.all([get(addDays(day, -2)), get(addDays(day, -1))]);
+        if (zb) stk = findStockDrift(unz(zb), JSON.parse(json));
         if (za && zb) rows = findReverts(unz(za), unz(zb), JSON.parse(json));
         else logger.warn("audit: ไม่มีสำรองคืนก่อน — ข้าม", day);
       } catch (e) {
@@ -321,10 +322,10 @@ exports.nightlyBackup = onSchedule(
       }
       try {
         await admin.database().ref("tawan_audit/latest").set({
-          day, at: new Date().toISOString(), mb, n: rows.length, rows: rows.slice(0, 40),
+          day, at: new Date().toISOString(), mb, n: rows.length, rows: rows.slice(0, 40), sn: stk.length, stk: stk.slice(0, 40),
         });
         await admin.database().ref(`tawan_audit/size/${day}`).set(mb);   // ไว้ดูแนวโน้ม
-        logger.info("audit", day, "reverts", rows.length, "MB", mb);
+        logger.info("audit", day, "reverts", rows.length, "stock", stk.length, "MB", mb);
       } catch (e) {
         logger.error("audit write failed", e);
       }

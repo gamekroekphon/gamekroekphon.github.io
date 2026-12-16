@@ -98,4 +98,28 @@ function findReverts(a, b, c) {
   return rows.filter((r) => !seen.has(r.l) && seen.add(r.l));
 }
 
-module.exports = {unz, findReverts};
+// #571 ยอดสต็อก ↔ ประวัติ: ยอดที่เปลี่ยนตั้งแต่เมื่อคืน ต้องเท่ากับผลรวมรายการรับ/เบิกที่เปลี่ยน
+//   ต่าง = ยอดเพี้ยนโดยไม่มีประวัติ (บัค #570 ตัดซ้ำตอนเน็ตสะดุด 30 พ.ย.–14 ธ.ค. 69 ไม่มีใครเห็น เพราะ findReverts ข้าม qty)
+//   d < 0 = ยอดในแอปต่ำกว่าของจริง · เรียงตามส่วนต่างเทียบยอดที่ใช้
+const IN_TYPES = new Set(["in", "adj", "ret"]);
+function findStockDrift(b, c) {
+  const num = (v) => parseFloat(v) || 0;
+  const sum = (d) => {
+    const m = new Map();
+    ((d && d.inventoryLog) || []).forEach((l) => {
+      if (l && l.itemId) m.set(l.itemId, (m.get(l.itemId) || 0) + (IN_TYPES.has(l.type) ? num(l.qty) : -num(l.qty)));
+    });
+    return m;
+  };
+  const sb = sum(b), sc = sum(c);
+  const qb = new Map(((b && b.inventoryItems) || []).filter((i) => i && i.id).map((i) => [i.id, num(i.qty)]));
+  const out = [];
+  ((c && c.inventoryItems) || []).forEach((i) => {
+    if (!i || !qb.has(i.id)) return;
+    const d = Math.round((num(i.qty) - qb.get(i.id) - ((sc.get(i.id) || 0) - (sb.get(i.id) || 0))) * 100) / 100;
+    if (Math.abs(d) >= 0.1) out.push({n: String(i.name || ""), u: String(i.unit || ""), d});
+  });
+  return out.sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
+}
+
+module.exports = {unz, findReverts, findStockDrift};
