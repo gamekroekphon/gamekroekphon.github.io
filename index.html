@@ -5921,7 +5921,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 569;
+const APP_BUILD = 570;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -5970,7 +5970,7 @@ async function fetchRemoteJson(){
   const z=(await root.child('z').once('value')).val();
   let zErr=null;
   if(z&&z.d&&z.u&&z.u===updated){
-    try{return{json:await zUnpack(z.d),updated,via:'z'};}catch(e){zErr=e;console.warn('zUnpack failed → ลอง json',e);}
+    try{return{json:await zUnpack(z.d),updated,via:'z',h:z.h};}catch(e){zErr=e;console.warn('zUnpack failed → ลอง json',e);}
   }
   const json=(await root.child('json').once('value')).val();
   if(json)return{json,updated,via:'json'};
@@ -5984,13 +5984,31 @@ async function fetchRemoteJson(){
 //      (มีเครื่องอื่นบันทึกแทรก → PERMISSION_DENIED → saveCore ดึงมารวมแล้วส่งใหม่) · b = APP_BUILD (#532 กฎกันแอปเก่า)
 //      ไม่ส่ง prev = เขียนได้เฉพาะตอน cloud ยังไม่มีข้อมูล (สร้างครั้งแรก)
 function isDenied(e){return !!e&&(e.code==='PERMISSION_DENIED'||/permission[_ ]denied/i.test(String(e.message||e)));}
+// ══ #570 ส่งถึง cloud แล้วแต่เน็ตหลุดก่อนได้คำตอบ = เครื่องนึกว่าไม่ถึง → ดึงมารวมแล้วบวกส่วนต่างสต็อกซ้ำอีกรอบ ══
+//    (30 พ.ย.–14 ธ.ค. 69 เจอ 10 จาก 16 คืน: ประวัติเบิกมีครั้งเดียว ยอดลดสองครั้ง · นับสต็อก 10 ธ.ค. เกินระบบเกือบทุกตัวเพราะเรื่องนี้)
+//    z.h = เวลาบันทึก 30 ครั้งล่าสุดต่อกัน (อยู่ใน z ก้อนเดียวกับข้อมูล) · _sent = ที่เครื่องนี้ส่งไปแล้วยังไม่รู้ผล + ยอดสต็อกตอนส่ง
+//    ดึงมาแล้วเจอเวลาของเราใน z.h = ถึงแล้ว → ใช้ยอดตอนส่งเป็น base ก่อน merge · ต้องเรียก sentAck(r) ก่อน mergeRemote ทุกที่
+const LS_SENT='tw_sent',SENT_HIST=30;
+var _hist=[],_sent=(()=>{try{const a=JSON.parse(localStorage.getItem(LS_SENT)||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}})();
+function sentKeep(){try{if(_sent.length)localStorage.setItem(LS_SENT,JSON.stringify(_sent.slice(-3).map(x=>({u:x.u,base:x.base}))));else localStorage.removeItem(LS_SENT);}catch(e){}}
+function sentAck(r){
+  _hist=Array.isArray(r.h)&&r.h[0]===r.updated?r.h:[r.updated];
+  for(let i=_sent.length-1;i>=0;i--){
+    if(!_hist.includes(_sent[i].u))continue;
+    stkBaseApply(_sent[i].base);if(_sent[i].json)docBaseSet(_sent[i].json);
+    _sent=_sent.slice(i+1);sentKeep();return true;
+  }
+  return false;
+}
 async function writeRemote(json,prev){
   const updated=new Date().toISOString();
-  const rec={updated,b:APP_BUILD};
+  const rec={updated,b:APP_BUILD},h=[updated,...(prev?(_hist[0]===prev?_hist:[prev]):[])].slice(0,SENT_HIST);
+  _sent=_sent.concat({u:updated,base:stkQtyMap(D),json}).slice(-5);sentKeep();   // ก่อน await แรก — D ยังตรงกับ json
   if(prev)rec.prev=prev;
-  try{rec.z={u:updated,d:await zPack(json)};}catch(e){console.warn('zPack failed → เขียน json แบบไม่บีบ',e);rec.json=json;}
+  try{rec.z={u:updated,d:await zPack(json),h};}catch(e){console.warn('zPack failed → เขียน json แบบไม่บีบ',e);rec.json=json;}
   await firebase.database().ref(RTDB_PATH).set(rec);
   _lastUpdated=updated;lsDataAt(updated);
+  _hist=h;_sent=[];sentKeep();   // #570
   return updated;
 }
 
@@ -6632,8 +6650,8 @@ async function initFirebase() {
     if (first) {
       const remote = normalizeD(JSON.parse(first.json));
       await _lsZReady;   // iPhone: รอแตกสำเนาบีบอัดในเครื่องก่อน (#420)
-      if (unsynced() && _dReal) { await docBaseBoot(); D = mergeRemote(D, remote); _pushAfter = true; }   // มีของบันทึกแล้วยังไม่ถึง cloud — ห้ามโหลดทับ (เฉพาะ D จริง #421)
-      else { D = remote; lsPut(LS_UNSYNC_K,null); }
+      if (unsynced() && _dReal) { await docBaseBoot(); sentAck(first); D = mergeRemote(D, remote); _pushAfter = true; }   // มีของบันทึกแล้วยังไม่ถึง cloud — ห้ามโหลดทับ (เฉพาะ D จริง #421)
+      else { sentAck(first); _sent = []; sentKeep(); D = remote; lsPut(LS_UNSYNC_K,null); }
       ufRefSet();   // #530
       stkBaseSet(remote);   // #443
       docBaseSet(first.json);   // #528
@@ -6702,6 +6720,7 @@ async function initFirebase() {
         if (Date.now() < _remoteIgnoreUntil) { setTimeout(pullRemote, _remoteIgnoreUntil - Date.now() + 50); return; }   // กำลังบันทึกของเราเองอยู่ — กลับมาดูใหม่พอพ้นช่วง
         if (_saveInflight || _saveQueued) { setTimeout(pullRemote, 500); return; }   // #445 ห้าม merge ระหว่างที่ save ยังเขียนไม่เสร็จ (base จะเพี้ยน)
         const remote = normalizeD(JSON.parse(r.json));
+        sentAck(r);   // #570
         if (unsynced() && _dReal) { D = mergeRemote(D, remote); setTimeout(save, 0); }   // มีของค้างส่ง — รวม ไม่ทับ (#420)
         else D = remote;
         ufRefSet();   // #530
@@ -7871,6 +7890,7 @@ async function saveCore() {
         const r = await fetchRemoteJson();
         if (r) {
           const remote = normalizeD(JSON.parse(r.json));
+          sentAck(r);   // #570
           D = mergeRemote(D, remote);tickMemoClear();ufRefSet();   // #530
           stkBaseSet(remote);   // #443 เขียนไม่สำเร็จ = cloud ยังเป็นชุดนี้
           docBaseSet(r.json);   // #528
@@ -13462,6 +13482,7 @@ async function approveBill(){
   billLoadRev(next?next.id:b.id);
   if(document.getElementById('sec-stock')&&document.getElementById('sec-stock').classList.contains('on')){
     renderStockKPI();renderStockWarn();renderStockItems();
+    if(_stockLogMode==='count')renderStockCount();   // #570 ยอดระบบในหน้านับต้องรวมบิลที่เพิ่งรับเข้า ไม่งั้นส่วนต่างเดิมค้าง กดบันทึก = เกิน
   }
 }
 async function sendBackBill(){
@@ -15492,7 +15513,7 @@ function skcCntFootHtml(start,end){
   _skcWB=start===skcRange(skcKeyOf(today())).start?skcWrongBatches(start,end):[];
   const pe=skcRange(skcPrevKey()).end;
   _skcFdR={start,end};
-  return '<div id="skc-fdw"></div><div class="skc-cfoot" id="skc-cfoot"></div>'
+  return '<div id="skc-rcv"></div><div id="skc-fdw"></div><div class="skc-cfoot" id="skc-cfoot"></div>'
     +_skcWB.map((b,i)=>'<div class="skc-wb"><div><b>⚠️ ยอดนับวันที่ '+fD(b.date)+' · '+(b.logs.length+b.zero.length)+' รายการ</b><br>ถ้าเป็นใบนับของรอบที่แล้ว (นับเย็น '+fD(pe)+') ให้ย้ายไปลงรอบนั้น</div>'
       +'<button type="button" class="btn btn-p" onclick="skcMoveBatch('+i+')">↩️ ย้ายไปเป็นยอดนับ ณ '+fD(pe).replace(/\s\d{2}$/,'')+'</button></div>').join('')
     +(adj.length?'<div class="skc-adj"><div class="h">ปรับยอดจากการนับ · '+adj.length+' รายการ</div>'+adj.map(l=>{const v=parseFloat(l.qty)||0;
@@ -15539,8 +15560,30 @@ function skcFdWarn(){
     +'<br>'+(pp?'แก้เบอร์ในหน้าอาหารก่อน แล้วค่อยบันทึกยอดนับ':'สต็อกปรับแล้ว · แก้เบอร์ได้เฉพาะตั้งแต่ '+ds(addDaysStr(end,1)))
     +(m?'<br><button type="button" onclick="ovOpenPond('+Q+m.p.id+Q+','+Q+'feedhist'+Q+')">ดูอาหาร '+mpEsc(m.p.name)+'</button>':'')+'</div>';
 }
+// ══ #570 ลืมลงรับเข้า (พี่สั่ง 16 ธ.ค. 69) — ระบบเหลือ ≤0 แต่นับเจอของ มูลค่า ≥ RCV_MISS_MIN บาท (เกณฑ์ภายใน ไม่โชว์เงิน) ══
+//   ก่อนบันทึก = ลงบิลก่อน (วันที่บิลอยู่ในรอบ) ส่วนต่างหายเอง · บันทึกแล้ว = สต็อกถูกปรับไปแล้ว ถ้าลงบิลซ้ำ = เกิน ต้องลบยอดปรับก่อน
+//   ทดสอบ 5 พ.ย.–10 ธ.ค. 69: เตือน 4 ครั้ง (ปูนซิเมนต์ +95 · 7702S 2 ครั้ง · ยอยกระโหลก)
+const RCV_MISS_MIN=5000;
+function skcRcvWarn(){
+  const el=document.getElementById('skc-rcv');if(!el)return;el.innerHTML='';if(!_skcFdR)return;
+  const {start,end}=_skcFdR,IM={},G=(D.inventoryLog||[]);(D.inventoryItems||[]).forEach(i=>{if(i)IM[i.id]=i;});
+  const hit=(it,cur,d)=>it&&cur<=0&&d>0&&d*(+it.unitPrice||0)>=RCV_MISS_MIN;
+  const row=(it,cur,d)=>{const l=G.filter(x=>x&&x.itemId===it.id&&x.type==='in'&&x.date<=end).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+    return '<div><b>'+mpEsc(it.name)+' +'+skcN(d)+'</b> '+mpEsc(it.unit||'')+' · ระบบ '+skcN(cur)+(l?' · รับล่าสุด '+fD(l.date).replace(/\s\d{2}$/,'')+' '+skcN(parseFloat(l.qty)||0):'')+'</div>';};
+  const pend=Object.keys(_skcCnt).map(skcCntDiff).filter(x=>x&&hit(x.it,x.cur,x.d)),ids=new Set(pend.map(x=>x.it.id));
+  const done=G.filter(l=>l&&l.type==='adj'&&l.date>=start&&l.date<=end&&!ids.has(l.itemId)).map(l=>({it:IM[l.itemId],d:parseFloat(l.qty)||0,cur:Math.round(((parseFloat(l.balanceAfter)||0)-(parseFloat(l.qty)||0))*100)/100})).filter(x=>hit(x.it,x.cur,x.d));
+  const ds=fD(end).replace(/\s\d{2}$/,'');
+  el.innerHTML=(pend.length?'<div class="skc-fdw"><div class="h">⚠️ น่าจะลืมลงรับเข้า</div>'+pend.map(x=>row(x.it,x.cur,x.d)).join('')
+      +'ลงบิลก่อน (วันที่ไม่เกิน '+ds+') แล้วค่อยบันทึกยอดนับ<br><button type="button" onclick="skcRcvBill()">📷 ลงบิลรับของ</button></div>':'')
+    +(done.length?'<div class="skc-fdw"><div class="h">⚠️ น่าจะลืมลงรับเข้า · ปรับยอดไปแล้ว</div>'+done.map(x=>row(x.it,x.cur,x.d)).join('')
+      +'<b>เจอบิลแล้ว:</b> กด 🗑️ ลบยอดปรับก่อน ค่อยลงบิล · ไม่ลบ = สต็อกเกิน</div>':'');
+}
+function skcRcvBill(){
+  const d=_skcFdR?_skcFdR.end:today();openBillCapture();
+  const e=document.getElementById('bc-date');if(_billCap){_billCap.date=d;if(e)e.value=d;}
+}
 function skcCntFoot(){
-  skcFdWarn();
+  skcFdWarn();skcRcvWarn();
   const el=document.getElementById('skc-cfoot');if(!el)return;
   const L=Object.keys(_skcCnt).map(skcCntDiff).filter(Boolean);
   if(!L.length){el.innerHTML='<div class="skc-chint">กรอก "นับจริง" แล้วกดบันทึก — ยอดฟาร์มจะถูกปรับให้เท่ากับที่นับ</div>';return;}
