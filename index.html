@@ -5876,7 +5876,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 590;
+const APP_BUILD = 591;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -8849,7 +8849,8 @@ function cropHarvestResult(c){
   const allCount=caughtIncluded?rawCaught:(rawCaught+pt.count);
   const feed=(c.feedLog||[]).reduce((s,r)=>s+(parseFloat(r.totalFeed)||0),0);
   const out={...hr};
-  if(pt.kg>0){out._phAdj=true;out._phKg=pt.kg;out.totalWeightAll=allKg;}   // _phAdj = ธงบอก UI ว่าแถวนี้รวมพาเชียลแล้ว
+  if(pt.kg>0){out._phAdj=true;out._phKg=pt.kg;}   // _phAdj = ธงบอก UI ว่าแถวนี้รวมพาเชียลแล้ว
+  if(pt.kg>0||gradeKg(hr)>0)out.totalWeightAll=allKg;   // #595 รอบที่ไม่มีพาเชียลแต่มีเกรดพิเศษ (ฝอย/เสีย/ส้ม) ก็ต้องนับ — A.19 ปิด 7 ก.ย. 69 เคยขาด 161 กก.
   if(feed>0&&allKg>0)out.fcr=+(feed/allKg).toFixed(2);
   if(allCount>0){
     out.caught=Math.round(allCount);
