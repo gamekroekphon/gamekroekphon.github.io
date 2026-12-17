@@ -551,7 +551,11 @@ body.role-admin .mp-actions{display:flex!important;gap:2px;flex-wrap:wrap}
 .mpx-r>b{font-weight:800;white-space:nowrap}
 .mpx-hd{font-weight:800;font-size:calc(16px * var(--ui-scale));margin:10px 0 2px}
 .mpx-note{margin:6px 0;font-size:calc(16px * var(--ui-scale));font-weight:600;line-height:1.45;background:var(--sf2);border-radius:10px;padding:6px 10px}
-.mpx-upd{margin-top:12px;font-size:calc(13px * var(--ui-scale))}
+.mpx-upd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:calc(14.5px * var(--ui-scale));font-weight:700}
+.mpx-it .dt{margin-left:auto;white-space:nowrap;font-weight:600;font-size:calc(14px * var(--ui-scale))}
+.mpx-sort{display:flex;gap:8px;margin-bottom:12px}.mpx-sort button{flex:1;max-width:220px;min-height:44px;border:1.5px solid var(--bd);border-radius:12px;background:var(--sf);color:var(--tx);font:inherit;font-weight:700;cursor:pointer}.mpx-sort button.on{border-color:var(--p);background:var(--pl)}
+.mpx-df{border-radius:10px;margin:6px 0;padding:0 10px}.mpx-df .mpx-r{border-bottom:none}.mpx-df .mpx-note{background:none;padding:6px 0;margin:0}.mpx-df small{display:block;padding-top:6px;font-size:calc(13px * var(--ui-scale));font-weight:800}
+.mpx-df.new{background:var(--ob);border-left:4px solid var(--ok)}.mpx-df.new small{color:var(--ok)}.mpx-df.old{background:var(--db);border-left:4px solid var(--d)}.mpx-df.old small{color:var(--d)}.mpx-df.old :is(.mpx-r,.mpx-note,.mpx-hd){text-decoration:line-through}
 /* จัดการบ่อ (#416) — มือถือเป็นการ์ด · คอมเป็นตาราง */
 #mg-cards{display:none}
 @media(max-width:640px){#mg-tbl-card{display:none}#mg-cards{display:flex;flex-direction:column;gap:8px}}
@@ -5872,7 +5876,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 586;
+const APP_BUILD = 587;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -19443,7 +19447,25 @@ function initMedProto(){_mpDirty=false;_mpView='list';_mpTools=false;mpRender();
 // ── หน้า Protocol แบบอ่านง่าย (#415) — เปิดดูนานๆ ครั้งตอนมีคนถาม/นึกไม่ออก (พี่บอก) จึงเน้นอ่าน:
 //    list = รายชื่อหัวข้อทั้งหมดแบ่งกลุ่ม · read = หัวข้อเดียว ชื่อซ้าย ปริมาณขวา (mpFmt จัดจากข้อความเดิม ไม่แก้ข้อมูล)
 //    ปุ่มจัดการ (แก้ข้อความ/ชื่อ/ปักหมุด/เลื่อน/ย้ายกลุ่ม/ลบ) ซ่อนหลัง ✏️ แก้ ของ admin
-let _mpView='list',_mpTools=false;
+let _mpView='list',_mpTools=false,_mpSort='grp',_mpDiff=false;
+// #589 ดูของที่แก้ง่ายขึ้น: รายชื่อมีวันที่แก้ + เรียงตามแก้ล่าสุด · ในหัวข้อกดดูว่าแก้ตรงไหน (เทียบ prevText = ข้อความก่อนแก้วันล่าสุด)
+const MP_MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function mpWhen(t){   // "3 ธ.ค. 2569 09:29" → {k:เรียง, d:วันที่สั้น}
+  const m=String(t||'').match(/(\d{1,2})\s+(\S+)\s+(\d{4})/),h=String(t||'').match(/(\d{1,2}):(\d{2})/),mo=m?MP_MON.indexOf(m[2]):-1;if(mo<0)return{k:0,d:''};
+  return{k:((+m[3]*12+mo)*32+ +m[1])*1440+(h?+h[1]*60+ +h[2]:0),d:m[1]+' '+m[2]+(+m[3]===new Date().getFullYear()+543?'':' '+m[3].slice(2))};
+}
+function mpSetSort(v){_mpSort=v;mpRender();}
+function mpDiffToggle(){_mpDiff=!_mpDiff;mpRender();}
+function mpLines(t){return String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);}
+function mpSame(t){return mpLines(t).map(s=>s.replace(/\s+/g,' ')).join('\n');}
+function mpDiffHtml(a,b){   // เทียบทีละบรรทัด (LCS) · ช่องว่างต่างกัน = เหมือนเดิม
+  const A=mpLines(a),B=mpLines(b),k=s=>s.replace(/\s+/g,' '),n=A.length,m=B.length,T=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)T[i][j]=k(A[i])===k(B[j])?T[i+1][j+1]+1:Math.max(T[i+1][j],T[i][j+1]);
+  const out=[];let i=0,j=0,d=[],w=[];
+  const fl=()=>{if(d.length)out.push('<div class="mpx-df old"><small>เอาออก</small>'+mpFmt(d.join('\n'))+'</div>');if(w.length)out.push('<div class="mpx-df new"><small>ใหม่</small>'+mpFmt(w.join('\n'))+'</div>');d=[];w=[];};
+  while(i<n||j<m){if(i<n&&j<m&&k(A[i])===k(B[j])){fl();out.push(mpFmt(B[j]));i++;j++;}else if(j>=m||(i<n&&T[i+1][j]>=T[i][j+1]))d.push(A[i++]);else w.push(B[j++]);}
+  fl();return out.join('');
+}
 function mpFmt(t){
   const b=s=>mpEsc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
   const row=(n,a,v)=>'<div class="mpx-r"><span>'+(n?'<i>'+n+'.</i>':'')+b(a)+'</span>'+(v?'<b>'+b(v)+'</b>':'')+'</div>';
@@ -19463,12 +19485,14 @@ function mpRender(){
   const canEdit=mpCanEdit();
   _mpDirty=false;
   if(_mpView!=='read'||!list[_mpCur]){
-    el.innerHTML=groups.map(g=>{
-      const items=list.map((x,i)=>({x,i})).filter(o=>o.x.grp===g.key);
+    const all=list.map((x,i)=>({x,i,w:mpWhen(x.updatedAt)})),row=o=>'<button type="button" class="mpx-it" onclick="mpGo('+o.i+')"><span>'+mpEsc(o.x.title||'(ไม่มีชื่อ)')+'</span><span class="dt">'+mpEsc(o.w.d)+'</span><span class="ar">›</span></button>';
+    el.innerHTML='<div class="mpx-sort"><button type="button" class="'+(_mpSort==='grp'?'on':'')+'" onclick="mpSetSort(\'grp\')">แบ่งกลุ่ม</button><button type="button" class="'+(_mpSort==='new'?'on':'')+'" onclick="mpSetSort(\'new\')">🕒 แก้ล่าสุด</button></div>'
+    +(_mpSort==='new'?'<div class="mpx-grp">'+all.sort((a,b)=>b.w.k-a.w.k||a.i-b.i).map(row).join('')+'</div>':groups.map(g=>{
+      const items=all.filter(o=>o.x.grp===g.key);
       return '<div class="mpx-grp"><div class="mpx-gt mpx-'+mpEsc(g.key)+'">'+mpEsc(g.title)+'</div>'
-        +(items.length?items.map(o=>'<button type="button" class="mpx-it" onclick="mpGo('+o.i+')"><span>'+mpEsc(o.x.title||'(ไม่มีชื่อ)')+'</span><span class="ar">›</span></button>').join('')
+        +(items.length?items.map(row).join('')
           :'<div class="mpx-empty">ยังไม่มีหัวข้อ</div>')+'</div>';
-    }).join('')+(canEdit?'<button class="btn btn-s" type="button" onclick="mpAdd()">+ เพิ่มหัวข้อ</button>':'');
+    }).join(''))+(canEdit?'<button class="btn btn-s" type="button" onclick="mpAdd()">+ เพิ่มหัวข้อ</button>':'');
     return;
   }
   const cur=list[_mpCur],g=groups.find(x=>x.key===cur.grp)||groups[0];
@@ -19480,12 +19504,13 @@ function mpRender(){
     +'<button type="button" onclick="mpMove(1)" aria-label="เลื่อนลง">↓</button>'
     +'<button type="button" onclick="mpMoveGroup()">🔀 ย้ายกลุ่ม</button>'
     +'<button type="button" class="danger" onclick="mpDel()">🗑️ ลบ</button></div>':'';
+  const has=cur.prevText!=null&&mpSame(cur.prevText)!==mpSame(cur.text),df=has&&_mpDiff;
   el.innerHTML='<button type="button" class="mpx-back" onclick="mpBack()">‹ กลับ</button>'
     +'<div class="mpx-card"><div class="mpx-ttl"><span>'+mpEsc(cur.title||'—')+'</span>'
     +(canEdit?'<button type="button" class="mpx-ed'+(_mpTools?' on':'')+'" onclick="mpToolsToggle()">✏️ แก้</button>':'')+'</div>'
     +'<span class="mpx-gtag mpx-'+mpEsc(g.key)+'">'+mpEsc(g.title)+'</span>'+tools
-    +'<div class="mpx-body">'+(mpFmt(cur.text)||'<div class="mpx-note">ยังไม่มีข้อความ</div>')+'</div>'
-    +(cur.updatedAt?'<div class="mpx-upd">แก้ล่าสุด '+mpEsc(cur.updatedAt)+' · '+mpEsc(cur.updatedBy||'-')+'</div>':'')
+    +(cur.updatedAt?'<div class="mpx-upd"><span>🕒 แก้ล่าสุด '+mpEsc(mpWhen(cur.updatedAt).d||cur.updatedAt)+' · '+mpEsc(cur.updatedBy||'-')+'</span>'+(has?'<button type="button" class="mpx-ed'+(df?' on':'')+'" onclick="mpDiffToggle()">'+(df?'ดูแบบปกติ':'ดูว่าแก้อะไร')+'</button>':'')+'</div>':'')
+    +'<div class="mpx-body">'+(df?mpDiffHtml(cur.prevText,cur.text):mpFmt(cur.text)||'<div class="mpx-note">ยังไม่มีข้อความ</div>')+'</div>'
     +'</div>';
 }
 function mpBack(){_mpView='list';_mpTools=false;mpRender();window.scrollTo(0,0);}
@@ -19501,6 +19526,7 @@ function mpGoGroup(key){
   mpRender();
 }
 function mpGo(i){
+  _mpDiff=false;
   // เตือนก่อนสลับแท็บถ้ายังไม่บันทึก — textarea ถูกเขียนทับตอน render ข้อความที่พิมพ์จะหายเงียบๆ
   if(_mpDirty&&mpCanEdit()&&!confirm('หัวข้อนี้ยังไม่ได้บันทึก — ออกไปแล้วข้อความที่พิมพ์จะหาย ยืนยันหรือไม่?'))return;
   _mpCur=i;_mpView='read';_mpTools=false;
@@ -19533,10 +19559,14 @@ function mpExpandSave(){
   if(!mpCanEdit())return;
   const list=mpList(),cur=list[_mpCur];if(!cur)return;
   const ta=document.getElementById('mp-ta-big');if(!ta)return;
-  cur.text=ta.value.trim();
+  const nt=ta.value.trim(),od=cur.text||'';
+  if(nt!==od){   // ไม่ได้แก้อะไร = ไม่ขยับวันที่ · แก้หลายครั้งวันเดียวกัน = เทียบกับก่อนแก้ครั้งแรกของวัน
+  if(od.trim()&&mpSame(od)!==mpSame(nt)&&!(cur.prevText!=null&&cur.prevDay===today())){cur.prevText=od;cur.prevDay=today();}
+  cur.text=nt;
   cur.updatedAt=new Date().toLocaleString('th-TH',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
   cur.updatedBy=curUserLabel();
-  save();_mpDirty=false;
+  save();}
+  _mpDirty=false;_mpDiff=false;
   const modal=document.getElementById('mpExpandModal');if(modal)modal.classList.remove('on');
   mpRender();renderOvMedProtocol();
   showMsg('mp-msg','ok','✅ บันทึกหัวข้อ "'+cur.title+'" แล้ว');
