@@ -6001,7 +6001,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 582;
+const APP_BUILD = 583;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -22240,10 +22240,12 @@ function renderLabTable(){
 // ══════ #583 รูปใบตรวจส่งไลน์ (พี่สั่ง 17 ธ.ค. 69) — โมกรอกแอปครั้งเดียว ไม่ต้องเขียนมือ+ถ่ายรูป ══════
 //    ใช้ผลที่บันทึกแล้วเท่านั้น · "ครั้งก่อน → วันนี้" เทียบใบเต็มก่อนหน้าในรอบเดียวกัน · แดง/เขียว = กติกาเดียวกับการ์ดแล็บหน้าบ่อ (LAB_CMP ≥5 จุด / เชื้อ ≥2 เท่า)
 //    ค่าน้ำดึงจากหน้าน้ำ + บอกวันที่วัดจริงทุกค่า (เดิมโมลอกค่าเก่าลงใบโดยไม่มีวันที่) · ไม่มีผลเชื้อ = "รอผลเชื้อ" · ไม่มีเงินในรูป
-const LBS_SEC=[['🦐 ขา · เหงือก · ลำไส้ (%)',['legFil','legZoo','legBlack','gillFil','gillZoo','gillSed','gillRust','gillWound','gillHemo','gillPhago','crystal','gutInflam']],
-  ['ขี้กุ้ง (%)',['poopCell','poopAtm','poopGrit','poopMeal','poopStarch','poopHull','poopPlk','poopEpi','poopRun','poopEhp']],
-  ['ตับ (%)',['lipidDroplet','hepClump','hepStress','hepYel','hepShrink','hepAtm','hepMelanin','hepRun','hepSpin','ehpLarva','ehp']]];
-const LBS_LB={gutInflam:'ลำไส้อักเสบ',lipidDroplet:'เม็ดไขมันรวม',ehpLarva:'EHP ตัวอ่อน',ehp:'EHP สปอร์',...Object.fromEntries(LAB_X.map(([k,l])=>[k,k.startsWith('poop')?l.replace('ขี้ ',''):k.startsWith('hep')?l.replace(/ ?ตับ$/,''):l]))};
+// พี่สั่ง 17 ธ.ค. 69 "ต้องการข้อมูลทุกช่องที่กรอก" — 0 ก็ต้องขึ้นเป็นแถวของตัวเอง ห้ามยุบรวม · หัวข้อ 1–6 ตามใบ
+const LBS_SEC=[['1. ขาว่ายน้ำ (%)',['legFil','legZoo','legBlack']],['2. เหงือก (%)',['gillFil','gillZoo','gillSed','gillRust','gillWound','gillHemo','gillPhago']],
+  ['3. คาราเปซ · 4. ผนังลำไส้ (%)',['crystal','gutInflam']],
+  ['5. ขี้กุ้ง (%)',['poopCell','poopAtm','poopGrit','poopMeal','poopStarch','poopHull','poopPlk','poopEpi','poopRun','poopEhp']],
+  ['6. ตับ (%)',['lipidDroplet','hepClump','hepStress','hepYel','hepShrink','hepAtm','hepMelanin','hepRun','hepSpin','ehpLarva','ehp']]];
+const LBS_LB={gutInflam:'ลำไส้อักเสบ',lipidDroplet:'เม็ดไขมันรวม',ehpLarva:'EHP ตัวอ่อน',ehp:'EHP สปอร์',...Object.fromEntries(LAB_X.map(([k,l])=>[k,l.replace(/^(ขา|เหงือก|ขี้) /,'').replace(k.startsWith('hep')&&k!=='hepShrink'?/ ?ตับ$/:/$^/,'')]))};
 const LBS_WQ=[['ph','pH'],['ca','Ca'],['nh4','NH₄'],['alk','Alkaline'],['mg_','Mg'],['no2','NO₂'],['sal','Sal'],['hard','Hardness'],['no3','NO₃']];
 function labWqAt(p,d){const st=p.startDate||'';   // ค่าล่าสุดของแต่ละตัว ไม่เกิน 14 วัน พร้อมวันที่วัดจริง
   return d<st?[]:LBS_WQ.map(([k,l])=>{const R=(p.records||[]).filter(x=>x&&x.date&&x.date<=d&&(!st||x.date>=st)&&dDiff(x.date,d)<=14).sort((a,b)=>b.date.localeCompare(a.date));
@@ -22267,15 +22269,11 @@ function labSheetHtml(p,r){
   const d=labSheetData(p,r),sh=x=>fD(x).replace(/\s\d{2}$/,''),pv=d.pv,age=recAge(p,r);
   const val=(k,f)=>{const v=lbsNum(r[k]),q=pv?lbsNum(pv[k]):null;if(v==null)return'<b class="no">–</b>';
     return(q!=null?'<i>'+f(q)+'</i><u>→</u>':'')+'<b class="'+lbsMove(k,v,q)+'">'+f(v)+'</b>';};
-  let h='<div class="lbs"><div class="lbs-h"><div><div class="t">ใบตรวจสุขภาพกุ้ง · ตะวันฟาร์ม</div><div class="d">'+fD(r.date)+(r.time?' · '+mpEsc(r.time)+' น.':'')+(age>0?' · อายุ '+age+' วัน':'')+(r.shWeight>0?'<br>ตัวที่ตรวจ '+(+r.shWeight)+' กรัม'+(r.shLen>0?' · '+(+r.shLen)+' ซม.':'')+' · ไซส์ '+labSize(r.shWeight):d.sm?'<br>ไซส์ '+(+d.sm.plCount)+' ตัว/กก. (สุ่ม '+sh(d.sm.date)+')':'')+'</div></div><div class="p">'+mpEsc(p.name)+'</div></div>';
+  let h='<div class="lbs"><div class="lbs-h"><div><div class="t">ใบตรวจสุขภาพกุ้ง · ตะวันฟาร์ม</div><div class="d">'+fD(r.date)+(r.time?' · '+mpEsc(r.time)+' น.':'')+(age>0?' · อายุ '+age+' วัน':'')+(r.shWeight>0||r.shLen>0?'<br>'+[r.shWeight>0?'น้ำหนัก '+(+r.shWeight)+' กรัม':'',r.shLen>0?'ยาว '+(+r.shLen)+' ซม.':'',r.shWeight>0?'ไซส์ '+labSize(r.shWeight):''].filter(Boolean).join(' · '):d.sm?'<br>ไซส์ '+(+d.sm.plCount)+' ตัว/กก. (สุ่ม '+sh(d.sm.date)+')':'')+(r.date>=(p.startDate||'9')&&p.stock?'<br>'+(p.size?p.size+' ไร่ · ':'')+'ปล่อย '+(+p.stock).toLocaleString('en-US')+' ตัว':'')+'</div></div><div class="p">'+mpEsc(p.name)+'</div></div>';
   h+='<div class="lbs-s">'+(LAB_ST[r.labStatus]?'<span class="st '+r.labStatus+'">'+LAB_ST[r.labStatus]+'</span>':'')+(pv?'<span>เทียบกับ '+sh(pv.date)+' · <b class="bad">แดง</b> = แย่ลง · <b class="good">เขียว</b> = ดีขึ้น</span>':'')+'</div>';
   if(d.main){
-    const zero=[];LBS_SEC.forEach(([t,ks],i)=>{if(!labHas(r,ks))return;const S=[];
-      ks.forEach(k=>{const v=lbsNum(r[k]),q=pv?lbsNum(pv[k]):null,tx=k==='ehp'&&typeof r.ehp==='string'&&EHP_LBL[r.ehp];
-        if(v===0&&!q){zero.push((i===1?'ขี้ ':k==='ehp'?'ตับ ':'')+LBS_LB[k]);return;}
-        if(v!=null||tx)S.push('<div><span>'+LBS_LB[k]+'</span><em>'+(tx?'<b>'+mpEsc(tx)+'</b>':val(k,x=>x))+'</em></div>');});
+    LBS_SEC.forEach(([t,ks])=>{const S=ks.filter(k=>r[k]!=null&&r[k]!=='').map(k=>'<div><span>'+LBS_LB[k]+'</span><em>'+(k==='ehp'&&typeof r.ehp==='string'&&EHP_LBL[r.ehp]?'<b>'+mpEsc(EHP_LBL[r.ehp])+'</b>':val(k,x=>x))+'</em></div>');
       if(S.length)h+='<div class="lbs-t">'+t+'</div><div class="lbs-g">'+S.join('')+'</div>';});
-    if(zero.length)h+='<div class="lbs-l">ไม่พบ (0): '+zero.join(' · ')+'</div>';
     if(r.hepato)h+='<div class="lbs-l">ลักษณะตับ: <b>'+mpEsc(HEPATO_LBL[r.hepato]||r.hepato)+'</b></div>';
     const C=[['น้ำ',['tcbsYellow','tcbsGreen','waterLb','tvc']],['ตับ',['hepatoYellow','hepatoGreen','hepLb','tvcHepato']],['ขี้',['poopY','poopG','poopLb','poopTot']],['กระเพาะ',['gasY','gasG','gasLb','gasTot']]],any=labHas(r,C.flatMap(x=>x[1])),lb=labHas(r,C.map(x=>x[1][2]));
     const rw=C.filter((x,i)=>i<2||labHas(r,x[1])),ix=lb?[0,1,2,3]:[0,1,3],hd=['🟡 Y','🟢 G','LB','Total'];
@@ -22285,7 +22283,7 @@ function labSheetHtml(p,r){
   }
   if(d.pk){const t=lbsNum(r.plkTotal);
     h+='<div class="lbs-t">🌿 แพลงก์ตอน'+(t!=null?' '+t+'%':'')+(d.pkPv&&lbsNum(d.pkPv.plkTotal)!=null&&t!=null?' <small>('+sh(d.pkPv.date)+' = '+lbsNum(d.pkPv.plkTotal)+'%)</small>':'')+'</div>'
-      +'<div class="lbs-l">'+LAB_PLK.slice(1).filter(([k])=>lbsNum(r[k])!=null).map(([k,l])=>l+' <b>'+lbsNum(r[k])+'</b>').join(' · ')+(r.plkKinds?'<br>'+mpEsc(r.plkKinds):'')+'</div>';}
+      +'<div class="lbs-g">'+LAB_PLK.slice(1).filter(([k])=>lbsNum(r[k])!=null).map(([k,l])=>'<div><span>'+l+'</span><em>'+(d.pkPv&&lbsNum(d.pkPv[k])!=null?'<i>'+lbsNum(d.pkPv[k])+'</i><u>→</u>':'')+'<b>'+lbsNum(r[k])+'</b></em></div>').join('')+'</div>'+(r.plkKinds?'<div class="lbs-l">'+mpEsc(r.plkKinds)+'</div>':'');}
   if(d.wq.length)h+='<div class="lbs-t">💧 คุณภาพน้ำ</div><div class="lbs-q">'+d.wq.map(x=>'<div><span>'+x.l+'</span><b>'+x.v.toLocaleString('en-US')+'</b><small class="'+(x.d!==r.date?'old':'')+'">'+'วัด '+sh(x.d)+'</small></div>').join('')+'</div>';
   if(r.weather)h+='<div class="lbs-l">สภาพอากาศ: '+mpEsc(r.weather)+'</div>';
   if(String(r.notes||'').trim())h+='<div class="lbs-t">📝 สรุปและเสนอแนะ</div><div class="lbs-l">'+mpEsc(r.notes)+'</div>';
