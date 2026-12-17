@@ -4799,10 +4799,10 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
         </div>
         <div class="lb-sect-hdr">🪣 สูตรหมัก</div>
         <div class="pbx-2">
+          <div class="fg"><label class="fl" for="pbx-hrs">⏱️ หมัก (ชั่วโมง) *</label><input type="number" inputmode="decimal" min="0" step="any" class="fi" id="pbx-hrs" placeholder="ไม่ได้หมัก = 0"></div>
           <div class="fg"><label class="fl" for="pbx-dose">จุลินทรีย์ (<span id="pbx-u">ถุง</span>)</label><input type="number" inputmode="decimal" min="0" step="any" class="fi" id="pbx-dose"></div>
           <div class="fg"><label class="fl" for="pbx-bb">บี บลูม (ถุง)</label><input type="number" inputmode="decimal" min="0" step="any" class="fi" id="pbx-bb"></div>
           <div class="fg"><label class="fl" for="pbx-water">น้ำ (ลิตร)</label><input type="number" inputmode="decimal" min="0" step="any" class="fi" id="pbx-water"></div>
-          <div class="fg"><label class="fl" for="pbx-hrs">หมักกี่ชั่วโมง</label><input type="number" inputmode="decimal" min="0" step="any" class="fi" id="pbx-hrs"></div>
         </div>
         <div class="lb-sect-hdr">🔬 ผลส่องกล้อง</div>
         <div class="pbx-2">
@@ -4810,10 +4810,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
           <div class="fg"><label class="fl" for="pbx-move">เคลื่อนที่ (%)</label><input type="number" inputmode="decimal" min="0" max="100" step="any" class="fi" id="pbx-move"></div>
         </div>
         <div class="fg"><span class="fl">เชื้อรา</span><div class="pbx-seg" id="pbx-fungus"><button type="button" data-v="no" onclick="pbxFungus('no')">ไม่พบ</button><button type="button" data-v="yes" onclick="pbxFungus('yes')">พบ</button></div></div>
-        <div class="pbx-2">
-          <div class="fg"><label class="fl" for="pbx-lot">ล็อต</label><input type="text" class="fi" id="pbx-lot"></div>
-          <div class="fg"><label class="fl" for="pbx-note">หมายเหตุ</label><input type="text" class="fi" id="pbx-note"></div>
-        </div>
+        <div class="fg"><label class="fl" for="pbx-note">หมายเหตุ</label><input type="text" class="fi" id="pbx-note"></div>
         <div style="display:flex;gap:10px"><button class="btn btn-p" id="pbx-save" onclick="saveProbio()">💾 บันทึก</button><button class="btn btn-s" onclick="pbxClear()">↺ ล้าง</button></div>
         <div id="pbx-msg"></div>
       </div>
@@ -6002,7 +5999,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 584;
+const APP_BUILD = 585;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -22402,8 +22399,9 @@ function deleteLab(pid,id){
   save();renderLabTable();renderLabAll();renderOv();
 }
 // ══════ 🧫 ตรวจจุลินทรีย์ (#581 พี่สั่ง 17 ธ.ค. 69) — โมส่องกล้องถังหมัก: พบ% · เคลื่อนที่% · เชื้อรา ══════
-//    D.probioChecks = {id,date,itemId,itemName,dose,doseU,water,bb,hrs,found,move,fungus:'no'|'yes'|'',lot,note,by} · avg:true = ค่าเฉลี่ยเก่าของโม
-//    ว่าง = ไม่รู้/ไม่ได้ดู (null) · 0 = ศูนย์จริง · ลูกศรเทียบครั้งก่อนเฉพาะสูตรเดียวกัน (น้ำ + บี บลูม เท่ากัน) · ไม่มีเกณฑ์ดี/ไม่ดี เพราะฟาร์มยังไม่ได้ตั้ง
+//    D.probioChecks = {id,date,itemId,itemName,dose,doseU,water,bb,hrs,found,move,fungus:'no'|'yes'|'',note,by} · avg:true = ค่าเฉลี่ยเก่าของโม
+//    #587 (17 ธ.ค. 69) ชั่วโมงหมักบังคับกรอกตอนเพิ่มใหม่ · เลิกช่องล็อต (ค่าเก่ายังอยู่ใน r.lot ไม่แสดง)
+//    ว่าง = ไม่รู้/ไม่ได้ดู (null) · 0 = ศูนย์จริง · ลูกศรเทียบครั้งก่อนเฉพาะสูตรเดียวกัน (น้ำ + บี บลูม + ชั่วโมงหมัก เท่ากัน) · ไม่มีเกณฑ์ดี/ไม่ดี เพราะฟาร์มยังไม่ได้ตั้ง
 let _pbxEdit='',_pbxOpen={},_pbxImp=null,_pbxImpMsg='';
 const PBX_SHOW=3;
 function pbxArr(){if(!Array.isArray(D.probioChecks))D.probioChecks=[];return D.probioChecks;}
@@ -22433,7 +22431,7 @@ function pbxItem(){   // เลือกตัวแล้วเติมสู�
   pbxSet('dose',l&&l.doseU===((it&&it.unit)||'')?l.dose:'');pbxSet('water',l&&l.water);pbxSet('bb',l&&l.bb);
 }
 function pbxClear(){
-  _pbxEdit='';['item','dose','bb','water','hrs','found','move','lot','note'].forEach(k=>pbxSet(k,''));pbxFungus('');pbxSet('date',today());syncDateHint(document.getElementById('pbx-date'));
+  _pbxEdit='';['item','dose','bb','water','hrs','found','move','note'].forEach(k=>pbxSet(k,''));pbxFungus('');pbxSet('date',today());syncDateHint(document.getElementById('pbx-date'));
   document.getElementById('pbx-u').textContent='ถุง';document.getElementById('pbx-ft').textContent='📝 บันทึกผลส่องกล้อง';document.getElementById('pbx-msg').innerHTML='';
 }
 function saveProbio(){
@@ -22443,8 +22441,10 @@ function saveProbio(){
   const n=k=>labNum('pbx-'+k),found=n('found'),move=n('move');
   if(found==null&&move==null){showMsg('pbx-msg','warn','ใส่ พบจุลินทรีย์ หรือ เคลื่อนที่ ก่อน');return;}
   if([found,move].some(v=>v!=null&&(v<0||v>100))){showMsg('pbx-msg','warn','% ต้องอยู่ระหว่าง 0–100');return;}
+  const o0=_pbxEdit&&pbxArr().find(r=>r.id===_pbxEdit);
+  if(n('hrs')==null&&!(o0&&o0.hrs==null)){showMsg('pbx-msg','warn','ใส่ชั่วโมงหมักก่อน (ไม่ได้หมัก = 0)');document.getElementById('pbx-hrs').focus();return;}
   if([n('dose'),n('bb'),n('water'),n('hrs')].some(v=>v!=null&&v<0)){showMsg('pbx-msg','warn','ตัวเลขติดลบไม่ได้');return;}
-  const o={date:d,itemId:it.id,itemName:it.name,dose:n('dose'),doseU:it.unit||'',water:n('water'),bb:n('bb'),hrs:n('hrs'),found,move,fungus:pbxFungusGet(),lot:document.getElementById('pbx-lot').value.trim(),note:document.getElementById('pbx-note').value.trim()};
+  const o={date:d,itemId:it.id,itemName:it.name,dose:n('dose'),doseU:it.unit||'',water:n('water'),bb:n('bb'),hrs:n('hrs'),found,move,fungus:pbxFungusGet(),note:document.getElementById('pbx-note').value.trim()};
   const L=pbxArr(),old=_pbxEdit&&L.find(r=>r.id===_pbxEdit);
   if(_pbxEdit&&!old){_pbxEdit='';showMsg('pbx-msg','warn','รายการนี้ถูกลบไปแล้ว · กดบันทึกอีกครั้ง = เพิ่มใหม่');document.getElementById('pbx-ft').textContent='📝 บันทึกผลส่องกล้อง';return;}
   if(old)Object.assign(old,o,{editedBy:curUserLabel()});
@@ -22455,7 +22455,7 @@ function editProbio(id){
   const r=pbxArr().find(x=>x.id===id);if(!r)return;
   _pbxEdit=id;pbxFillItems();
   const s=document.getElementById('pbx-item');s.value=r.itemId||'';if(s.selectedIndex<0)s.value='';pbxItem();
-  ['date','dose','bb','water','hrs','found','move','lot','note'].forEach(k=>pbxSet(k,r[k]));pbxFungus(r.fungus||'');syncDateHint(document.getElementById('pbx-date'));
+  ['date','dose','bb','water','hrs','found','move','note'].forEach(k=>pbxSet(k,r[k]));pbxFungus(r.fungus||'');syncDateHint(document.getElementById('pbx-date'));
   document.getElementById('pbx-ft').textContent='✏️ แก้ '+r.itemName+' · '+fD(r.date);
   document.getElementById('pbx-form').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -22475,12 +22475,12 @@ function pbxRecipe(r){
   return a.join(' + ').replace(' + หมัก',' · หมัก');
 }
 function pbxRow(r,pv){
-  const same=pv&&!r.avg&&!pv.avg&&r.move!=null&&pv.move!=null&&r.water!=null&&r.bb!=null&&r.water===pv.water&&r.bb===pv.bb;
+  const same=pv&&!r.avg&&!pv.avg&&r.move!=null&&pv.move!=null&&r.water!=null&&r.bb!=null&&r.water===pv.water&&r.bb===pv.bb&&(r.hrs==null||pv.hrs==null||r.hrs===pv.hrs);
   const ar=same?(r.move>pv.move?'↑ จาก '+pbxN(pv.move):r.move<pv.move?'↓ จาก '+pbxN(pv.move):'= เท่าเดิม'):'';
   const d=[];if(r.avg)d.push('<b>ค่าเฉลี่ยเก่า</b>');const rc=pbxRecipe(r);if(rc)d.push(mpEsc(rc));
   if(r.found!=null)d.push('พบ '+pbxN(r.found)+'%');
   if(r.fungus==='yes')d.push('<span class="f">พบเชื้อรา</span>');else if(r.fungus==='no')d.push('ไม่พบรา');
-  if(r.lot)d.push('ล็อต '+mpEsc(r.lot));if(r.note)d.push(mpEsc(r.note));
+  if(r.note)d.push(mpEsc(r.note));
   return'<div class="pbx-r"><b>'+(r.avg?'ถึง ':'')+fD(r.date).replace(/ \d+$/,'')+'</b><div class="pbx-bar"><i style="width:'+Math.max(0,Math.min(100,r.move||0))+'%"></i></div><span class="pbx-mv">'+(r.move==null?'-':pbxN(r.move)+'%')+'</span><span class="pbx-ar">'+ar+'</span>'
     +'<span class="pbx-act"><button type="button" class="btn btn-s" aria-label="แก้" onclick="editProbio(\''+r.id+'\')">✏️</button> <button type="button" class="btn btn-s" aria-label="ลบ" onclick="deleteProbio(\''+r.id+'\')">🗑️</button></span>'
     +'<div class="pbx-d">'+d.join(' · ')+'</div></div>';
