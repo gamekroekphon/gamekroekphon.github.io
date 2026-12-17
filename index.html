@@ -5876,7 +5876,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 588;
+const APP_BUILD = 589;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -19021,7 +19021,7 @@ const AI_FINAL_NOTE='ครบจำนวนรอบดึงข้อมู�
 let _aiBusy=false,_aiDeep=false,_aiMonth=null,_aiAbort=null;   // ไม่มีปุ่มคำถามลัด (พี่สั่ง — กันกดเล่นเสียเงิน)
 const AI_PH_TOPICS=['water','color','feed','dead','sample','lab','fill','used','harvest'];   // #552 pond_history
 const AI_PH_UNITS='phM/phA=pH เช้า/บ่าย tM/tA=อุณหภูมิ doM/doA=DO · age=อายุกุ้ง (วันลงกุ้ง=1) · feed_per_100k=กก./แสน · used=ของที่ลงบ่อ ไม่รวมอาหาร · ค่าที่ไม่มีในแถว = ไม่ได้วัด/ไม่มีบันทึก (ไม่ใช่ศูนย์) · รอบเก่าบางรอบไม่มีบันทึกกุ้งตาย';
-const AI_TOOL_LBL={farm_overview:'ภาพรวมทุกบ่อ',pond_detail:'ข้อมูลบ่อ',pond_timeline:'ไทม์ไลน์บ่อ',pond_history:'ประวัติหลายบ่อ',closed_crops:'รอบที่ปิดแล้ว',stock_items:'สินค้าสต็อก',stock_usage:'การเบิกของ',harvests:'การจับกุ้ง',farm_protocols:'Protocol เวชภัณฑ์',lab_vs_usage:'ผลแล็บ × ของที่ใช้',palm_summary:'สวนปาล์ม'};
+const AI_TOOL_LBL={farm_overview:'ภาพรวมทุกบ่อ',pond_detail:'ข้อมูลบ่อ',pond_timeline:'ไทม์ไลน์บ่อ',pond_history:'ประวัติหลายบ่อ',closed_crops:'รอบที่ปิดแล้ว',stock_items:'สินค้าสต็อก',stock_usage:'การเบิกของ',harvests:'การจับกุ้ง',farm_protocols:'Protocol เวชภัณฑ์',lab_vs_usage:'ผลแล็บ × ของที่ใช้',probio_checks:'ตรวจจุลินทรีย์',palm_summary:'สวนปาล์ม'};
 function aiR(n,d){n=parseFloat(n);if(!isFinite(n))return null;const k=Math.pow(10,d||0);return Math.round(n*k)/k;}
 function aiNorm(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
 function aiFindPond(name){const k=aiNorm(name),num=(String(name||'').match(/\d+/)||[''])[0];   // #461 รับ 13 · บ่อ 13 · เอ13
@@ -19186,6 +19186,15 @@ const AI_TOOLS={
     if(pd)res.pond_intervals=luIntervals(pd.id).slice(-6).map(x=>({from:x.a.date,to:x.b.date,lab_from:Object.fromEntries(LU_MET.map(([k])=>[k,luVal(x.a,k)])),lab_to:Object.fromEntries(LU_MET.map(([k])=>[k,luVal(x.b,k)])),
       used:x.use.slice(0,15).map(u=>({item:u.name,cat:LU_CAT_LBL[u.cat],qty:aiR(u.qty,1),unit:u.unit}))}));
     return res;
+  },
+  probio_checks(a){   // #593 หน้าตรวจจุลินทรีย์ — เทียบครั้งก่อนด้วยกติกาเดียวกับลูกศรบนหน้า (pbxSame)
+    const q=String(a.item||'').trim().toLowerCase(),IM={},G={};(D.inventoryItems||[]).forEach(i=>{if(i)IM[i.id]=i.name;});
+    (Array.isArray(D.probioChecks)?D.probioChecks:[]).slice().sort(pbxSort).forEach(r=>{(G[pbxKey(r)]=G[pbxKey(r)]||[]).push(r);});
+    const items=Object.entries(G).map(([k,L])=>({item:IM[k]||L[L.length-1].itemName,count:L.length,last_date:L[L.length-1].date,
+      checks:L.map((r,i)=>aiClean({date:r.date,old_average:r.avg||null,moving_pct:r.move,found_pct:r.found,fungus:r.fungus==='yes'?'พบ':r.fungus==='no'?'ไม่พบ':null,
+        hours:r.hrs,dose:r.dose!=null?pbxN(r.dose)+' '+(r.doseU||'ถุง'):null,water_l:r.water,bbloom_bags:r.bb,prev_same_recipe_moving_pct:pbxSame(r,L[i-1])?L[i-1].move:null,note:r.note})).reverse().slice(0,20)}))
+      .filter(g=>!q||String(g.item).toLowerCase().includes(q)).sort((x,y)=>y.last_date.localeCompare(x.last_date));
+    return{count:items.reduce((n,g)=>n+g.count,0),items,note:'moving_pct = % เซลล์ที่เคลื่อนที่ · hours = ชั่วโมงหมัก (ไม่มีช่อง = ไม่ได้จด · 0 = ไม่ได้หมัก) · prev_same_recipe_moving_pct = ครั้งก่อนที่สูตรเดียวกัน เทียบได้เฉพาะเมื่อมีช่องนี้ · ฟาร์มยังไม่มีเกณฑ์ดี/ไม่ดี'};
   },
   farm_protocols(a){
     const q=String(a.query||'').trim().toLowerCase();
@@ -21415,8 +21424,9 @@ function pbxRecipe(r){
   if(r.hrs!=null)a.push('หมัก '+pbxN(r.hrs)+' ชม.');
   return a.join(' + ').replace(' + หมัก',' · หมัก');
 }
+function pbxSame(r,pv){return !!(pv&&!r.avg&&!pv.avg&&r.move!=null&&pv.move!=null&&r.water!=null&&r.bb!=null&&r.water===pv.water&&r.bb===pv.bb&&(r.hrs==null||pv.hrs==null||r.hrs===pv.hrs));}   // เทียบกันได้ = สูตรเดียวกัน (หน้า + ตะวัน AI ใช้ตัวเดียวกัน)
 function pbxRow(r,pv){
-  const same=pv&&!r.avg&&!pv.avg&&r.move!=null&&pv.move!=null&&r.water!=null&&r.bb!=null&&r.water===pv.water&&r.bb===pv.bb&&(r.hrs==null||pv.hrs==null||r.hrs===pv.hrs);
+  const same=pbxSame(r,pv);
   const ar=same?(r.move>pv.move?'↑ จาก '+pbxN(pv.move):r.move<pv.move?'↓ จาก '+pbxN(pv.move):'= เท่าเดิม'):'';
   const d=[];if(r.avg)d.push('<b>ค่าเฉลี่ยเก่า</b>');const rc=pbxRecipe(r);if(rc)d.push(mpEsc(rc));
   if(r.found!=null)d.push('พบ '+pbxN(r.found)+'%');
