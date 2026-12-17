@@ -5876,7 +5876,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 587;
+const APP_BUILD = 588;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -19136,12 +19136,13 @@ const AI_TOOLS={
     (D.ponds||[]).forEach(p=>{if(a.pond&&aiNorm(p.name)!==aiNorm(a.pond))return;
       (p.cropHistory||[]).forEach((c,ci)=>{if(!c||!c.closeDate)return;if(yb&&parseInt(histRecYear(c))!==yb)return;
         const s=getCloseSummary(p,ci)||{};
-        out.push(aiClean({pond:p.name,label:cropLbl(p,c),start:c.startDate,close:c.closeDate,days:s.ageDays,hatchery:s.hatchery,hatch_pond:c.hatchPond,stock_order:s.stock,
+        out.push(aiClean({pond:p.name,label:cropLbl(p,c),start:c.startDate,close:c.closeDate,days:s.ageDays,hatchery:s.hatchery,hatch_pond:c.hatchPond,stock_order:c.stock||null,stock_bonus:c.stockBonus||null,release:s.stock,   // #592 s.stock = ซื้อ+แถม (เดิมส่งเป็นยอดสั่ง AI เลยบวกแถมรวมยอดซื้อ)
+         
           kg:aiR(s.totalWeight,0),size:s.closeSize,survival_pct:aiR(s.survivalRate,1),fcr:aiR(s.fcr,2),revenue:s.revenue!=null?Math.round(s.revenue):null,
           cost:s.totalCost?Math.round(s.totalCost):null,profit:s.netProfit!=null?Math.round(s.netProfit):null,cost_per_kg:s.costPerKg?Math.round(s.costPerKg):null,
           reason:typeof closeReason==='function'?closeReason(c):null}));});});
     out.sort((x,y)=>(y.close||'').localeCompare(x.close||''));
-    return{count:out.length,crops:out.slice(0,150),note:out.length>150?'แสดง 150 รอบล่าสุด':undefined};
+    return{count:out.length,crops:out.slice(0,150),note:'stock_order = ยอดซื้อ (ไม่รวมแถม) · stock_bonus = แถม · release = ซื้อ+แถม'+(out.length>150?' · แสดง 150 รอบล่าสุด':'')};
   },
   stock_items(a){
     const q=String(a.query||'').trim().toLowerCase(),un=stkUnusedSet();
