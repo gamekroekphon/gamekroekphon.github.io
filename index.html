@@ -5876,7 +5876,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 589;
+const APP_BUILD = 590;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -16292,6 +16292,10 @@ function fcCumFcr(p,pd){
   const e=pd>0?fcEcon(pd,0):{feedKg:0,gain:0};
   return(fs.feed+e.feedKg)/(fs.produced+e.gain);
 }
+function fcFarmAt(p,d){   // #408 วิธีฟาร์ม (อาหาร ÷ FCR เกณฑ์) — หน้าคาดการณ์ + ตะวัน AI ใช้ตัวเดียวกัน (#594)
+  const fb=(p.feedLog||[]).filter(r=>r&&r.date&&r.date<fcAnchor()).reduce((s,r)=>s+(parseFloat(r.totalFeed)||0),0),f=fcrTargetFor(p,_fcDOC0+d);if(!(f>0)||!(fb>0))return null;
+  const b=(fb+fcEcon(d,0).feedKg)/f-partialTotals(p.partialHarvests).kg;return b>0?{bio:b,yr:p.size>0?b/p.size:null,f}:null;
+}
 function fcSetTgt(t){const e=document.getElementById('fc-tgtsize');if(e)e.value=t;fcCalc();}
 function fcAsmLine(){
   const el=document.getElementById('fc-asm-s');if(!el)return;
@@ -16329,9 +16333,7 @@ function fcCalc(){
   const kg=n=>Math.round(n).toLocaleString(),ton=n=>(n/1000).toFixed(1);
   // ── ② ตัน (แบบฟาร์ม) entry #408 = (อาหารก่อนวันสุ่ม + อาหารที่คาดว่าจะให้ถึงวัน d) ÷ FCR เกณฑ์ฟาร์ม ณ วันนั้น − ที่พาเชียลไปแล้ว
   //    วิธีเดียวกับที่ฟาร์มคิดอัตรารอด (#402) · คอลัมน์เดิม (อัตรารอดคงที่ × ABW) คงไว้
-  const _fb0=(p.feedLog||[]).filter(r=>r&&r.date&&r.date<fcAnchor()).reduce((s,r)=>s+(parseFloat(r.totalFeed)||0),0);
-  const _phKg=partialTotals(p.partialHarvests).kg;
-  const farmAt=d=>{const f=fcrTargetFor(p,DOC0+d);if(!(f>0)||!(_fb0>0))return null;const b=(_fb0+fcEcon(d,0).feedKg)/f-_phKg;return b>0?{bio:b,yr:p.size>0?b/p.size:null,f}:null;};
+  const farmAt=d=>fcFarmAt(p,d);
   const fcrAt=(d)=>{const f=fcCumFcr(p,d);if(f==null)return null;const t=fcrTargetFor(p,DOC0+d);return{f,t,ok:t==null||f<=t+1e-9};};
   const ahead=pd-dNow,F=fcrAt(pd),fs=fcrAtSample(p);
   let h='<div class="fcx-hero"><div class="d">'+fD(_fcPickVal)+' · DOC '+(DOC0+pd)+' · '+(ahead>0?'อีก '+ahead+' วัน':ahead===0?'วันนี้':'ย้อนหลัง '+(-ahead)+' วัน')+'</div>'
@@ -19021,7 +19023,7 @@ const AI_FINAL_NOTE='ครบจำนวนรอบดึงข้อมู�
 let _aiBusy=false,_aiDeep=false,_aiMonth=null,_aiAbort=null;   // ไม่มีปุ่มคำถามลัด (พี่สั่ง — กันกดเล่นเสียเงิน)
 const AI_PH_TOPICS=['water','color','feed','dead','sample','lab','fill','used','harvest'];   // #552 pond_history
 const AI_PH_UNITS='phM/phA=pH เช้า/บ่าย tM/tA=อุณหภูมิ doM/doA=DO · age=อายุกุ้ง (วันลงกุ้ง=1) · feed_per_100k=กก./แสน · used=ของที่ลงบ่อ ไม่รวมอาหาร · ค่าที่ไม่มีในแถว = ไม่ได้วัด/ไม่มีบันทึก (ไม่ใช่ศูนย์) · รอบเก่าบางรอบไม่มีบันทึกกุ้งตาย';
-const AI_TOOL_LBL={farm_overview:'ภาพรวมทุกบ่อ',pond_detail:'ข้อมูลบ่อ',pond_timeline:'ไทม์ไลน์บ่อ',pond_history:'ประวัติหลายบ่อ',closed_crops:'รอบที่ปิดแล้ว',stock_items:'สินค้าสต็อก',stock_usage:'การเบิกของ',harvests:'การจับกุ้ง',farm_protocols:'Protocol เวชภัณฑ์',lab_vs_usage:'ผลแล็บ × ของที่ใช้',probio_checks:'ตรวจจุลินทรีย์',palm_summary:'สวนปาล์ม'};
+const AI_TOOL_LBL={farm_overview:'ภาพรวมทุกบ่อ',pond_detail:'ข้อมูลบ่อ',pond_timeline:'ไทม์ไลน์บ่อ',pond_history:'ประวัติหลายบ่อ',closed_crops:'รอบที่ปิดแล้ว',stock_items:'สินค้าสต็อก',stock_usage:'การเบิกของ',harvests:'การจับกุ้ง',farm_protocols:'Protocol เวชภัณฑ์',lab_vs_usage:'ผลแล็บ × ของที่ใช้',probio_checks:'ตรวจจุลินทรีย์',palm_summary:'สวนปาล์ม',farm_money:'เงินของฟาร์ม',stock_records:'บันทึกสต็อก',palm_records:'รายการสวนปาล์ม',farm_reports:'รายงานฟาร์ม',harvest_forecast:'คาดการณ์',weather_tide:'อากาศ/น้ำขึ้นลง'};
 function aiR(n,d){n=parseFloat(n);if(!isFinite(n))return null;const k=Math.pow(10,d||0);return Math.round(n*k)/k;}
 function aiNorm(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
 function aiFindPond(name){const k=aiNorm(name),num=(String(name||'').match(/\d+/)||[''])[0];   // #461 รับ 13 · บ่อ 13 · เอ13
@@ -19210,20 +19212,159 @@ const AI_TOOLS={
       avg_price:aiR(st.avgPrice,2),care_cost_per_kg:aiR(st.careCostPerKg,2),expense_by_category:PALM_CATS.filter(c=>by[c.v]).map(c=>({cat:c.t,group:c.g==='inv'?'ลงทุน':'ค่าดูแล',baht:Math.round(by[c.v])})),
       plots:palmPlots().map(p=>aiClean({plot:p.name,rai:palmArea(p)||null,trees:palmTreeTotal(p),dike:p.dike||null,plant_year:p.plantYear,status:p.status}))};
   },
+  // ═══ #594 admin / super admin / VIP อ่านได้ทุกหน้า (พี่สั่ง 17 ธ.ค. 69) — 6 ตัวนี้อยู่ใน AI_ADMIN_TOOLS ทั้งหมด พนักงานไม่เห็น · ใช้สูตรเดียวกับหน้าจอ ห้ามคิดคู่ขนาน ═══
+  farm_money(a){
+    const T=a.topic,y=aiYearBE(a.year)||yearBE(+today().slice(0,4)),ys=String(y-543),td=today(),R=Math.round;
+    if(T==='electricity'){
+      const B=(D.electricityBills||[]).filter(b=>b&&b.month).sort((p,q)=>p.month.localeCompare(q.month)),by={};
+      B.forEach(b=>{const k=yearBE(+b.month.slice(0,4)),g=by[k]=by[k]||{year:k,months:0,kwh:0,baht:0};g.months++;g.kwh+=(b.m1kwh||0)+(b.m2kwh||0)+(b.m3kwh||0);g.baht+=b.totalBaht||0;});
+      return{year:y,bills:B.filter(b=>b.month.startsWith(ys)).map(b=>aiClean({month:b.month,zoneA_kwh:b.m1kwh||null,zoneA_baht:R(b.m1baht||0)||null,zoneB_kwh:b.m2kwh||null,zoneB_baht:R(b.m2baht||0)||null,zoneB2_kwh:b.m3kwh||null,zoneB2_baht:R(b.m3baht||0)||null,
+          total_kwh:b.totalKwh||null,total_baht:R(b.totalBaht||0),baht_per_kwh:b.totalKwh?aiR(b.totalBaht/b.totalKwh,2):null,note:b.note})),
+        by_year:Object.values(by).map(g=>({...g,kwh:R(g.kwh)||'ไม่ได้จดหน่วย',baht:R(g.baht),baht_per_kwh:g.kwh?aiR(g.baht/g.kwh,2):null})),missing_months:elecMissingMonths(),note:'month = เดือนของบิล (ค.ศ.-เดือน) · ปีที่ไม่มีหน่วย = จดแต่ยอดเงิน'};
+    }
+    if(T==='labor'){
+      const st={};(D.staff||[]).forEach(s=>{if(s&&(!st[s.name]||s.startDate>st[s.name].startDate))st[s.name]=s;});
+      const W=(D.dailyLaborWeeks||[]).filter(w=>w&&w.weekEnd).sort((p,q)=>p.weekEnd.localeCompare(q.weekEnd)),ls=laborDataStartDate(),f=ls&&ls>ys+'-01-01'?ls:ys+'-01-01',t=ys+'-12-31'<td?ys+'-12-31':td,wk=weekOfDate(td);
+      return{year:y,staff:Object.values(st).map(s=>aiClean({name:s.name,position:s.position,salary_per_month:s.salary,salary_since:s.startDate,share_baht_per_kg:s.shareRates&&Object.keys(s.shareRates).length?s.shareRates:null})),
+        staff_total_per_month:Object.values(st).reduce((n,s)=>n+(s.salary||0),0),latest_week:wk?{week_end:wk.weekEnd,people:wk.people,baht:wk.amount}:null,
+        weeks:W.filter(w=>w.weekEnd.startsWith(ys)).map(w=>aiClean({week_end:w.weekEnd,people:w.people,baht:w.amount,zones:w.zones?Object.fromEntries(Object.entries(w.zones).map(([k,v])=>[k==='P'?'สวนปาล์ม':'โซน '+k,v])):null,note:w.note})),
+        total_labor_in_year:f<=t?R(laborSpendRange(f,t)):0,total_from:f,total_to:t,missing_weeks:missingLaborWeeks(),note:'weeks = พนักงานรายวัน จ่ายทุกวันพุธ · total_labor_in_year = เงินเดือน + รายวัน (ตัวเดียวกับหน้าค่าแรง) · share = ส่วนแบ่งตอนจับ บาท/กก. ตามโซน'};
+    }
+    if(T==='cash'){
+      let run=0;const all=clerkCashSorted().map(c=>{run+=(c.type==='in'?1:-1)*c.amount;return{...c,bal:run};}),L=all.filter(c=>(c.date||'').startsWith(ys));
+      const s=(X,f)=>R(X.filter(f).reduce((n,c)=>n+c.amount,0));
+      return{year:y,balance_now:R(run),year_in:s(L,c=>c.type==='in'),year_out:s(L,c=>c.type!=='in'),count:L.length,
+        rows:L.slice(-200).reverse().map(c=>aiClean({date:c.date,type:c.type==='in'?(c.subtype==='sale'?'รับ: ขายกุ้งสุ่ม/เสีย':'รับ: เบิกจากส่วนกลาง'):'จ่าย',baht:R(c.amount),balance:R(c.bal),note:c.note,by:c.by}))};
+    }
+    // crop_cost = ต้นทุนแยกหมวดของรอบที่ปิด (P&L) + ต้นทุนต่อวันของบ่อที่เลี้ยงอยู่
+    const out=[],sum={};let kg=0,rev=0,cost=0,np=0;
+    (D.ponds||[]).forEach(p=>{if(a.pond&&aiNorm(p.name)!==aiNorm(a.pond))return;(p.cropHistory||[]).forEach((c,ci)=>{
+      if(!c||!c.closeDate||yearBE(+c.closeDate.slice(0,4))!==y)return;const s=getCloseSummary(p,ci);if(!s||!s.hasCostData)return;
+      const it={};PDX_COST.forEach(([k,l])=>{if(s[k]){it[l]=R(s[k]);sum[l]=(sum[l]||0)+s[k];}});kg+=s.totalWeight||0;rev+=s.revenue||0;cost+=s.totalCost||0;np+=s.netProfit||0;
+      out.push(aiClean({pond:p.name,label:cropLbl(p,c),close:c.closeDate,kg:aiR(s.totalWeight,0),revenue:s.revenue!=null?R(s.revenue):null,cost:R(s.totalCost),profit:s.netProfit!=null?R(s.netProfit):null,cost_per_kg:aiR(s.costPerKg,1),items:it}));});});
+    out.sort((p,q)=>p.close.localeCompare(q.close));
+    return{year:y,count:out.length,total:{kg:R(kg),revenue:R(rev),cost:R(cost),profit:R(np),cost_per_kg:kg?aiR(cost/kg,1):null,items:Object.fromEntries(Object.entries(sum).sort((p,q)=>q[1]-p[1]).map(([k,v])=>[k,{baht:R(v),baht_per_kg:kg?aiR(v/kg,1):null}]))},crops:out,
+      cost_per_day_now:a.pond?undefined:sortPondsByAge(wqfeedActivePonds()).map(p=>{const c=pondDailyCost(p);return c&&c.bio!=null?{pond:p.name,feed:R(c.feed),labor:R(c.labor),electricity:R(c.elec),medicine:R(c.med),total:R(c.total)}:{pond:p.name,note:'ยังไม่มีผลสุ่ม'};}),
+      note:'เฉพาะรอบที่ปิดในปีนั้นและกรอกต้นทุนแล้ว · cost_per_day_now = บาท/วัน ของบ่อที่เลี้ยงอยู่ตอนนี้'};
+  },
+  stock_records(a){
+    const T=a.topic,fr=String(a.from||addDaysStr(today(),-30)),to=String(a.to||today()),q=String(a.item||'').trim().toLowerCase(),R=Math.round;
+    const inR=d=>d>=fr&&d<=to,hit=n=>!q||String(n||'').toLowerCase().includes(q),val=l=>(+l.unitCost||0)*(+l.qty||0),desc=(x,y)=>y.date.localeCompare(x.date);
+    if(T==='receive'){
+      const L=(D.inventoryLog||[]).filter(l=>l&&l.type==='in'&&l.from!=='shop'&&inR(l.date)&&hit(l.itemName)).map(l=>({...l,at:'ฟาร์ม'})).concat(shopLogArr().filter(l=>l&&l.type==='in'&&inR(l.date)&&hit(l.itemName)).map(l=>({...l,at:'บุญชู'}))).sort(desc);
+      const items=Object.fromEntries((D.inventoryItems||[]).map(i=>[i.id,i])),co=l=>{const i=items[l.itemId];return i?prCoName(i.companyId):'';};
+      return{from:fr,to,count:L.length,total_baht_known:R(L.reduce((n,l)=>n+val(l),0)),rows_without_price:L.filter(l=>!(+l.unitCost>0)).length,
+        rows:L.slice(0,250).map(l=>aiClean({date:l.date,at:l.at,item:l.itemName,qty:l.qty,unit:l.unit,unit_price:+l.unitCost||null,baht:val(l)?R(val(l)):null,company:co(l),from_bill:l.billId?true:null,by:l.by,note:l.note})),note:'ของเข้าจากบริษัท ไม่รวมย้ายจากบุญชูเข้าฟาร์ม'};
+    }
+    if(T==='sales'){
+      const B=slBills(saleLogs().filter(l=>l&&inR(l.date||'')&&hit(l.itemName+' '+(l.custName||''))));const S=k=>{const L=B.filter(b=>!k||b.src===k);return{bills:L.filter(b=>b.lines.length).length,sales:R(L.reduce((n,b)=>n+b.total,0)),cost:R(L.reduce((n,b)=>n+b.cost,0)),profit:R(L.reduce((n,b)=>n+b.total-b.cost,0))};};
+      const ln=l=>aiClean({item:l.itemName,qty:l.qty,unit:l.unit,price:l.sellPrice});
+      return{from:fr,to,total:S(),shop_boonchu:S('shop'),farm:S('farm'),bills:B.slice(0,120).map(b=>aiClean({date:b.date,at:b.src==='shop'?'บุญชู':'ฟาร์ม',customer:b.cust,items:b.lines.map(ln),returned:b.rets.length?b.rets.map(ln):null,baht:R(b.total),profit:R(b.total-b.cost),by:b.by})),note:'ขายของ (อาหาร ยา อุปกรณ์) ไม่ใช่ขายกุ้ง · ยอดหักของคืนแล้ว'};
+    }
+    if(T==='bills'){
+      const L=billArr().filter(b=>b&&inR(billDay(b))&&(!q||hit(b.shop)||(b.items||[]).some(i=>hit(i.name)))).sort((x,y)=>billDay(y).localeCompare(billDay(x)));
+      return{from:fr,to,count:L.length,total_baht:R(L.filter(b=>b.status==='ok').reduce((n,b)=>n+billSum(b),0)),bills:L.slice(0,60).map(b=>aiClean({date:billDay(b),status:{wait:'รอตรวจ',back:'ตีกลับ',ok:'อนุมัติแล้ว'}[b.status]||b.status,shop:b.shop,by:b.by,baht:R(billSum(b)),items:(b.items||[]).map(i=>aiClean({item:i.name,qty:i.qty,unit:i.unit,price:i.price})),reason:b.reason}))};
+    }
+    if(T==='counts'){
+      const L=(D.stockCounts||[]).filter(c=>c&&c.date>=fr&&c.date<=to).sort(desc);
+      return{from:fr,to,counts:L.map(c=>({date:c.date,by:c.by,status:{wait:'รอตรวจ',back:'ตีกลับ',ok:'อนุมัติแล้ว',redone:'ใบเก่า นับใหม่แล้ว'}[c.status]||c.status,items:(c.rows||[]).length,differences:(c.rows||[]).filter(r=>hit(r.name)&&Math.abs((+r.n||0)-(+r.sys||0))>=0.05).map(r=>({item:r.name,unit:r.unit,counted:r.n,system:aiR(r.sys,2),diff:aiR(r.n-r.sys,2)})).sort((x,y)=>Math.abs(y.diff)-Math.abs(x.diff)).slice(0,80)})),
+        adjustments:(D.inventoryLog||[]).filter(l=>l&&l.type==='adj'&&inR(l.date)&&hit(l.itemName)).map(l=>({...l,at:'ฟาร์ม'})).concat(shopLogArr().filter(l=>l&&l.type==='adj'&&inR(l.date)&&hit(l.itemName)).map(l=>({...l,at:'บุญชู'}))).sort(desc).slice(0,120).map(l=>aiClean({date:l.date,at:l.at,item:l.itemName,change:l.qty,unit:l.unit,balance_after:aiR(l.balanceAfter,2),by:l.by,note:l.note})),note:'diff = นับได้ − ระบบ'};
+    }
+    if(T==='shop'){
+      const N=new Set(shopNeedCount().map(i=>i.id)),P=shopRows().filter(r=>hit(r.i.name)),TP={in:'บริษัทส่งเข้าบุญชู',xfer:'บุญชู → ฟาร์ม',fromFarm:'ฟาร์ม → บุญชู',sale:'ขาย',ret:'คืน',adj:'ปรับยอด'};
+      const L=shopLogArr().filter(l=>l&&inR(l.date)&&hit(l.itemName)).sort(desc);
+      return{need_to_buy:P.filter(r=>r.need).map(r=>aiClean({item:r.i.name,unit:r.i.unit,farm:aiR(r.farm,1),shop:r.shop,use_per_day:aiR(r.rate,2),days_left:aiR(r.td,1),lead_days:r.lead,suggest_buy:r.buy,company:prCoName(r.i.companyId)})),
+        need_to_move_to_farm:P.filter(r=>r.move).map(r=>({item:r.i.name,unit:r.i.unit,farm:aiR(r.farm,1),shop:r.shop,farm_days_left:aiR(r.fd,1),suggest_move:r.mv})),need_to_count:(D.inventoryItems||[]).filter(i=>i&&N.has(i.id)&&hit(i.name)).map(i=>i.name).slice(0,60),
+        from:fr,to,count:L.length,moves:L.slice(0,200).map(l=>aiClean({date:l.date,type:TP[l.type]||l.type,item:l.itemName,qty:l.qty,unit:l.unit,price:l.sellPrice,customer:l.custName,balance_after:l.balanceAfter,by:l.by,note:l.note})),
+        companies:prCompanies().map(c=>aiClean({name:c.name,lead_days:+c.leadDays||SHOP_LEAD_DEFAULT})),note:'use_per_day = เฉลี่ย 14 วันล่าสุดตามจำนวนบ่อ (ตัวเดียวกับหน้าบุญชู)'};
+    }
+    const L=(D.inventoryItems||[]).filter(i=>i&&i.id&&(hit(i.name)||hit(prCoName(i.companyId))));
+    return{count:L.length,items:L.slice(0,200).map(i=>aiClean({item:i.name,unit:i.unit,company:prCoName(i.companyId),cost:i.unitPrice,shipping_in_cost:+i.shipCost||null,sell_price:+i.shopPrice||null,sell_price_bulk:+i.shopBulk||null,not_for_sale:i.shopOff||null,min_qty:+i.minQty||null,potency:i.potency,props:i.props,note:i.note,retired:i.retired||null}))};
+  },
+  palm_records(a){
+    const T=a.topic,y=aiYearBE(a.year)||yearBE(+today().slice(0,4)),ys=String(y-543),R=Math.round,inY=r=>r&&(r.date||'').startsWith(ys),desc=(p,q)=>q.date.localeCompare(p.date);
+    if(T==='fertilizer')return{year:y,per_plot:palmPlots().map(p=>{const kg=palmFertList().filter(r=>r.plotId===p.id&&inY(r)).reduce((n,r)=>n+(r.kg||0),0),t=palmTreeTotal(p);return aiClean({plot:p.name,trees:t,kg:R(kg),kg_per_tree:t?aiR(kg/t,2):null});}),
+      rows:palmFertList().filter(inY).sort(desc).map(r=>aiClean({date:r.date,plot:palmPlotName(r.plotId),type:r.type,brand:r.brand,kg:r.kg,qty:r.qtyRaw,unit:r.unitLabel,baht:r.cost,next:r.next,note:r.note,by:r.by}))};
+    if(T==='fund'){
+      const nm={palm:'กองทุนปาล์ม',shrimp:'กองทุนกุ้ง'};
+      return{year:y,funds:['palm','shrimp'].map(f=>{const b=fundBuys(f),s=fundSells(f),n=fundNavLog(f),l=n[n.length-1],S=palmFundSummary(f);if(!S)return{fund:nm[f],note:'ยังไม่มีข้อมูล'};
+        const bt=b.reduce((t,x)=>t+(x.amount||0),0),st=s.reduce((t,x)=>t+(x.amount||0),0);
+        return aiClean({fund:nm[f],units_held:aiR(b.reduce((t,x)=>t+fundBU(x),0)-s.reduce((t,x)=>t+x.units,0),2),total_bought:R(bt),total_sold:R(st),net_invested:R(bt-st),value_now:R(S.curValue),profit_loss:R(S.pl),profit_loss_pct:aiR(S.plPct,2),waiting_bank_confirm:R(fundPendAmt(b))||null,latest_nav:l?{date:l.date,nav:l.nav}:null,
+          buys:b.filter(inY).reverse().map(x=>aiClean({date:x.date,baht:R(x.amount),nav:x.nav,units:x.units?aiR(x.units,2):null,source:f==='palm'?fundSrcLabel(x):null,pending:x.pending||null})),sells:s.filter(inY).reverse().map(x=>aiClean({date:x.date,baht:R(x.amount),nav:x.nav,units:aiR(x.units,2),paid_for:f==='palm'?fundSellLinkedExp(x).map(e=>(e.note||'รายจ่าย')+' '+R(e.amount||0)):null,note:x.note})),
+          nav_log:n.filter(inY).reverse().map(x=>({date:x.date,nav:x.nav}))});}),note:'ยอดรวม/กำไร = ทุกปี · รายการซื้อ ขาย NAV = เฉพาะปีที่เลือก'};
+    }
+    return{year:y,plots:palmPlotRows(ys).map(r=>aiClean({plot:r.p.name,kg:R(r.kg),income:R(r.baht),expense:R(r.spend),net:R(r.net),avg_price:aiR(r.avgPrice,2),cuts:r.cuts,last_cut:r.lastCut,days_since_cut:r.daysSince,fertilizer_kg:R(r.fertKg),fertilizer_times:r.fertTimes})),
+      rows:palmMoneyList().filter(inY).sort(desc).map(r=>aiClean({date:r.date,type:r.type==='expense'?'จ่าย':'รับ',category:r.type==='expense'?palmCatMeta(palmExpCat(r).v).t:null,plot:palmPlotName(r.plotId),baht:R(r.amount||0),kg:r.weightKg,price_per_kg:r.type==='expense'?null:aiR(r.pricePerKg,2),bunch_kg:r.bunchKg,bunch_price:r.bunchPrice,loose_kg:r.looseKg,loose_price:r.loosePrice,cut_fee:r.cutFee,buyer:r.lane,note:r.note,by:r.by})),note:'bunch = ทลาย · loose = ร่วง · cut_fee = ค่าทีมตัด (หักจากเงินขายแล้ว)'};
+  },
+  farm_reports(a){
+    const T=a.topic,R=Math.round,y=aiYearBE(a.year);
+    if(T==='price_history'){
+      const pts=hspPoints(),f12=addDaysStr(today(),-365),wa=L=>R(L.reduce((n,x)=>n+x.price*x.kg,0)/L.reduce((n,x)=>n+x.kg,0)),sz=parseFloat(a.size),bi=sz>0?hspBandOf(sz):null;
+      const f=(b,full)=>{const s=pts.filter(x=>x.size>=b[0]&&x.size<=b[1]);if(!s.length)return null;const y12=s.filter(x=>x.date>=f12),by={},yr={};y12.forEach(x=>{if(x.buyer)(by[x.buyer]=by[x.buyer]||[]).push(x);});s.forEach(x=>{const k=yearBE(+x.date.slice(0,4));(yr[k]=yr[k]||[]).push(x);});
+        return aiClean({size_range:b[2],times:s.length,last:{date:s[0].date,pond:s[0].pond,size:s[0].size,price:s[0].price,buyer:s[0].buyer},avg_12_months:y12.length?wa(y12):null,by_buyer_12_months:Object.entries(by).map(([k,L])=>({buyer:k,times:L.length,avg_price:wa(L)})).sort((p,q)=>q.avg_price-p.avg_price),
+          by_year:Object.entries(yr).map(([k,L])=>({year:+k,times:L.length,avg_price:wa(L),min:Math.min(...L.map(x=>x.price)),max:Math.max(...L.map(x=>x.price))})),recent_sales:full?s.slice(0,40).map(x=>aiClean({date:x.date,pond:x.pond,size:x.size,price:x.price,kg:R(x.kg),buyer:x.buyer,partial:x.ph||null})):null});};
+      return{ranges:(bi!=null?[HSP_B[bi]]:HSP_B).map(b=>f(b,bi!=null)).filter(Boolean),note:'ขายกุ้งตั้งแต่ปี 2560 · ไซส์ ตัว/กก. · ราคาเฉลี่ยถ่วงน้ำหนัก ฿/กก.'};
+    }
+    if(T==='harvest_years'){
+      const by={};hsHarvestRows().forEach(r=>{const g=by[r.y]=by[r.y]||{baht:0,kg:0,closed:0,partial:0,m:{}};g.baht+=r.baht;g.kg+=r.kg;g[r.type==='ปิดบ่อ'?'closed':'partial']++;const m=g.m[r.m]=g.m[r.m]||{baht:0,kg:0};m.baht+=r.baht;m.kg+=r.kg;});
+      const ys=[...new Set([...Object.keys(HV_OLD),...Object.keys(by)].map(Number))].sort((p,q)=>p-q),ms=y?y-2500:ys[ys.length-1];
+      return{years:ys.map(k=>{const g=by[k];return g?aiClean({year:2500+k,baht:R(g.baht),kg:R(g.kg),avg_price:aiR(g.baht/g.kg,2),ponds_closed:g.closed,partial_times:g.partial||null}):{year:2500+k,baht:HV_OLD[k][0],kg:HV_OLD[k][1],avg_price:aiR(HV_OLD[k][0]/HV_OLD[k][1],2)};}),
+        months_of:2500+ms,months:by[ms]?Object.entries(by[ms].m).map(([m,v])=>({month:+m,baht:R(v.baht),kg:R(v.kg)})):[],buyers:hsBuyersFromApp(ms).map(([n,b,k])=>({buyer:n,baht:b,kg:k}))};
+    }
+    if(T==='fry_orders'){
+      const L=hatOrdRows().filter(r=>!y||r.y===y),grp=k=>{const G={};L.forEach(r=>{const g=G[r[k]]=G[r[k]]||{[k==='y'?'year':'hatchery']:r[k],rounds:0,ordered:0,bonus:0,baht:0,rounds_without_order:0};g.rounds++;g.ordered+=r.stock;g.bonus+=r.bonus;g.baht+=r.fry;if(!(r.stock>0))g.rounds_without_order++;});return Object.values(G);};
+      return{year:y||'ทุกปี',by_year:grp('y').sort((p,q)=>p.year-q.year),by_hatchery:grp('h').sort((p,q)=>q.ordered-p.ordered),rows:L.slice().sort((p,q)=>q.start.localeCompare(p.start)).slice(0,120).map(r=>aiClean({start:r.start,pond:r.pond,hatchery:r.h,ordered:r.stock||null,bonus:r.bonus||null,baht:r.fry?R(r.fry):null,now_raising:r.live||null})),note:'ปี = ปีที่ลงกุ้ง · ordered = ยอดซื้อ (ตัว) ไม่รวมแถม · baht = ค่าลูกกุ้ง'};
+    }
+    const C=fcrStdCrops(),S={nodata:'ข้อมูลไม่ครบ',lowsurv:'รอดต่ำ ตัดออก'};
+    return{by_sample_no:fcrStdTable(C).map(r=>({sample_no:r.k,rounds:r.n,age:R(r.age),size_per_kg:R(1000/r.abw),fcr_actual:aiR(r.fcr,2),fcr_min:aiR(r.lo,2),fcr_max:aiR(r.hi,2),farm_rule:r.rule})),
+      crops:C.map(c=>aiClean({pond:c.pond,label:c.label,close:c.close,survival_actual:aiR(c.surv,1),survival_entered_late:aiR(c.survIn,1),fcr_actual:aiR(c.fcrAct,2),excluded:S[c.skip]})).filter(c=>c.excluded!=='ข้อมูลไม่ครบ'),crops_without_data:C.filter(c=>c.skip==='nodata').length,note:'fcr_actual = อาหารถึงวันสุ่ม ÷ เนื้อกุ้งจริงจากผลจับ · farm_rule = เกณฑ์ FCR ฟาร์มที่ใช้อยู่'};
+  },
+  harvest_forecast(a){
+    if(IS_VIP)return{error:'บัญชี VIP ไม่มีหน้าคาดการณ์ (พี่เกมตั้งไว้) ใช้ตัวเลขจริงจาก farm_overview แทน'};
+    const one=a.pond?aiFindPond(a.pond):null;if(a.pond&&!one)return{error:'ไม่พบบ่อ '+a.pond};
+    const td=today(),R=Math.round,E=k=>document.getElementById('fc-'+k),K=['abw','pdg','surv','rel','rai','decl','fcr','fd100k','fdgrow','ytgt','tgtsize','pickd'],sel=E('pond');
+    if(!sel)return{error:'หน้าคาดการณ์ยังไม่พร้อม'};
+    const sv={pond:sel.value,html:sel.innerHTML,v:K.map(k=>{const e=E(k);return e&&(e.type==='checkbox'?e.checked:e.value);}),pick:_fcPickVal,hv:_hvSizes},tgt=parseFloat(a.target_size)||30;
+    const dates=a.date&&a.date>=td?[String(a.date)]:FC_DAYS.map(n=>addDays(td,n));
+    try{
+      const L=one?[one]:sortPondsByAge(wqfeedActivePonds());sel.innerHTML=L.map(p=>'<option value="'+p.id+'"></option>').join('');
+      E('decl').value=E('decl').defaultValue;E('fdgrow').checked=true;E('ytgt').value='';E('tgtsize').value=tgt;E('pickd').value=dates[0];
+      return{today:td,target_size:tgt,partial_target_kg_per_rai:PARTIAL_YIELD_TARGET,ponds:L.map(p=>{sel.value=p.id;fcLoadPond();
+        const abw=_fcG('fc-abw'),pdg=_fcG('fc-pdg');if(!(abw>0)||!(pdg>0))return{pond:p.name,age:pondCurAge(p),note:'สุ่มไม่ถึง 2 ครั้ง คาดการณ์ยังไม่ได้'};
+        const at=dt=>{const d=Math.max(0,dDiff(fcAnchor(),dt)),s=fcSnap(d,0),f=fcCumFcr(p,d),m=fcFarmAt(p,d);return aiClean({date:dt,age:_fcDOC0+d,size_per_kg:s.size?R(s.size):null,kg_in_pond:R(s.bio),kg_per_rai:R(s.yr),kg_farm_method:m?R(m.bio):null,fcr:aiR(f,2),feed_kg_per_day:s.fdDay!=null?R(s.fdDay):null});};
+        const now=Math.max(0,dDiff(fcAnchor(),td)),dT=Math.max(0,Math.ceil((1000/tgt-abw)/pdg));let dP=null;for(let d=now;d<=now+120;d++)if(fcSnap(d,0).yr>=PARTIAL_YIELD_TARGET){dP=d;break;}
+        return aiClean({pond:p.name,last_sample:fcAnchor(),avg_pdg_g_day:pdg,reach_target_size:dT<=now?{note:'ถึงแล้ว'}:at(addDays(fcAnchor(),dT)),reach_partial_target:dP==null?null:dP<=now?'ถึงแล้ว':addDays(fcAnchor(),dP),days:dates.map(at)});}),
+        note:'คาดจากผลสุ่มล่าสุด + PDG เฉลี่ย · รอดลด 1% ต่อ 10 วัน (ค่าเริ่มต้นของหน้าคาดการณ์) · kg_farm_method = อาหาร ÷ FCR ฟาร์ม · เป็นการคาด ไม่ใช่ผลจริง'};
+    }finally{   // คืนหน้าคาดการณ์ให้เหมือนเดิม (ใช้ช่องบนหน้านั้นคิด)
+      sel.innerHTML=sv.html;sel.value=sv.pond;_fcPickVal=sv.pick;if(sv.pond)fcLoadPond();K.forEach((k,i)=>{const e=E(k);if(e){if(e.type==='checkbox')e.checked=sv.v[i];else e.value=sv.v[i];}});_hvSizes=sv.hv;if(sv.pond)fcCalc();else E('res').innerHTML='';
+    }
+  },
+  weather_tide(){
+    const td=today(),R=Math.round,d=_wxDaily;if(!d)fetchWx().catch(()=>{});
+    const days=[0,1,2,3,4,5,6].map(n=>{const ds=addDaysStr(td,n),i=d?d.time.indexOf(ds):-1,has=!!(_TH[ds]||TIDE_TABLE[ds]),r=has?TIDE_TABLE[ds]:null,w=i>=0?calcWeatherRisk(d,i):null;
+      return aiClean({date:ds,temp_max:w&&w.tMax,temp_min:w&&w.tMin,rain_mm:w&&aiR(w.rain,1),rain_chance_pct:i>=0&&d.precipitation_probability_max?d.precipitation_probability_max[i]:null,wind_kmh:w&&R(w.wind),gust_kmh:i>=0&&d.wind_gusts_10m_max?R(d.wind_gusts_10m_max[i]):null,sky:i>=0?wmoDesc(d.weathercode[i]):null,warnings:w&&w.reasons.length?w.reasons.map(x=>x.m):null,
+        high_tide:r&&r.hiT?r.hiT+' '+r.hiV+' ม.':null,low_tide:r&&r.loT?r.loT+' '+r.loV+' ม.':null,pump_windows:has?tidePumpWindows(ds).map(x=>tideHM(x.s)+'–'+tideHM(x.e)+' สูงสุด '+x.max.toFixed(2)+' ม.'):null,wan_phra:wanphraInfo(new Date(ds+'T00:00:00'))==='phra'||null});});
+    const res={days,note:'pump_windows = ช่วงน้ำขึ้น ≥ '+TIDE_PUMP_M+' ม. สูบเข้าบ่อพักได้ · ไม่มีประวัติฝนย้อนหลัง'};
+    if(!d)res.weather_note='อากาศกำลังโหลด ลองถามใหม่อีกครั้ง';
+    if(d&&!IS_VIP)res.pond_risk_3_days=sortPondsByAge(wqfeedActivePonds()).map(p=>{const X=[1,2,3].map(i=>calcRisk(d,i,p)),m=Math.max(...X.map(x=>x.score));return{pond:p.name,level:m>=3?'เสี่ยงสูง':m>=1?'เฝ้าระวัง':'ปกติ',reasons:[...new Set(X.flatMap(x=>x.pondReasons.map(r=>r.m)))]};}).filter(r=>r.level!=='ปกติ');
+    return res;
+  },
 };
 // #550 พนักงาน: ไม่มีเครื่องมือการขาย/ปาล์ม + ตัดช่องเงินทุกชั้น (เซิร์ฟเวอร์ตัดซ้ำ — รายชื่อช่องต้องตรงกับ MONEY_KEYS ใน ai.js)
-const AI_ADMIN_TOOLS=['harvests','palm_summary'];
+const AI_ADMIN_TOOLS=['harvests','palm_summary','farm_money','stock_records','palm_records','farm_reports','harvest_forecast','weather_tide'];
+const AI_TOPICS={farm_money:['electricity','labor','cash','crop_cost'],stock_records:['receive','sales','bills','counts','shop','prices'],palm_records:['money','fertilizer','fund'],farm_reports:['price_history','harvest_years','fry_orders','fcr_standard']};   // ตรงกับ enum ใน ai.js (ไม่ strict → เช็กที่นี่)
 const AI_MONEY_KEYS=new Set(['cost','cost_total','cost_per_kg','value','revenue','profit','price','baht','buyer','avg_price','spend','care_spend','invest_spend','net','care_cost_per_kg','expense_by_category','unitPrice','unit_cost','unitCost','fry_cost']);
 function aiNoMoney(v){if(Array.isArray(v))return v.map(aiNoMoney);if(v&&typeof v==='object'){const o={};Object.keys(v).forEach(k=>{if(!AI_MONEY_KEYS.has(k))o[k]=aiNoMoney(v[k]);});return o;}return v;}
 function aiRunTool(name,input){
   try{const f=AI_TOOLS[name];if(!f)return{err:'ไม่มีเครื่องมือ '+name};
     const stf=APP_ROLE!=='admin';if(stf&&AI_ADMIN_TOOLS.includes(name))return{err:'เฉพาะ admin'};
+    const tp=AI_TOPICS[name];if(tp&&!tp.includes((input||{}).topic))return{err:'topic ต้องเป็น '+tp.join(' | ')};
     let res=f(input&&typeof input==='object'?input:{});if(stf)res=aiNoMoney(res);
     let out=JSON.stringify(res);
     if(out.length>AI_TOOL_MAX_CHARS)out=out.slice(0,AI_TOOL_MAX_CHARS)+' …(ตัดเพราะยาวเกิน ให้ถามแคบลง)';
     return{out};}catch(e){console.warn('aiTool',name,e);return{err:String(e&&e.message||e)};}
 }
-function aiToolArg(i){i=i||{};const v=[i.pond,Array.isArray(i.ponds)&&i.ponds.length?i.ponds.slice(0,6).join(' ')+(i.ponds.length>6?' …':''):null,i.crop==='all'?'ทุกรอบ':(i.crop&&i.crop!=='current'?'รอบ '+i.crop:null),i.age_from||i.age_to?'อายุ '+(i.age_from||1)+'–'+(i.age_to||'')+' วัน':null,i.year,i.query,i.item,i.from&&i.to?fD(i.from)+'–'+fD(i.to):null].filter(Boolean);return v.length?' '+v.join(' · '):'';}
+function aiToolArg(i){i=i||{};const v=[i.pond,Array.isArray(i.ponds)&&i.ponds.length?i.ponds.slice(0,6).join(' ')+(i.ponds.length>6?' …':''):null,i.crop==='all'?'ทุกรอบ':(i.crop&&i.crop!=='current'?'รอบ '+i.crop:null),i.age_from||i.age_to?'อายุ '+(i.age_from||1)+'–'+(i.age_to||'')+' วัน':null,{electricity:'ค่าไฟ',labor:'ค่าแรง',cash:'เงินสด',crop_cost:'ต้นทุนรอบที่ปิด',receive:'ของเข้า',sales:'ยอดขาย',bills:'บิล',counts:'นับสต็อก',shop:'บุญชู',prices:'ราคา',money:'รายรับ-จ่าย',fertilizer:'ปุ๋ย',fund:'กองทุน',price_history:'ราคาขายกุ้ง',harvest_years:'ยอดจับรายปี',fry_orders:'ลูกกุ้งที่สั่ง',fcr_standard:'เกณฑ์ FCR'}[i.topic],i.year,i.query,i.item,i.from&&i.to?fD(i.from)+'–'+fD(i.to):null].filter(Boolean);return v.length?' '+v.join(' · '):'';}
 // ── ประวัติในเครื่อง (ต่อบัญชี) ──
 function aiHistKey(){const u=window.firebase&&firebase.apps.length&&firebase.auth().currentUser;return'tw_ai_chat_'+(u?u.uid:'x');}
 function aiHist(){try{return JSON.parse(localStorage.getItem(aiHistKey())||'[]')||[];}catch(e){return[];}}

@@ -149,13 +149,18 @@ function isNewQuestion(msgs) {
   if (typeof last.content === "string") return true;
   return Array.isArray(last.content) && !last.content.some((b) => b && b.type === "tool_result");
 }
-const STAFF_NO_TOOLS = ["harvests", "palm_summary"];
+const STAFF_NO_TOOLS = ["harvests", "palm_summary", "farm_money", "stock_records", "palm_records",
+  "farm_reports", "harvest_forecast", "weather_tide"];
 function dayKey() {
   return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 }
 
 // เครื่องมือ = ชื่อ + schema เท่านั้น · ตัวรันอยู่ในหน้าเว็บ (index.html AI_TOOLS) — แก้ชื่อ/ช่องต้องแก้ทั้งสองฝั่ง
 const obj = (props, req) => ({type: "object", properties: props, required: req || [], additionalProperties: false});
+// #594 ⚠️ Anthropic จำกัด: เครื่องมือ strict ≤ 20 ตัว · ช่องไม่บังคับของเครื่องมือ strict รวมกัน ≤ 24 ช่อง (เกิน = 400 ตอบไม่ได้เลย · #593 เคยเกินเป็น 25)
+// ตัวที่อยู่ในรายชื่อนี้ไม่นับ — เครื่องมือใหม่ให้ใส่ที่นี่ แล้วเช็กค่าที่หน้าเว็บแทน
+const NOT_STRICT = ["pond_history", "farm_money", "stock_records", "palm_records",
+  "farm_reports", "harvest_forecast", "weather_tide"];
 const TOOLS = [
   {name: "farm_overview", description: "ภาพรวมบ่อที่กำลังเลี้ยงทุกบ่อ: โซน อายุ โรงเพาะฟัก ยอดปล่อย ผลสุ่มล่าสุด (วัน ไซส์ PDG อัตรารอด) biomass กก./ไร่ FCR+เกณฑ์ อาหารเมื่อวาน สถานะ/เหตุผลที่ต้องดู ต้นทุนสะสม + วันนี้ของระบบ · เรียกตัวนี้ก่อนถ้าคำถามเกี่ยวกับหลายบ่อ",
     input_schema: obj({})},
@@ -190,7 +195,20 @@ const TOOLS = [
     input_schema: obj({query: {type: "string", description: "ค้นในหัวข้อ/เนื้อหา (ไม่ใส่ = ทั้งหมด)"}})},
   {name: "palm_summary", description: "สวนปาล์มรายปี: ผลผลิต กก. ราคาเฉลี่ย รายรับ รายจ่ายแยกหมวด (ค่าดูแล/ลงทุน) กำไร ข้อมูลรายแปลง",
     input_schema: obj({year: {type: "integer", description: "ปี เช่น 2569 หรือ 2026 (ไม่ใส่ = ปีนี้)"}})},
-].map((t) => ({...t, strict: true}));
+  // #594 ข้อมูลทุกหน้าที่เหลือ — admin / super admin / VIP เท่านั้น (อยู่ใน STAFF_NO_TOOLS ครบทุกตัว)
+  {name: "farm_money", description: "เงินของฟาร์มรายปี: electricity = บิลค่าไฟรายเดือนแยก 3 หม้อ + รวมทุกปี · labor = เงินเดือนประจำรายคน ค่าแรงรายสัปดาห์แยกโซน รวมทั้งปี · cash = เงินสดเสมียน · crop_cost = ต้นทุนแยกหมวดของรอบที่ปิด (อาหาร แรง ไฟ ยา ลูกกุ้ง ปูน น้ำมัน ส่วนแบ่ง) บาท/กก. + ต้นทุนต่อวันของบ่อที่เลี้ยงอยู่",
+    input_schema: obj({topic: {type: "string", enum: ["electricity", "labor", "cash", "crop_cost"]}, year: {type: "integer", description: "ปี พ.ศ. (ไม่ใส่ = ปีนี้)"}, pond: {type: "string", description: "ใช้กับ crop_cost"}}, ["topic"])},
+  {name: "stock_records", description: "บันทึกสต็อกและบุญชู: receive = ของเข้าจากบริษัท (ราคา มูลค่า) · sales = ขายของ ลูกค้า กำไร · bills = บิลรับของ · counts = ผลนับสต็อก/ปรับยอด · shop = บุญชู ของที่ต้องซื้อ/ย้าย/นับ + การเคลื่อนไหว · prices = ราคาทุน ราคาขาย บริษัท",
+    input_schema: obj({topic: {type: "string", enum: ["receive", "sales", "bills", "counts", "shop", "prices"]}, from: {type: "string", description: "YYYY-MM-DD (ไม่ใส่ = 30 วันล่าสุด)"}, to: {type: "string", description: "YYYY-MM-DD"}, item: {type: "string", description: "กรองชื่อสินค้า/ลูกค้า/บริษัท (บางส่วนได้)"}}, ["topic"])},
+  {name: "palm_records", description: "รายการละเอียดสวนปาล์มรายปี: money = รายรับรายจ่ายทุกรายการ (ทลาย/ร่วง ค่าตัด ลาน) + สรุปรายแปลง · fertilizer = ใส่ปุ๋ย กก./ต้น · fund = กองทุนปาล์ม/กุ้ง มูลค่า กำไร ซื้อ ขาย NAV",
+    input_schema: obj({topic: {type: "string", enum: ["money", "fertilizer", "fund"]}, year: {type: "integer", description: "ปี พ.ศ. (ไม่ใส่ = ปีนี้)"}}, ["topic"])},
+  {name: "farm_reports", description: "รายงานสรุป: price_history = ราคาขายกุ้งตามไซส์ ตั้งแต่ปี 2560 แยกปี/แพ · harvest_years = ยอดจับรายปี รายเดือน ตามแพ · fry_orders = ลูกกุ้งที่สั่งรายปี/โรงเพาะฟัก · fcr_standard = FCR จริงจากผลจับเทียบเกณฑ์ฟาร์ม",
+    input_schema: obj({topic: {type: "string", enum: ["price_history", "harvest_years", "fry_orders", "fcr_standard"]}, year: {type: "integer", description: "ปี พ.ศ."}, size: {type: "number", description: "ไซส์ ตัว/กก. ใช้กับ price_history (ใส่ = ได้รายการขายล่าสุดของช่วงไซส์นั้น)"}}, ["topic"])},
+  {name: "harvest_forecast", description: "คาดการณ์บ่อที่เลี้ยงอยู่ (สูตรหน้าคาดการณ์): ไซส์ น้ำหนัก กก./ไร่ FCR อาหาร/วัน ในวันข้างหน้า · วันที่ถึงไซส์เป้า · วันที่ถึงเกณฑ์พาเชียล",
+    input_schema: obj({pond: {type: "string", description: "ไม่ใส่ = ทุกบ่อ"}, date: {type: "string", description: "YYYY-MM-DD (ไม่ใส่ = วันนี้ +7 +14 +21 +28)"}, target_size: {type: "number", description: "ไซส์เป้า ตัว/กก. (ค่าเริ่ม 30)"}})},
+  {name: "weather_tide", description: "อากาศ 7 วัน (ฝน ลม อุณหภูมิ คำเตือน) น้ำขึ้นน้ำลง ช่วงสูบน้ำเข้าบ่อพัก วันพระ + บ่อที่เสี่ยงใน 3 วัน",
+    input_schema: obj({})},
+].map((t) => (NOT_STRICT.includes(t.name) ? t : {...t, strict: true}));
 // ค้นเว็บ = โหมดละเอียดเท่านั้น (พี่สั่ง กันกดเล่นเสียเงิน) · $10/1,000 ครั้ง · จำกัด 3 ครั้งต่อรอบ
 const WEB_SEARCH = {type: "web_search_20260209", name: "web_search", max_uses: 3};
 const WEB_SEARCH_USD = 0.01;   // ช่องเล็ก (ชื่อบ่อ/วันที่) ไม่ต้อง eager streaming
