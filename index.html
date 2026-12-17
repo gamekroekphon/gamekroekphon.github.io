@@ -4710,6 +4710,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
 <div id="sec-lab" class="sec">
   <div class="sec-hdr"><div class="sec-title">🔬 ผลตรวจแล็บ</div></div>
   <div class="card" id="lb-all" style="margin-bottom:16px"></div>
+  <div id="lb-imp"></div>
   <div class="card admin-only" id="lb-use" style="margin-bottom:16px"></div>
   <div class="g2" style="margin-bottom:16px;align-items:start">
     <div class="card vip-hide-form">
@@ -6001,7 +6002,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 583;
+const APP_BUILD = 584;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -7542,6 +7543,22 @@ function mergePondHeader(p,rp){
   });
   return true;
 }
+function keepNewInClosed(m,remote,dead){
+  try{
+    const by=d=>{const o=new Map();((d&&d.ponds)||[]).forEach(p=>(p.cropHistory||[]).forEach(c=>{if(c&&c.id!=null)o.set(String(c.id),c);}));return o;};
+    const R=by(remote),B=by(docBaseObj());
+    (m.ponds||[]).forEach(p=>(p.cropHistory||[]).forEach(c=>{
+      const rc=c&&c.id!=null&&R.get(String(c.id));if(!rc||rc===c)return;
+      const bc=B.get(String(c.id));
+      POND_DAILY_KEYS.forEach(k=>{
+        if(!Array.isArray(rc[k])||!rc[k].length)return;
+        const has=new Set((c[k]||[]).map(r=>r&&String(r.id))),was=new Set(((bc&&bc[k])||[]).map(r=>r&&String(r.id)));
+        const add=rc[k].filter(r=>r&&r.id!=null&&!has.has(String(r.id))&&!dead.has(r.id)&&!was.has(String(r.id)));
+        if(add.length)c[k]=sortLogArr(k,(c[k]||[]).concat(cln(add)));
+      });
+    }));
+  }catch(e){console.warn('[#586] keepNewInClosed',e);}
+}
 function mergeRemote(local, remote) {
   rescueDeadIds(local); rescueDeadIds(remote);   // #439 ต้องก่อน union deletedIds — ใช้ tombstone ของแต่ละฝั่งเอง
   const merged = cln(local);
@@ -7573,6 +7590,9 @@ function mergeRemote(local, remote) {
     else if (rDead) p.prepChecklist = lc || null;
     else p.prepChecklist = mergeChecklist(lc, rc);
   });
+  // #586 รายการที่อีกเครื่องเพิ่มเข้า "รอบที่ปิดแล้ว" (เช่น ผลแล็บย้อนหลัง) — เดิม cropHistory รวมแค่ระดับรอบ เครื่องที่ยังไม่มีของใหม่บันทึก = หายทั้งแถว
+  //    (15 ธ.ค. 69 ผลแล็บหาย 15 รายการ) · ไม่เอาของที่ลบแล้ว (tombstone) และของที่เครื่องนี้ลบเอง (มีใน base แต่ไม่มีในเครื่อง)
+  keepNewInClosed(merged, remote, dead);
   const localIds = new Set(merged.ponds.map(p=>p.id));
   // #439 บ่อที่ id อยู่ใน deletedIds แต่ไม่เคยถูกลบผ่าน delPond (ไม่อยู่ใน deletedPondNames) = tombstone เพี้ยน
   //    (A14/A15 ติดมาตั้งแต่ก่อน 23 ก.ย. 69 ทั้งที่บ่อยังใช้งาน) → ยังรับบ่อจาก cloud · บ่อที่ลบจริงมีชื่อใน deletedPondNames เสมอ
@@ -8713,6 +8733,54 @@ function labXCols(rows){const pk=new Set(LAB_X.concat(LAB_PLK).map(x=>x[0])),cf=
     td:r=>(st?'<td>'+(LAB_ST[r.labStatus]||'-')+'</td>':'')+n.map(([k])=>'<td>'+(r[k]!=null?(pk.has(k)?r[k]+'%':cf.has(k)?sciNum(r[k]):mpEsc(r[k])):'-')+'</td>').join('')+(kd?'<td style="white-space:normal;min-width:150px">'+mpEsc(r.plkKinds||'-')+'</td>':'')};}
 function labXAi(r){const o={};LAB_X.concat(LAB_PLK).forEach(([k,l])=>{if(r[k]!=null)o[l+' %']=r[k];});LAB_CFU.concat(LAB_HD,LAB_TX).forEach(([k,l])=>{if(r[k]!=null&&r[k]!=='')o[l]=r[k];});if(r.labStatus)o['สถานะที่โมติ๊ก']=LAB_ST[r.labStatus];return Object.keys(o).length?o:null;}
 const LAB_ALERT_DAYS=3;
+// ══ #586 นำเข้าใบตรวจโมย้อนหลัง รอบ 2 (ช่องที่เพิ่มใน #583) จากไฟล์ที่อ่านจากรูปใบ — ใช้ครั้งเดียว ลงแล้วการ์ดหายเอง
+//    เติมเฉพาะช่องว่าง ห้ามทับค่าที่มีอยู่ · ไม่มีผลวันนั้น = เพิ่มผลใหม่ในรอบที่คลุมวันนั้น · หารอบไม่เจอ = ข้าม ══
+let _labImp=null,_labImpMsg='';
+function labImpDone(){return(D.ponds||[]).some(p=>(p.cropHistory||[]).some(c=>((c&&c.labResults)||[]).some(r=>r&&r.gillHemo!=null&&r.date<'2026-12-01')));}
+function labImpRun(items,apply){
+  const o={fill:0,cells:0,add:0,same:0,skip:[]};
+  items.forEach(x=>{
+    const p=(D.ponds||[]).find(q=>q.id===x.pid);if(!p||!x.date||!x.v){o.skip.push(x);return;}
+    const boxes=[p].concat((p.cropHistory||[]).filter(Boolean));
+    let r=null;for(const b of boxes){r=(b.labResults||[]).find(q=>q&&q.date===x.date);if(r)break;}
+    if(r){const nw=x.note?{...x.v,notes:x.note}:x.v,ks=Object.keys(nw).filter(k=>r[k]==null||r[k]==='');
+      if(!ks.length){o.same++;return;}
+      o.fill++;o.cells+=ks.length;if(apply)ks.forEach(k=>{r[k]=nw[k];});return;}
+    const b=boxes.slice(1).find(c=>c.startDate&&c.closeDate&&x.date>=c.startDate&&x.date<=c.closeDate)||(p.startDate&&x.date>=p.startDate?p:null);
+    if(!b){o.skip.push(x);return;}
+    o.add++;if(!apply)return;
+    if(!b.labResults)b.labResults=[];
+    b.labResults.push({id:liveId('lb_'+p.id+'_'+x.date),date:x.date,age:docAge(b.startDate,x.date),labName:'โม',enteredAt:x.date,notes:x.note||'',...x.v});
+    b.labResults.sort((a,c)=>String(a.date).localeCompare(String(c.date)));
+  });
+  return o;
+}
+function labImpPick(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{let j=null;try{j=JSON.parse(rd.result);}catch(e){}
+    if(!j||j.kind!=='twf-lab-import'||!Array.isArray(j.items)){_labImp=null;_labImpMsg='⚠️ ไฟล์นี้ไม่ใช่ไฟล์ใบตรวจ';}
+    else{_labImp=j.items;_labImpMsg='';}
+    labImpRender();};
+  rd.readAsText(f);
+}
+function labImpGo(){
+  if(APP_ROLE!=='admin'||IS_VIP||!_labImp)return;
+  const o=labImpRun(_labImp,true);_labImp=null;
+  _labImpMsg='✅ ลงแล้ว '+(o.fill+o.add)+' ใบ'+(o.skip.length?' · ข้าม '+o.skip.length+' ใบ (หารอบไม่เจอ)':'');
+  save();renderLabTable();renderLabAll();labImpRender();
+}
+function labImpRender(){
+  const el=document.getElementById('lb-imp');if(!el)return;
+  const show=APP_ROLE==='admin'&&!IS_VIP&&(!labImpDone()||!!_labImpMsg);if(!show){el.innerHTML='';return;}
+  let h='<div class="card" style="margin-bottom:16px"><div class="card-t">📥 นำเข้าใบตรวจย้อนหลัง</div>';
+  if(_labImpMsg)h+='<div style="font-weight:700;margin-bottom:8px">'+_labImpMsg+'</div>';
+  if(_labImp){const o=labImpRun(_labImp,false);
+    h+='<div style="line-height:1.9">เติมช่องว่างในผลเดิม = <b>'+o.fill+' ใบ</b> ('+o.cells.toLocaleString()+' ช่อง)<br>เพิ่มผลที่แอปไม่มี = <b>'+o.add+' ใบ</b>'+(o.skip.length?'<br>ข้าม (หารอบไม่เจอ) = <b>'+o.skip.length+' ใบ</b>':'')+'<br>ค่าที่มีอยู่แล้ว = ไม่ทับ</div>'
+      +'<div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-p" onclick="labImpGo()">✅ ลงข้อมูล</button><button class="btn btn-s" onclick="_labImp=null;labImpRender()">ยกเลิก</button></div>';
+  }else if(!labImpDone())h+='<label class="btn btn-p" style="cursor:pointer;display:inline-flex">📂 เลือกไฟล์<input type="file" accept=".json,application/json" hidden onchange="labImpPick(this)"></label>';
+  el.innerHTML=h+'</div>';
+}
 function labAlertLatest(p){
   const lab=sortLogArr('labResults',labMainOnly(p&&p.labResults)).slice(-1)[0];if(!lab)return null;
   const from=lab.enteredAt&&lab.enteredAt>lab.date?lab.enteredAt:lab.date;
@@ -22136,7 +22204,7 @@ function labOpenPond(pid){
   const s=document.getElementById('lb-pond');if(!s)return;s.value=pid;onLbPond();
   document.getElementById('lb-tbl-wrap')?.closest('.card')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function initLab(){populateAll();document.getElementById('lb-date').value=today();calcAge('lb');renderLabTable();renderLabAll();try{renderLabUse();}catch(e){console.warn('labuse',e);}}
+function initLab(){populateAll();document.getElementById('lb-date').value=today();calcAge('lb');renderLabTable();renderLabAll();try{renderLabUse();}catch(e){console.warn('labuse',e);}_labImpMsg='';labImpRender();}
 // ช่องว่าง = ไม่ได้ตรวจ (null) · 0 = ตรวจแล้วไม่พบ — เดิม parseFloat()||null ทำให้ 0 หายเป็นช่องว่าง (entry #438)
 function labNum(id){const v=document.getElementById(id)?.value;if(v==null||String(v).trim()==='')return null;const n=parseFloat(v);return isFinite(n)?n:null;}
 function updateLabStatus(){
