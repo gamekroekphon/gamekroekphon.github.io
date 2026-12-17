@@ -1932,6 +1932,22 @@ table.exy-t td,table.exy-t th{font-variant-numeric:tabular-nums}
 .lb-c.ok{background:var(--ob);color:var(--ok)}.lb-c.w{background:var(--wb);color:var(--w)}.lb-c.d{background:var(--db);color:var(--d)}
 .lb-all-t td{white-space:nowrap;font-variant-numeric:tabular-nums}.lb-all-t small{font-size:calc(12px * var(--ui-scale))}
 .lb-hint{font-size:calc(12.5px * var(--ui-scale));margin-top:8px}
+/* #581 ตรวจจุลินทรีย์ */
+#sec-probio :is(.fl,.lb-sect-hdr,#pbx-form .btn-s){color:var(--tx)}
+.pbx-g{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:16px;align-items:start}
+body.role-vip .pbx-g{grid-template-columns:1fr}
+.pbx-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pbx-2>.fg{min-width:0}
+.pbx-seg{display:flex;gap:8px}.pbx-seg button{flex:1;min-height:42px;border:1.5px solid var(--bd);border-radius:10px;background:var(--sf);color:var(--tx);font:inherit;font-weight:700;cursor:pointer}
+.pbx-seg button.on[data-v="no"]{background:var(--ob);color:var(--ok);border-color:var(--ok)}.pbx-seg button.on[data-v="yes"]{background:var(--db);color:var(--d);border-color:var(--d)}
+#pbx-list{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pbx-c{padding:14px 16px}.pbx-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800;font-size:calc(16px * var(--ui-scale));margin-bottom:4px}.pbx-h span:last-child{font-size:calc(13px * var(--ui-scale));font-weight:600}
+.pbx-r{display:grid;grid-template-columns:78px minmax(60px,1fr) 46px 74px auto;gap:2px 10px;align-items:center;border-top:1px solid var(--bd);padding:8px 0;font-size:calc(14px * var(--ui-scale));font-variant-numeric:tabular-nums}
+.pbx-r>b:first-child{white-space:nowrap}.pbx-bar{height:10px;border-radius:99px;background:var(--sf2);overflow:hidden}.pbx-bar i{display:block;height:100%;background:var(--p);border-radius:99px}
+.pbx-mv{font-weight:800;text-align:right}.pbx-ar{font-size:calc(12.5px * var(--ui-scale));font-weight:700;white-space:nowrap}
+.pbx-act{white-space:nowrap}.pbx-act .btn{padding:3px 8px;font-size:var(--fs11)}
+.pbx-d{grid-column:1/-1;font-size:calc(13px * var(--ui-scale));line-height:1.5}.pbx-d .f{color:var(--d);font-weight:800}
+@media(max-width:900px){.pbx-g{grid-template-columns:1fr}}
+@media(max-width:700px){.pbx-r{grid-template-columns:66px minmax(0,1fr) 44px 66px;gap:4px 8px}.pbx-act{grid-column:3/-1;grid-row:2;display:flex;gap:6px;justify-content:flex-end;align-self:start}#pbx-list .pbx-act .btn{flex:0 0 44px;width:44px;min-width:0;min-height:40px;padding:0}.pbx-d{grid-column:1/3;grid-row:2}}
 .cmpw-sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px;margin-top:10px;font-size:calc(13px * var(--ui-scale))}
 .cmpw-sum div{display:flex;flex-direction:column;border-top:1px solid var(--sf2);padding-top:5px}
 /* หน้าความเสี่ยง (#393) */
@@ -3610,6 +3626,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <button class="sn-grp-btn" onclick="snToggleGrp(this,'sn-g-analyze')"><span>🔍</span> วิเคราะห์ <span class="sn-caret">▾</span></button>
     <div class="sn-sub" id="sn-g-analyze">
       <button class="sn-link tab-item" onclick="goTab('lab',this)">🔬 ผลแล็บ</button>
+      <button class="sn-link tab-item" onclick="goTab('probio',this)">🧫 ตรวจจุลินทรีย์</button>
       <button class="sn-link tab-item" onclick="goTab('compare',this)">🔄 เปรียบเทียบ</button>
       <button class="sn-link tab-item" onclick="goTab('risk',this)">⚠️ ความเสี่ยง</button>
       <button class="sn-link tab-item admin-only" onclick="goTab('hatchery',this)">🥚 ปล่อยกุ้ง</button>
@@ -3701,6 +3718,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <button class="grp-btn" onclick="toggleGrp('analyze')">🔍 วิเคราะห์ <span class="grp-caret">▾</span></button>
     <div class="tab-dropdown">
       <button class="tab-item" id="tab-lab" onclick="goTab('lab',this)">🔬 ผลแล็บ</button>
+      <button class="tab-item" id="tab-probio" onclick="goTab('probio',this)">🧫 ตรวจจุลินทรีย์</button>
       <button class="tab-item" id="tab-compare" onclick="goTab('compare',this)">🔄 เปรียบเทียบ</button>
       <button class="tab-item" id="tab-risk" onclick="goTab('risk',this)">⚠️ ความเสี่ยง</button>
       <button class="tab-item admin-only" id="tab-hatchery" onclick="goTab('hatchery',this)">🥚 ปล่อยกุ้ง</button>
@@ -3784,6 +3802,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <button class="mob-sheet-item admin-only owner-mine" data-t="pl" onclick="mobMenuGo(this)"><span class="ic">💵</span>P&amp;L สรุป</button>
     <div class="mob-sheet-grp">🔍 วิเคราะห์</div>
     <button class="mob-sheet-item" data-t="lab" onclick="mobMenuGo(this)"><span class="ic">🔬</span>ผลแล็บ</button>
+    <button class="mob-sheet-item" data-t="probio" onclick="mobMenuGo(this)"><span class="ic">🧫</span>ตรวจจุลินทรีย์</button>
     <button class="mob-sheet-item" data-t="compare" onclick="mobMenuGo(this)"><span class="ic">🔄</span>เปรียบเทียบ</button>
     <button class="mob-sheet-item" data-t="risk" onclick="mobMenuGo(this)"><span class="ic">⚠️</span>ความเสี่ยง</button>
     <button class="mob-sheet-item admin-only" data-t="hatchery" onclick="mobMenuGo(this)"><span class="ic">🥚</span>ปล่อยกุ้ง</button>
@@ -4783,6 +4802,41 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
   <div class="card">
     <div class="card-t">📋 ประวัติผลแล็บ</div>
     <div class="tbl-wrap" id="lb-tbl-wrap"><p style="color:var(--tx3);text-align:center;padding:20px;font-style:italic">เลือกบ่อเพื่อดูข้อมูล</p></div>
+  </div>
+</div>
+<!-- 🧫 ตรวจจุลินทรีย์ (#581) — ผลส่องกล้องจุลินทรีย์ที่หมัก · D.probioChecks -->
+<div id="sec-probio" class="sec">
+  <div class="sec-hdr"><div class="sec-title">🧫 ตรวจจุลินทรีย์</div></div>
+  <div class="pbx-g">
+    <div class="card vip-hide-form" id="pbx-form">
+      <div class="card-t" id="pbx-ft">📝 บันทึกผลส่องกล้อง</div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="pbx-2">
+          <div class="fg"><label class="fl" for="pbx-item">จุลินทรีย์ *</label><select class="fi" id="pbx-item" onchange="pbxItem()"></select></div>
+          <div class="fg"><label class="fl" for="pbx-date">วันที่ส่อง *</label><input type="date" class="fi" id="pbx-date" onchange="syncDateHint(this)"></div>
+        </div>
+        <div class="lb-sect-hdr">🪣 สูตรหมัก</div>
+        <div class="pbx-2">
+          <div class="fg"><label class="fl" for="pbx-dose">จุลินทรีย์ (<span id="pbx-u">ถุง</span>)</label><input type="number" inputmode="decimal" min="0" step="any" class="fi" id="pbx-dose"></div>
+          <div class="fg"><label class="fl" for="pbx-bb">บี บลูม (ถุง)</label><input type="number" inputmode="decimal" min="0" step="any" class="fi" id="pbx-bb"></div>
+          <div class="fg"><label class="fl" for="pbx-water">น้ำ (ลิตร)</label><input type="number" inputmode="decimal" min="0" step="any" class="fi" id="pbx-water"></div>
+          <div class="fg"><label class="fl" for="pbx-hrs">หมักกี่ชั่วโมง</label><input type="number" inputmode="decimal" min="0" step="any" class="fi" id="pbx-hrs"></div>
+        </div>
+        <div class="lb-sect-hdr">🔬 ผลส่องกล้อง</div>
+        <div class="pbx-2">
+          <div class="fg"><label class="fl" for="pbx-found">พบจุลินทรีย์ (%)</label><input type="number" inputmode="decimal" min="0" max="100" step="any" class="fi" id="pbx-found"></div>
+          <div class="fg"><label class="fl" for="pbx-move">เคลื่อนที่ (%)</label><input type="number" inputmode="decimal" min="0" max="100" step="any" class="fi" id="pbx-move"></div>
+        </div>
+        <div class="fg"><span class="fl">เชื้อรา</span><div class="pbx-seg" id="pbx-fungus"><button type="button" data-v="no" onclick="pbxFungus('no')">ไม่พบ</button><button type="button" data-v="yes" onclick="pbxFungus('yes')">พบ</button></div></div>
+        <div class="pbx-2">
+          <div class="fg"><label class="fl" for="pbx-lot">ล็อต</label><input type="text" class="fi" id="pbx-lot"></div>
+          <div class="fg"><label class="fl" for="pbx-note">หมายเหตุ</label><input type="text" class="fi" id="pbx-note"></div>
+        </div>
+        <div style="display:flex;gap:10px"><button class="btn btn-p" id="pbx-save" onclick="saveProbio()">💾 บันทึก</button><button class="btn btn-s" onclick="pbxClear()">↺ ล้าง</button></div>
+        <div id="pbx-msg"></div>
+      </div>
+    </div>
+    <div id="pbx-list"></div>
   </div>
 </div>
 <!-- COMPARE -->
@@ -5956,7 +6010,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 579;
+const APP_BUILD = 580;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -7563,7 +7617,7 @@ function mergeRemote(local, remote) {
   //       (ถ้าวันหน้ามีปุ่มเปลี่ยนชื่อกลุ่ม ต้อง merge ด้วย key ห้ามใช้ mergeArr — ไม่มี id จะกลายเป็นกลุ่มซ้ำ)
   // ── ข้อมูลอุปกรณ์ประจำบ่อ (entry #309) — หน้าถูกลบแล้ว (#373) แต่ยัง merge ไว้ให้ข้อมูลเดิมไม่หายจาก Firebase · gearTypes/pondGear มี id คงที่ (gt_/pg_<บ่อ>_<ชนิด>) · gearChecks id มีเวลา
   //    ทุกฟังก์ชันลบ push เข้า deletedIds แล้ว
-  ['gearTypes','pondGear','pondLayout','gearChecks','clerkCash','medTrials'].forEach(k => {
+  ['gearTypes','pondGear','pondLayout','gearChecks','clerkCash','medTrials','probioChecks'].forEach(k => {
     merged[k] = dropDead(mergeArr(merged[k]||[], remote[k]||[]));
   });
   // ── ค่าแรงรายวัน: 1 สัปดาห์ (weekEnd) ต้องมีรายการเดียว — saveDailyWeek() เขียนทับตาม weekEnd อยู่แล้ว
@@ -9716,7 +9770,7 @@ function goTab(t,btn){
   document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));document.getElementById('sec-'+t).classList.add('on');
   if(t==='overview')renderOv();if(t==='tide')renderTide();if(t==='entry')initEntry();if(t==='labor')initLabor();if(t==='elec')initElec();if(t==='stock')initStock();if(t==='feed')initFeed();if(t==='pl')initPL();
   if(t==='sample')initSample();if(t==='watlog')initWaterLog();
-  if(t==='lab')initLab();if(t==='mortality')initMortality();
+  if(t==='lab')initLab();if(t==='probio')initProbio();if(t==='mortality')initMortality();
 
   if(t==='compare')initCompare();if(t==='hatchery')initHatchery();if(t==='fcrstd')renderFcrStd();if(t==='risk'){if(_wxDaily)renderRisk(_wxDaily);else fetchWx();}
   if(t==='manage')renderManage();
@@ -13916,7 +13970,7 @@ function navLsSet(k,v){try{localStorage.setItem(k+'_'+navUid(),JSON.stringify(v)
 function navUse(id){if(APP_ROLE!=='admin'||!id||id==='tab:overview')return;const u=navLs('tw_nav_use',{});const x=u[id]||{n:0};x.n++;x.at=Date.now();u[id]=x;navLsSet('tw_nav_use',u);}
 const NAV_SYN={elec:'ไฟ บิลไฟ ค่าไฟฟ้า หน่วยไฟ',labor:'เงินเดือน คนงาน จ่ายคน ค่าจ้าง ค่าแรงสัปดาห์',pl:'กำไร ขาดทุน รายได้ ต้นทุนรอบ',crops:'รอบ ประวัติ ปิดบ่อ ย้อนหลัง',
   harveststat:'ขาย ขายกุ้ง ราคากุ้ง แพ ยอดขาย ผู้ซื้อ รายได้กุ้ง',pricehist:'ราคาขาย ราคากุ้ง ขอราคา ไซส์ แพ ประวัติราคา',harvest:'จับ พาเชียล ปิดบ่อ ขายกุ้ง',sample:'ไซส์ สุ่ม อัตรารอด น้ำหนัก abw pdg',feed:'อาหาร fcr ให้อาหาร เบอร์อาหาร',
-  entry:'น้ำ ph do alk ค่าน้ำ สีน้ำ แอมโมเนีย ไนไตรท์',watlog:'เติมน้ำ ถ่ายน้ำ สูบน้ำเข้า',mortality:'ตาย กุ้งตาย',lab:'เชื้อ แล็บ ตับ ehp vibrio tcbs',
+  entry:'น้ำ ph do alk ค่าน้ำ สีน้ำ แอมโมเนีย ไนไตรท์',watlog:'เติมน้ำ ถ่ายน้ำ สูบน้ำเข้า',mortality:'ตาย กุ้งตาย',lab:'เชื้อ แล็บ ตับ ehp vibrio tcbs',probio:'จุลินทรีย์ ส่องกล้อง เคลื่อนที่ active หมัก ไอแบค ไบโอติก บีบลูม',
   tide:'อากาศ ฝน น้ำขึ้น น้ำลง สูบน้ำ ตารางน้ำ',stock:'ของ คลัง เบิก พัสดุ',price:'ราคาทุน ราคาขาย ต้นทุนสินค้า ราคาของ',forecast:'คาดการณ์ จับเมื่อไหร่ ตัน วันจับ',
   medproto:'ยา สูตร โปรแกรม ผสมอาหาร เวชภัณฑ์',manage:'วางแผน ลงกุ้ง บ่อว่าง ยอดลง',users:'บัญชี สิทธิ์ ล็อกอิน ผู้ใช้',palm:'ปาล์ม ปุ๋ย สวน',
   hatchery:'ปล่อยกุ้ง ลูกกุ้ง โรงเพาะฟัก cp แถม บ่อต้นทาง เชื้อ',fcrstd:'fcr เกณฑ์ มาตรฐาน อัตรารอด ผลจับจริง',compare:'เทียบ เปรียบเทียบ รุ่น',risk:'ความเสี่ยง เตือน',export:'pdf สรุปปิดบ่อ รายงาน',ai:'ai ถาม ผู้ช่วย แชต',kan:'ชีต กัน แผนลงลูกกุ้ง',overview:'หน้าแรก สรุป ทุกบ่อ'};
@@ -22180,6 +22234,122 @@ function deleteLab(pid,id){
   p.labResults=(p.labResults||[]).filter(r=>r.id!==id);
   D.deletedIds=D.deletedIds||[];D.deletedIds.push(id);
   save();renderLabTable();renderLabAll();renderOv();
+}
+// ══════ 🧫 ตรวจจุลินทรีย์ (#581 พี่สั่ง 17 ธ.ค. 69) — โมส่องกล้องถังหมัก: พบ% · เคลื่อนที่% · เชื้อรา ══════
+//    D.probioChecks = {id,date,itemId,itemName,dose,doseU,water,bb,hrs,found,move,fungus:'no'|'yes'|'',lot,note,by} · avg:true = ค่าเฉลี่ยเก่าของโม
+//    ว่าง = ไม่รู้/ไม่ได้ดู (null) · 0 = ศูนย์จริง · ลูกศรเทียบครั้งก่อนเฉพาะสูตรเดียวกัน (น้ำ + บี บลูม เท่ากัน) · ไม่มีเกณฑ์ดี/ไม่ดี เพราะฟาร์มยังไม่ได้ตั้ง
+let _pbxEdit='',_pbxOpen={},_pbxImp=null,_pbxImpMsg='';
+const PBX_SHOW=3;
+function pbxArr(){if(!Array.isArray(D.probioChecks))D.probioChecks=[];return D.probioChecks;}
+function pbxIsBB(i){return /บี\s*บลูม|บีบูม/.test(String(i&&i.name||''));}
+function pbxSort(a,b){return String(a.date).localeCompare(String(b.date))||(a.avg?0:1)-(b.avg?0:1)||String(a.enteredAt||'').localeCompare(String(b.enteredAt||''))||String(a.id).localeCompare(String(b.id));}
+function pbxKey(r){return r.itemId||('n:'+r.itemName);}
+function pbxItems(){   // ของที่ยังใช้อยู่: มีของ หรือเบิกใน 60 วัน หรือเคยตรวจ · บี บลูม = อาหารเชื้อ ไม่ใช่ตัวตรวจ
+  const lim=addDaysStr(today(),-60),use=new Set((D.inventoryLog||[]).filter(l=>l&&l.type==='out'&&l.date>=lim).map(l=>l.itemId)),had=new Set(pbxArr().map(r=>r.itemId));
+  return(D.inventoryItems||[]).filter(i=>i&&(i.category==='probioWater'||i.category==='probioOral')&&!pbxIsBB(i)&&(had.has(i.id)||(!stkRetired(i)&&((parseFloat(i.qty)||0)>0||use.has(i.id)))))
+    .sort((a,b)=>String(a.name).localeCompare(String(b.name),'th'));
+}
+function pbxFillItems(){
+  const s=document.getElementById('pbx-item');if(!s)return;const cur=s.value,L=pbxItems(),o=i=>'<option value="'+mpEsc(i.id)+'">'+mpEsc(i.name)+'</option>';
+  const w=L.filter(i=>i.category==='probioWater'),f=L.filter(i=>i.category==='probioOral');
+  s.innerHTML='<option value="">-- เลือก --</option>'+(w.length?'<optgroup label="ลงน้ำ">'+w.map(o).join('')+'</optgroup>':'')+(f.length?'<optgroup label="ผสมอาหาร">'+f.map(o).join('')+'</optgroup>':'');
+  s.value=cur;if(s.selectedIndex<0)s.value='';
+}
+function initProbio(){pbxFillItems();if(!_pbxEdit&&!document.getElementById('pbx-date').value)document.getElementById('pbx-date').value=today();syncDateHint(document.getElementById('pbx-date'));renderProbio();}
+function pbxSet(k,v){document.getElementById('pbx-'+k).value=v==null?'':v;}
+function pbxFungus(v){document.querySelectorAll('#pbx-fungus button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
+function pbxFungusGet(){const b=document.querySelector('#pbx-fungus button.on');return b?b.dataset.v:'';}
+function pbxItem(){   // เลือกตัวแล้วเติมสูตรครั้งก่อนให้ (ไม่เติมชั่วโมง/ผล)
+  const id=document.getElementById('pbx-item').value,it=(D.inventoryItems||[]).find(i=>i.id===id);
+  document.getElementById('pbx-u').textContent=(it&&it.unit)||'ถุง';
+  if(_pbxEdit)return;
+  const l=pbxArr().filter(r=>r.itemId===id&&!r.avg).sort(pbxSort).pop();
+  pbxSet('dose',l&&l.doseU===((it&&it.unit)||'')?l.dose:'');pbxSet('water',l&&l.water);pbxSet('bb',l&&l.bb);
+}
+function pbxClear(){
+  _pbxEdit='';['item','dose','bb','water','hrs','found','move','lot','note'].forEach(k=>pbxSet(k,''));pbxFungus('');pbxSet('date',today());syncDateHint(document.getElementById('pbx-date'));
+  document.getElementById('pbx-u').textContent='ถุง';document.getElementById('pbx-ft').textContent='📝 บันทึกผลส่องกล้อง';document.getElementById('pbx-msg').innerHTML='';
+}
+function saveProbio(){
+  const id=document.getElementById('pbx-item').value,d=document.getElementById('pbx-date').value,it=(D.inventoryItems||[]).find(i=>i.id===id);
+  if(!it||!d){showMsg('pbx-msg','warn','เลือกจุลินทรีย์และวันที่ก่อน');return;}
+  if(d>today()){showMsg('pbx-msg','warn','วันที่เกินวันนี้');return;}
+  const n=k=>labNum('pbx-'+k),found=n('found'),move=n('move');
+  if(found==null&&move==null){showMsg('pbx-msg','warn','ใส่ พบจุลินทรีย์ หรือ เคลื่อนที่ ก่อน');return;}
+  if([found,move].some(v=>v!=null&&(v<0||v>100))){showMsg('pbx-msg','warn','% ต้องอยู่ระหว่าง 0–100');return;}
+  if([n('dose'),n('bb'),n('water'),n('hrs')].some(v=>v!=null&&v<0)){showMsg('pbx-msg','warn','ตัวเลขติดลบไม่ได้');return;}
+  const o={date:d,itemId:it.id,itemName:it.name,dose:n('dose'),doseU:it.unit||'',water:n('water'),bb:n('bb'),hrs:n('hrs'),found,move,fungus:pbxFungusGet(),lot:document.getElementById('pbx-lot').value.trim(),note:document.getElementById('pbx-note').value.trim()};
+  const L=pbxArr(),old=_pbxEdit&&L.find(r=>r.id===_pbxEdit);
+  if(_pbxEdit&&!old){_pbxEdit='';showMsg('pbx-msg','warn','รายการนี้ถูกลบไปแล้ว · กดบันทึกอีกครั้ง = เพิ่มใหม่');document.getElementById('pbx-ft').textContent='📝 บันทึกผลส่องกล้อง';return;}
+  if(old)Object.assign(old,o,{editedBy:curUserLabel()});
+  else L.push({id:'pb'+Date.now()+'_'+Math.random().toString(36).slice(2,6),...o,by:curUserLabel(),enteredAt:new Date().toISOString()});
+  save();pbxClear();showMsg('pbx-msg','ok',(old?'แก้ ':'บันทึก ')+mpEsc(it.name)+' '+fD(d)+' แล้ว');renderProbio();flashSaveBtn(document.getElementById('pbx-save'));
+}
+function editProbio(id){
+  const r=pbxArr().find(x=>x.id===id);if(!r)return;
+  _pbxEdit=id;pbxFillItems();
+  const s=document.getElementById('pbx-item');s.value=r.itemId||'';if(s.selectedIndex<0)s.value='';pbxItem();
+  ['date','dose','bb','water','hrs','found','move','lot','note'].forEach(k=>pbxSet(k,r[k]));pbxFungus(r.fungus||'');syncDateHint(document.getElementById('pbx-date'));
+  document.getElementById('pbx-ft').textContent='✏️ แก้ '+r.itemName+' · '+fD(r.date);
+  document.getElementById('pbx-form').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function deleteProbio(id){
+  const r=pbxArr().find(x=>x.id===id);if(!r)return;
+  if(!confirm('ลบผลส่องกล้อง '+r.itemName+' วันที่ '+fD(r.date)+'?'))return;
+  D.probioChecks=pbxArr().filter(x=>x.id!==id);D.deletedIds=D.deletedIds||[];D.deletedIds.push(id);
+  if(_pbxEdit===id)pbxClear();save();renderProbio();
+}
+function pbxN(v){return String(Math.round(v*100)/100);}
+function pbxRecipe(r){
+  const a=[];
+  if(r.dose!=null)a.push(pbxN(r.dose)+' '+(r.doseU||'ถุง'));
+  if(r.bb!=null)a.push(r.bb>0?'บี บลูม '+(r.bb===.5?'ครึ่ง':pbxN(r.bb)+' ')+'ถุง':'ไม่ใส่บี บลูม');
+  if(r.water!=null)a.push('น้ำ '+pbxN(r.water)+' ล.');
+  if(r.hrs!=null)a.push('หมัก '+pbxN(r.hrs)+' ชม.');
+  return a.join(' + ').replace(' + หมัก',' · หมัก');
+}
+function pbxRow(r,pv){
+  const same=pv&&!r.avg&&!pv.avg&&r.move!=null&&pv.move!=null&&r.water!=null&&r.bb!=null&&r.water===pv.water&&r.bb===pv.bb;
+  const ar=same?(r.move>pv.move?'↑ จาก '+pbxN(pv.move):r.move<pv.move?'↓ จาก '+pbxN(pv.move):'= เท่าเดิม'):'';
+  const d=[];if(r.avg)d.push('<b>ค่าเฉลี่ยเก่า</b>');const rc=pbxRecipe(r);if(rc)d.push(mpEsc(rc));
+  if(r.found!=null)d.push('พบ '+pbxN(r.found)+'%');
+  if(r.fungus==='yes')d.push('<span class="f">พบเชื้อรา</span>');else if(r.fungus==='no')d.push('ไม่พบรา');
+  if(r.lot)d.push('ล็อต '+mpEsc(r.lot));if(r.note)d.push(mpEsc(r.note));
+  return'<div class="pbx-r"><b>'+(r.avg?'ถึง ':'')+fD(r.date).replace(/ \d+$/,'')+'</b><div class="pbx-bar"><i style="width:'+Math.max(0,Math.min(100,r.move||0))+'%"></i></div><span class="pbx-mv">'+(r.move==null?'-':pbxN(r.move)+'%')+'</span><span class="pbx-ar">'+ar+'</span>'
+    +'<span class="pbx-act"><button type="button" class="btn btn-s" aria-label="แก้" onclick="editProbio(\''+r.id+'\')">✏️</button> <button type="button" class="btn btn-s" aria-label="ลบ" onclick="deleteProbio(\''+r.id+'\')">🗑️</button></span>'
+    +'<div class="pbx-d">'+d.join(' · ')+'</div></div>';
+}
+function pbxToggle(b){const k=b.dataset.k;_pbxOpen[k]=!_pbxOpen[k];renderProbio();}
+function renderProbio(){
+  const el=document.getElementById('pbx-list');if(!el)return;
+  const G={};pbxArr().slice().sort(pbxSort).forEach(r=>{(G[pbxKey(r)]=G[pbxKey(r)]||[]).push(r);});
+  const IM={};(D.inventoryItems||[]).forEach(i=>{if(i)IM[i.id]=i;});
+  const gs=Object.entries(G).map(([k,L])=>({k,L,nm:(IM[k]&&IM[k].name)||L[L.length-1].itemName})).sort((a,b)=>pbxSort(b.L[b.L.length-1],a.L[a.L.length-1]));
+  el.innerHTML=pbxImpHtml()+(gs.length?gs.map(g=>{
+    const n=g.L.length,open=_pbxOpen[g.k],R=g.L.map((r,i)=>pbxRow(r,g.L[i-1])).reverse();
+    return'<div class="card pbx-c"><div class="pbx-h"><span>🧫 '+mpEsc(g.nm)+'</span><span>เคลื่อนที่ (%)</span></div>'+(open?R:R.slice(0,PBX_SHOW)).join('')
+      +(n>PBX_SHOW?'<button type="button" class="btn btn-s" style="width:100%;margin-top:4px;color:var(--tx);justify-content:center" data-k="'+mpEsc(g.k)+'" onclick="pbxToggle(this)">'+(open?'ย่อ':'ดูอีก '+(n-PBX_SHOW)+' ครั้ง')+'</button>':'')+'</div>';
+  }).join(''):'<div class="card" style="text-align:center;padding:24px">ยังไม่มีผลส่องกล้อง</div>');
+}
+// ── นำเข้าประวัติเก่า (admin · ครั้งเดียว) — ข้อมูลอยู่ในไฟล์นอก repo (repo เปิดสาธารณะ) · id คงที่ pbi_N → กดซ้ำไม่ซ้ำแถว
+function pbxImpDone(){return pbxArr().some(r=>String(r.id).startsWith('pbi_'))||(D.deletedIds||[]).some(x=>String(x).startsWith('pbi_'));}
+function pbxImpHtml(){
+  if(APP_ROLE!=='admin'||IS_VIP||pbxImpDone())return'';
+  return'<div class="card pbx-c"><div class="pbx-h"><span>📥 ประวัติเก่า</span></div>'+(_pbxImp?'<div style="margin-bottom:8px">'+_pbxImp.length+' รายการ · '+fD(_pbxImp[0].date)+' – '+fD(_pbxImp[_pbxImp.length-1].date)+'</div><button type="button" class="btn btn-p" onclick="pbxImpRun()">นำเข้า '+_pbxImp.length+' รายการ</button>'
+    :'<label class="btn btn-p" style="cursor:pointer;display:inline-flex">📂 เลือกไฟล์<input type="file" accept=".json,application/json" hidden onchange="pbxImpPick(this)"></label>')+(_pbxImpMsg?'<div style="margin-top:8px;font-weight:700">'+mpEsc(_pbxImpMsg)+'</div>':'')+'</div>';
+}
+function pbxImpParse(t){
+  let j=null;try{j=JSON.parse(t);}catch(e){}
+  if(!j||j.kind!=='twf-probio-import'||!Array.isArray(j.items)||!j.items.length){_pbxImp=null;_pbxImpMsg='⚠️ ไฟล์นี้ไม่ใช่ประวัติจุลินทรีย์';return;}
+  const nm=x=>String(x||'').toLowerCase().replace(/\s/g,''),by={};(D.inventoryItems||[]).forEach(i=>{if(i&&!by[nm(i.name)])by[nm(i.name)]=i;});
+  _pbxImp=j.items.map(r=>{const i=by[nm(r.itemName)];return{...r,itemId:i?i.id:'',itemName:i?i.name:r.itemName};}).sort(pbxSort);
+  const miss=[...new Set(_pbxImp.filter(r=>!r.itemId).map(r=>r.itemName))];_pbxImpMsg=miss.length?'ไม่เจอชื่อในสต็อก: '+miss.join(' · '):'';
+}
+function pbxImpPick(inp){const f=inp.files&&inp.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{pbxImpParse(rd.result);renderProbio();};rd.readAsText(f);}
+function pbxImpRun(){
+  if(!_pbxImp||pbxImpDone())return;
+  const by=curUserLabel();_pbxImp.forEach(r=>pbxArr().push({...r,by:'นำเข้าโดย '+by,enteredAt:r.date}));
+  _pbxImp=null;_pbxImpMsg='';save();pbxFillItems();renderProbio();showMsg('pbx-msg','ok','นำเข้าแล้ว');
 }
 // ===== COMPARE =====
 function setCmpCat(cat,btn){
