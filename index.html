@@ -2206,8 +2206,9 @@ body:not(.role-admin) #skb-tx{order:-1}
 #skp-tx.sko-on .sk-cart-item .btn-del{flex:none;width:24px;height:24px;min-height:0;padding:0;background:none;border:none;font-size:calc(13px * var(--ui-scale))}
 .sko-q input.sk-cart-qty{width:54px!important;padding:5px 2px;font-size:calc(15px * var(--ui-scale));font-weight:700}
 .sko-savebar{display:flex;gap:8px;margin-top:8px}
+.sko-savebar>button:not(#sk-save-btn){padding:12px 18px;font:inherit;font-weight:600;border:none;border-radius:13px;cursor:pointer}   /* #596 ปุ่มล้าง */
 #skp-tx.sko-on .sko-savebar{position:sticky;bottom:8px;z-index:5;background:var(--sf);padding:6px 0 2px}
-#skp-tx.sko-on #sk-save-btn{padding:12px;font:inherit;font-size:calc(15px * var(--ui-scale));font-weight:700;background:var(--sn-bg);color:#fff;border:none;border-radius:13px;cursor:pointer}
+#sk-save-btn{padding:12px;font:inherit;font-size:calc(15px * var(--ui-scale));font-weight:700;background:var(--sn-bg);color:#fff;border:none;border-radius:13px;cursor:pointer}
 body:not(.role-admin) #sec-stock:has(#skp-tx.skx) :is(#sk-bill,#sk-count){display:none!important}
 #skp-tx.skx .sk-cart-item .ceo-cat-dot{display:none}
 #skp-tx.skx .sk-cart-name{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
@@ -5500,7 +5501,6 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
           </select>
           <select class="fi" id="sk-filter-co" style="width:160px" onchange="renderStockItems()" aria-label="บริษัท"><option value="">🏢 ทุกบริษัท</option></select>
           <button id="sk-zero-toggle" class="btn" style="font-size:calc(12px * var(--ui-scale));padding:4px 10px;white-space:nowrap;background:var(--s1);color:var(--tx2)" onclick="toggleStockZero()">แสดงยอด 0</button>
-          <button class="btn admin-only" style="font-size:calc(12px * var(--ui-scale));padding:4px 10px;white-space:nowrap" onclick="seedStockCatalog()">📥 นำเข้าสินค้า</button>
         </div>
       </div>
       <div id="sk-net-fill" class="admin-only vip-hide-form"></div>
@@ -5876,7 +5876,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 591;
+const APP_BUILD = 592;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -12871,7 +12871,7 @@ function stockJobsForRole(){
   if(APP_ROLE==='admin'){
     jobs.unshift({mode:'xfer',ic:'🔁',t:'บุญชู ⇄ ฟาร์ม',s:'ย้ายของได้ 2 ทาง'});
     jobs.unshift({mode:'in',ic:'📥',t:'รับขนส่งเข้าบุญชู',s:'บริษัทมาส่งที่บุญชู'});
-    jobs.push({mode:'newitem',ic:'➕',t:'เพิ่ม/แก้รายการพัสดุ',s:'สร้างสินค้าใหม่ในคลัง (เฉพาะ Admin)'});
+    // #596 ตัดปุ่มงาน "เพิ่ม/แก้รายการพัสดุ" — ซ้ำกับแท็บ ➕ เพิ่มพัสดุ
   }
   return jobs;
 }
@@ -14787,7 +14787,7 @@ function skoSaveLbl(){
   const b=document.getElementById('sk-save-btn');if(!b)return;
   if(skoShr()){b.textContent='💾 บันทึก'+(_stockCart.length?' ใช้ทั้งฟาร์ม · '+_stockCart.length+' รายการ':'');return;}
   const p=_stockMode==='out'?pond(skoPond()):null;
-  b.textContent=p?'💾 บันทึก '+p.name+(_stockCart.length?' · '+_stockCart.length+' รายการ':''):'💾 บันทึก';
+  b.textContent=p?'💾 บันทึก '+p.name+(_stockCart.length?' · '+_stockCart.length+' รายการ':''):'💾 บันทึก'+(_stockCart.length?' '+_stockCart.length+' รายการ':'');
 }
 function renderSko(){
   const el=document.getElementById('sko'),pane=document.getElementById('skp-tx');if(!el||!pane)return;
