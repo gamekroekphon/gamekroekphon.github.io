@@ -754,6 +754,9 @@ table.pd-surv-tb td.w{color:var(--w);font-weight:700}
 .lbs .c4{table-layout:fixed}.lbs .c4 tr th:first-child{width:92px}.lbs .c4 i{display:block;line-height:1.1}.lbs .c4 u{display:none}.lbs .c4 i::before{content:'เดิม '}
 .lbs-q{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 28px 0}.lbs-q>div{background:#EEF4F1;border-radius:10px;text-align:center;padding:4px 2px 9px}.lbs-q span,.lbs-q b,.lbs-q small{display:block}.lbs-q span{font-size:19px}.lbs-q b{font-size:27px;line-height:1.2}.lbs-q small{font-size:17px}.lbs-q .old{color:#A34700;font-weight:700}
 .lbs-f{margin:16px 28px 0;font-size:18px}
+.lbs table.lbs-x{table-layout:fixed;margin-top:2px}.lbs .lbs-x th,.lbs .lbs-x td{border-top:1px solid #D5DDD8;padding:5px 4px 7px;font-size:22px}.lbs .lbs-x tr:first-child th{border-top:0;font-size:19px;font-weight:700;padding:3px 4px 5px}
+.lbs .lbs-x tr th:first-child{width:236px;text-align:left;font-weight:400;border-top:1px solid #D5DDD8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lbs .lbs-x tr:first-child th:first-child{border-top:0}
+.lbs .lbs-x .now{background:#EEF4F1}.lbs .lbs-x th.now{background:#173F2F;color:#fff;border-radius:8px 8px 0 0}.lbs .lbs-x td.now b{font-size:26px}
 .pd-med-none{font-size:calc(13px * var(--ui-scale));font-weight:700;padding:4px 0}
 #pdc-med .pd-ms-leg,#pdc-med .pd-ms-grid .hd,#pdc-med .pd-ms-more{color:var(--tx)}
 #pdc-med .pd-ms-grid{row-gap:3px}#pdc-med .pd-ms-grid .nm{font-weight:600}
@@ -5877,7 +5880,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 593;
+const APP_BUILD = 594;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -21420,31 +21423,38 @@ function lbsMove(k,v,q){   // 'bad' | 'good' | '' — กติกาเดี�
 function labSheetData(p,r){
   const st=p.startDate||'',main=labMainOnly([r]).length>0;
   const before=(p.labResults||[]).filter(x=>x&&x.date<r.date&&(!st||x.date>=st||r.date<st)).sort((a,b)=>b.date.localeCompare(a.date));
-  const pv=main?labMainOnly(before).find(x=>labHas(x,LAB_MAIN))||null:null;
+  const pvs=main?labMainOnly(before).filter(x=>labHas(x,LAB_MAIN)).slice(0,LBS_N-1):[],pv=pvs[0]||null;
   const isPlk=x=>labHas(x,LAB_PLK.map(y=>y[0]))||x.plkKinds;
   const wq=labWqAt(p,r.date);
   const sm=(p.samples||[]).filter(x=>x&&x.date&&x.date<=r.date&&+x.plCount>0).sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
-  return{main,pv,pk:isPlk(r),pkPv:before.find(isPlk)||null,wq,sm};
+  const pkPvs=before.filter(isPlk).slice(0,LBS_N-1);
+  return{main,pv,pvs,pk:isPlk(r),pkPv:pkPvs[0]||null,pkPvs,wq,sm};
 }
+// #598 เทียบย้อนหลังแบบใบโรงพยาบาล (พี่สั่ง 18 ธ.ค. 69) — คอลัมน์ = 2 ครั้งก่อน + วันนี้ · หัวคอลัมน์บอกวันที่ · สีวันนี้เทียบครั้งก่อนหน้า (กติกาเดิม)
+const LBS_N=3;
 function labSheetHtml(p,r){
   const d=labSheetData(p,r),sh=x=>fD(x).replace(/\s\d{2}$/,''),pv=d.pv,age=recAge(p,r);
-  const val=(k,f)=>{const v=lbsNum(r[k]),q=pv?lbsNum(pv[k]):null;if(v==null)return'<b class="no">–</b>';
-    return(q!=null?'<i>'+f(q)+'</i><u>→</u>':'')+'<b class="'+lbsMove(k,v,q)+'">'+f(v)+'</b>';};
+  const ehpS=x=>typeof x.ehp==='string'&&EHP_LBL[x.ehp]?mpEsc(EHP_LBL[x.ehp]):null;
+  const cell=(x,k,f)=>{const s=k==='ehp'?ehpS(x):null;if(s)return s;const v=lbsNum(x[k]);return v==null?'–':f(v);};
+  // ตาราง: แถว = รายการ · คอลัมน์ = ครั้งก่อน (เก่า→ใหม่) + วันนี้
+  const xt=(cs,rows)=>'<table class="lbs-x"><tr><th></th>'+cs.map(x=>'<th>'+sh(x.date)+'</th>').join('')+'<th class="now">'+sh(r.date)+'</th></tr>'+rows.join('')+'</table>';
+  const xr=(lbl,k,f,cs,cmp,miss)=>{const v=lbsNum(r[k]),q=cmp&&cs.length?lbsNum(cs[cs.length-1][k]):null,es=k==='ehp'?ehpS(r):null;
+    const now=es?'<b>'+es+'</b>':v==null?'<b class="no">'+(miss||'–')+'</b>':'<b class="'+(cmp?lbsMove(k,v,q):'')+'">'+f(v)+'</b>'+(['warn','danger'].includes(classifyOv(k,r[k]))&&k!=='ehp'&&f===sciNum?'<small>เกินเกณฑ์</small>':'');
+    return'<tr><th>'+lbl+'</th>'+cs.map(x=>'<td>'+cell(x,k,f)+'</td>').join('')+'<td class="now">'+now+'</td></tr>';};
+  const cols=(d.pvs||[]).slice().reverse(),pkCols=(d.pkPvs||[]).slice().reverse();
   let h='<div class="lbs"><div class="lbs-h"><div><div class="t">ใบตรวจสุขภาพกุ้ง · ตะวันฟาร์ม</div><div class="d">'+fD(r.date)+(r.time?' · '+mpEsc(r.time)+' น.':'')+(age>0?' · อายุ '+age+' วัน':'')+(r.shWeight>0||r.shLen>0?'<br>'+[r.shWeight>0?'น้ำหนัก '+(+r.shWeight)+' กรัม':'',r.shLen>0?'ยาว '+(+r.shLen)+' ซม.':'',r.shWeight>0?'ไซส์ '+labSize(r.shWeight):''].filter(Boolean).join(' · '):d.sm?'<br>ไซส์ '+(+d.sm.plCount)+' ตัว/กก. (สุ่ม '+sh(d.sm.date)+')':'')+(r.date>=(p.startDate||'9')&&p.stock?'<br>'+(p.size?p.size+' ไร่ · ':'')+'ปล่อย '+(+p.stock).toLocaleString('en-US')+' ตัว':'')+'</div></div><div class="p">'+mpEsc(p.name)+'</div></div>';
-  h+='<div class="lbs-s">'+(LAB_ST[r.labStatus]?'<span class="st '+r.labStatus+'">'+LAB_ST[r.labStatus]+'</span>':'')+(pv?'<span>เทียบกับ '+sh(pv.date)+' · <b class="bad">แดง</b> = แย่ลง · <b class="good">เขียว</b> = ดีขึ้น</span>':'')+'</div>';
+  h+='<div class="lbs-s">'+(LAB_ST[r.labStatus]?'<span class="st '+r.labStatus+'">'+LAB_ST[r.labStatus]+'</span>':'')+(pv?'<span><b class="bad">แดง</b> = แย่ลง · <b class="good">เขียว</b> = ดีขึ้น จากครั้งก่อน</span>':'')+'</div>';
   if(d.main){
-    LBS_SEC.forEach(([t,ks])=>{const S=ks.filter(k=>r[k]!=null&&r[k]!=='').map(k=>'<div><span>'+LBS_LB[k]+'</span><em>'+(k==='ehp'&&typeof r.ehp==='string'&&EHP_LBL[r.ehp]?'<b>'+mpEsc(EHP_LBL[r.ehp])+'</b>':val(k,x=>x))+'</em></div>');
-      if(S.length)h+='<div class="lbs-t">'+t+'</div><div class="lbs-g">'+S.join('')+'</div>';});
+    LBS_SEC.forEach(([t,ks])=>{const S=ks.filter(k=>r[k]!=null&&r[k]!=='').map(k=>xr(LBS_LB[k],k,x=>x,cols,true));
+      if(S.length)h+='<div class="lbs-t">'+t+'</div>'+xt(cols,S);});
     if(r.hepato)h+='<div class="lbs-l">ลักษณะตับ: <b>'+mpEsc(HEPATO_LBL[r.hepato]||r.hepato)+'</b></div>';
     const C=[['น้ำ',['tcbsYellow','tcbsGreen','waterLb','tvc']],['ตับ',['hepatoYellow','hepatoGreen','hepLb','tvcHepato']],['ขี้',['poopY','poopG','poopLb','poopTot']],['กระเพาะ',['gasY','gasG','gasLb','gasTot']]],any=labHas(r,C.flatMap(x=>x[1])),lb=labHas(r,C.map(x=>x[1][2]));
     const rw=C.filter((x,i)=>i<2||labHas(r,x[1])),ix=lb?[0,1,2,3]:[0,1,3],hd=['🟡 Y','🟢 G','LB','Total'];
-    h+='<div class="lbs-t">🦠 ผลเชื้อ (CFU/ml)</div>'+(any?'<table'+(lb?' class="c4"':'')+'><tr><th></th>'+ix.map(i=>'<th>'+hd[i]+'</th>').join('')+'</tr>'+rw.map(([l,ks],n)=>'<tr><th>'+l+'</th>'+ix.map(i=>{const k=ks[i];
-      return'<td>'+(lbsNum(r[k])==null?'<b class="no">'+(n<2&&i!==2?'รอผล':'–')+'</b>':val(k,sciNum)+(['warn','danger'].includes(classifyOv(k,r[k]))?'<small>เกินเกณฑ์</small>':''))+'</td>';}).join('')+'</tr>').join('')+'</table>'
-      :'<div class="lbs-w">⏳ รอผลเชื้อ</div>');
+    const G=[];rw.forEach(([l,ks],n)=>ix.forEach(i=>{const k=ks[i];if(lbsNum(r[k])!=null||(n<2&&i<2))G.push(xr(l+' '+hd[i],k,sciNum,cols,true,'รอผล'));}));
+    h+='<div class="lbs-t">🦠 ผลเชื้อ (CFU/ml)</div>'+(any?xt(cols,G):'<div class="lbs-w">⏳ รอผลเชื้อ</div>');
   }
-  if(d.pk){const t=lbsNum(r.plkTotal);
-    h+='<div class="lbs-t">🌿 แพลงก์ตอน'+(t!=null?' '+t+'%':'')+(d.pkPv&&lbsNum(d.pkPv.plkTotal)!=null&&t!=null?' <small>('+sh(d.pkPv.date)+' = '+lbsNum(d.pkPv.plkTotal)+'%)</small>':'')+'</div>'
-      +'<div class="lbs-g">'+LAB_PLK.slice(1).filter(([k])=>lbsNum(r[k])!=null).map(([k,l])=>'<div><span>'+l+'</span><em>'+(d.pkPv&&lbsNum(d.pkPv[k])!=null?'<i>'+lbsNum(d.pkPv[k])+'</i><u>→</u>':'')+'<b>'+lbsNum(r[k])+'</b></em></div>').join('')+'</div>'+(r.plkKinds?'<div class="lbs-l">'+mpEsc(r.plkKinds)+'</div>':'');}
+  if(d.pk){const S=LAB_PLK.filter(([k])=>lbsNum(r[k])!=null).map(([k,l])=>xr(l,k,x=>x,pkCols,false));
+    h+='<div class="lbs-t">🌿 แพลงก์ตอน (%)</div>'+(S.length?xt(pkCols,S):'')+(r.plkKinds?'<div class="lbs-l">'+mpEsc(r.plkKinds)+'</div>':'');}
   if(d.wq.length)h+='<div class="lbs-t">💧 คุณภาพน้ำ</div><div class="lbs-q">'+d.wq.map(x=>'<div><span>'+x.l+'</span><b>'+x.v.toLocaleString('en-US')+'</b><small class="'+(x.d!==r.date?'old':'')+'">'+'วัด '+sh(x.d)+'</small></div>').join('')+'</div>';
   if(r.weather)h+='<div class="lbs-l">สภาพอากาศ: '+mpEsc(r.weather)+'</div>';
   if(String(r.notes||'').trim())h+='<div class="lbs-t">📝 สรุปและเสนอแนะ</div><div class="lbs-l">'+mpEsc(r.notes)+'</div>';
