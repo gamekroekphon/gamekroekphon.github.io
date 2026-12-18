@@ -4660,7 +4660,8 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     </div>
   </div>
   <div class="card">
-    <div class="card-t">📋 ประวัติผลแล็บ</div>
+    <div class="card-t" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span>📋 ประวัติผลแล็บ</span>
+      <select class="fi" id="lb-hist-pond" style="width:auto;min-width:150px" onchange="_lbHistPid=this.value||null;renderLabTable()" aria-label="บ่อที่ดูประวัติ"></select></div>
     <div class="tbl-wrap" id="lb-tbl-wrap"><p style="color:var(--tx3);text-align:center;padding:20px;font-style:italic">เลือกบ่อเพื่อดูข้อมูล</p></div>
   </div>
 </div>
@@ -5876,7 +5877,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 592;
+const APP_BUILD = 593;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -20256,7 +20257,7 @@ function saveFeedGridAll(){
   if(saved)ponds.forEach((p,i)=>{const totalEl=document.getElementById(`fdg-${p.id}-total`);if(!totalEl||totalEl.value==='')return;setTimeout(()=>flashRow(document.querySelector(`tr[data-pond="${p.id}"]`)),i*80);});
 }
 // ===== POND CHANGE HANDLERS =====
-function onLbPond(){clearLab();renderLabTable();}
+function onLbPond(){_lbHistPid=null;clearLab();renderLabTable();}   // #597 เปลี่ยนบ่อในฟอร์ม = ประวัติตามบ่อนั้น
 function feedPer100k(totalFeed,stock){
   if(!totalFeed||!stock||stock<=0)return null;
   return(totalFeed/stock*100000);
@@ -21366,9 +21367,12 @@ function labCell(k,v,fmt){
   const c={ok:'lb-c ok',warn:'lb-c w',danger:'lb-c d'}[classifyOv(k,v)]||'lb-c';
   return'<td><span class="'+c+'">'+fmt(v)+'</span></td>';
 }
+// #597 ช่องเลือกบ่อที่หัวประวัติ (พี่สั่ง 18 ธ.ค. 69) — ดูประวัติบ่ออื่นได้โดยไม่ต้องเลื่อนขึ้นไปฟอร์ม · ไม่แตะฟอร์มที่กรอกค้าง
+let _lbHistPid=null;
 function renderLabTable(){
-  const pid=document.getElementById('lb-pond')?.value;
+  const pid=_lbHistPid||document.getElementById('lb-pond')?.value;
   const wrap=document.getElementById('lb-tbl-wrap');if(!wrap)return;
+  const hs=document.getElementById('lb-hist-pond');if(hs){hs.innerHTML='<option value="">— เลือกบ่อ —</option>'+pondOptionsHtml();hs.value=pid||'';}
   if(!pid){wrap.innerHTML='<p style="text-align:center;padding:20px">เลือกบ่อ หรือกดแถวในตาราง "ผลล่าสุดทุกบ่อ"</p>';return}
   const p=pond(pid);const asc=sortLogArr('labResults',p?.labResults||[]);const rows=asc.slice().reverse();
   if(!rows.length){wrap.innerHTML='<p style="text-align:center;padding:20px">บ่อนี้ยังไม่มีผลแล็บ — บันทึกได้จากฟอร์มด้านบน</p>';return}
