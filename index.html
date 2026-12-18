@@ -5882,7 +5882,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 595;
+const APP_BUILD = 596;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -8628,7 +8628,9 @@ const LAB_ALERT_DAYS=3;
 // ══ #586 นำเข้าใบตรวจโมย้อนหลัง รอบ 2 (ช่องที่เพิ่มใน #583) จากไฟล์ที่อ่านจากรูปใบ — ใช้ครั้งเดียว ลงแล้วการ์ดหายเอง
 //    เติมเฉพาะช่องว่าง ห้ามทับค่าที่มีอยู่ · ไม่มีผลวันนั้น = เพิ่มผลใหม่ในรอบที่คลุมวันนั้น · หารอบไม่เจอ = ข้าม ══
 let _labImp=null,_labImpMsg='';
-function labImpDone(){return(D.ponds||[]).some(p=>(p.cropHistory||[]).some(c=>((c&&c.labResults)||[]).some(r=>r&&r.gillHemo!=null&&r.date<'2026-12-01')));}
+// #600 ผล A.24 10 ธ.ค. ถูกเครื่องที่ถือข้อมูลเก่าทับ 18 ธ.ค. (ช่องที่นำเข้า #586 หาย 27 ช่อง) → การ์ดนำเข้าโผล่อีกครั้งจนกว่าจะลงคืน
+function labImpGap(){const p=(D.ponds||[]).find(q=>q&&q.id==='P1784613463383');const r=p&&(p.labResults||[]).find(x=>x&&x.date==='2026-12-10');return !!r&&r.gillHemo==null;}
+function labImpDone(){return !labImpGap()&&(D.ponds||[]).some(p=>(p.cropHistory||[]).some(c=>((c&&c.labResults)||[]).some(r=>r&&r.gillHemo!=null&&r.date<'2026-12-01')));}
 function labImpRun(items,apply){
   const o={fill:0,cells:0,add:0,same:0,skip:[]};
   items.forEach(x=>{
@@ -21364,7 +21366,8 @@ function saveLab(){
   const add=idx>=0&&_lbEdit!==pid+'|'+d;
   if(add){const o=p.labResults[idx];Object.keys(rec).forEach(k=>{if((rec[k]==null||rec[k]==='')&&o[k]!=null)rec[k]=o[k];});}else _lbEdit=pid+'|'+d;
   const sg=tg!==null?(tg>1000?'danger':tg>100?'warn':'ok'):'ok';
-  if(idx>=0){p.labResults[idx]=rec;showMsg('lb-msg',add?'ok':'warn',add?`✅ เพิ่มลงผลเดิม ${fD(d)} · ช่องที่เว้นว่าง = ค่าเดิม`:`อัปเดต ${fD(d)}`)}
+  if(idx>=0){if(p.labResults[idx]._uf)rec._uf=p.labResults[idx]._uf;   // #600 แก้ผลแล้วเก็บเวลาที่แก้แต่ละช่องไว้ — เดิมหาย ทำให้เครื่องที่ถือข้อมูลเก่าทับกลับได้
+    p.labResults[idx]=rec;showMsg('lb-msg',add?'ok':'warn',add?`✅ เพิ่มลงผลเดิม ${fD(d)} · ช่องที่เว้นว่าง = ค่าเดิม`:`อัปเดต ${fD(d)}`)}
   else{p.labResults.push(rec);p.labResults.sort((a,b)=>new Date(a.date)-new Date(b.date));showMsg('lb-msg',sg==='danger'?'danger':sg==='warn'?'warn':'ok',`✅ บันทึกผลแล็บ บ่อ ${p.name} 🟢${tg??'-'} 🟡${ty??'-'} CFU/mL`)}
   save();renderLabTable();renderLabAll();renderOv();
   flashSaveBtn(document.getElementById('lb-save-btn'));
