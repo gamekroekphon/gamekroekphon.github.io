@@ -4787,6 +4787,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
 </div>
 <div id="sec-hatchery" class="sec">
   <div class="sec-hdr"><div class="sec-title">🥚 ปล่อยกุ้ง</div></div>
+  <div id="hat-imp"></div>   <!-- #607 การ์ดนำเข้าชีตแผนลงลูกกุ้ง (ใช้ครั้งเดียว) -->
   <!-- #547 หน้าปล่อยกุ้งแบบใหม่ (mockup Mockup/547_หน้าปล่อยกุ้ง.png) -->
   <div class="hat-ctl">
     <select class="fi" id="hat-year" onchange="renderHatchery()" aria-label="ปี"></select>
@@ -4805,6 +4806,11 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
   <div class="card" id="hat-ord-card">
     <div class="card-t">🧾 ลูกกุ้งที่สั่ง <span class="hx-sub" id="hat-ord-yr"></span></div>
     <div id="hat-ord"></div>
+  </div>
+  <!-- #607 ก่อนมีแอป (ชีตแผนลงลูกกุ้ง ปี 65–67) -->
+  <div class="card" id="hat-old-card" hidden>
+    <div class="card-t">📜 ก่อนมีแอป <span class="hx-sub" id="hat-old-yr"></span></div>
+    <div id="hat-old"></div>
   </div>
   <div class="card" id="hat-rounds-card">
     <div class="card-t">📋 รายรอบ</div>
@@ -5874,7 +5880,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 602;
+const APP_BUILD = 603;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -7500,7 +7506,7 @@ function mergeRemote(local, remote) {
   //       (ถ้าวันหน้ามีปุ่มเปลี่ยนชื่อกลุ่ม ต้อง merge ด้วย key ห้ามใช้ mergeArr — ไม่มี id จะกลายเป็นกลุ่มซ้ำ)
   // ── ข้อมูลอุปกรณ์ประจำบ่อ (entry #309) — หน้าถูกลบแล้ว (#373) แต่ยัง merge ไว้ให้ข้อมูลเดิมไม่หายจาก Firebase · gearTypes/pondGear มี id คงที่ (gt_/pg_<บ่อ>_<ชนิด>) · gearChecks id มีเวลา
   //    ทุกฟังก์ชันลบ push เข้า deletedIds แล้ว
-  ['gearTypes','pondGear','pondLayout','gearChecks','clerkCash','medTrials','probioChecks'].forEach(k => {
+  ['gearTypes','pondGear','pondLayout','gearChecks','clerkCash','medTrials','probioChecks','fryHistOld'].forEach(k => {   // #607 fryHistOld = รอบก่อนมีแอปจากชีตแผนลงลูกกุ้ง
     merged[k] = dropDead(mergeArr(merged[k]||[], remote[k]||[]));
   });
   // ── ค่าแรงรายวัน: 1 สัปดาห์ (weekEnd) ต้องมีรายการเดียว — saveDailyWeek() เขียนทับตาม weekEnd อยู่แล้ว
@@ -20762,7 +20768,7 @@ function renderHatSrc(){
 function initHatchery(){
   const sel=document.getElementById('hat-year');if(!sel)return;
   const cur=sel.value;
-  const years=[...new Set([...hatRows().map(r=>+r.y),...hatOrdRows().map(r=>r.y)])].sort((a,b)=>b-a);   // #548 + ปีที่ลงกุ้ง
+  const years=[...new Set([...hatRows().map(r=>+r.y),...hatOrdRows().map(r=>r.y)])].sort((a,b)=>b-a);   // #548 + ปีที่ลงกุ้ง (#607 รวมปีก่อนมีแอป)
   sel.innerHTML='<option value="all">ทุกปี</option>'+years.map(y=>'<option value="'+y+'">ปี '+y+'</option>').join('');
   if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;
   renderHatchery();   // #547 เรียก renderHatSrc ข้างใน
@@ -20811,7 +20817,80 @@ function hatOrdRows(){
   (D.ponds||[]).forEach(p=>{const seen=new Set();
     (p.cropHistory||[]).forEach(c=>{if(c&&c.startDate){seen.add(c.startDate);add(p,c,false);}});
     if(p.startDate&&!seen.has(p.startDate))add(p,p,true);});
+  hatOldRows().forEach(r=>out.push({y:r.y,h:r.h,pond:r.pond,start:r.start,live:false,old:true,stock:r.order,bonus:r.bonus,fry:0}));   // #607
   return out;
+}
+// ══ #607 รอบก่อนมีแอป (พี่สั่ง 20 ธ.ค. 69) — จากชีต "แผนลงลูกกุ้ง" ปี 65–67 (ลงกุ้ง พ.ย. 65 – ต.ค. 67) เก็บใน D.fryHistOld
+//    แสดงเฉพาะหน้าปล่อยกุ้ง: การ์ด "ก่อนมีแอป" + ลูกกุ้งที่สั่งรายปี · ไม่เข้า P&L / ประวัติรอบ / AI / การ์ดโรงด้านบน (ไม่มีอาหาร ทุน กำไร วันเลี้ยง)
+//    รอด = จับ ÷ ยอดสั่ง (เหมือนชีต) · จับ 0 = ล้มทั้งบ่อ นับเป็นรอด 0% · ปี = ปีที่ลงกุ้ง
+function hatOldRows(){
+  return (D.fryHistOld||[]).filter(r=>r&&r.start).map(r=>{const o=+r.order||0,c=+r.count||0;
+    return{...r,h:hatCanon(r.hat),y:+String(r.start).slice(0,4)+543,order:o,bonus:c>o&&o>0?c-o:0,surv:o>0?(+r.caught||0)/o*100:null};});
+}
+function renderHatOld(yr){
+  const card=document.getElementById('hat-old-card'),el=document.getElementById('hat-old');if(!card||!el)return;
+  const all=hatOldRows(),rows=yr==='all'?all:all.filter(r=>String(r.y)===String(yr));
+  card.hidden=!rows.length;if(!rows.length){el.innerHTML='';return;}
+  const yEl=document.getElementById('hat-old-yr');
+  if(yEl){const ys=[...new Set(rows.map(r=>r.y))].sort();yEl.textContent='· ลงกุ้งปี '+(ys.length>1?ys[0]+'–'+ys[ys.length-1]:ys[0])+' · จากชีต';}
+  const avg=a=>a.length?a.reduce((x,v)=>x+v,0)/a.length:null,n=v=>Math.round(v).toLocaleString();
+  const G={};rows.forEach(r=>{(G[r.h]=G[r.h]||[]).push(r);});
+  const st=Object.entries(G).map(([h,L])=>({h,n:L.length,surv:avg(L.filter(r=>r.surv!=null).map(r=>r.surv)),dead:L.filter(r=>!(+r.caught>0)).length,
+    bon:avg(L.filter(r=>r.order>0&&+r.count>0).map(r=>r.bonus/r.order*100)),size:avg(L.filter(r=>+r.caught>0&&+r.size>0).map(r=>+r.size))})).sort((a,b)=>b.n-a.n);
+  const pc=v=>v==null?'–':v.toFixed(1)+'%';
+  const list=rows.slice().sort((a,b)=>String(b.start).localeCompare(String(a.start)));
+  el.innerHTML='<div class="tbl-wrap"><table class="tbl hat-tbl"><thead><tr><th>โรงเพาะฟัก</th><th>รอบ</th><th>รอด (ยอดซื้อ)</th><th>ล้ม</th><th>แถม</th><th>ไซส์จับ</th></tr></thead><tbody>'
+    +st.map(x=>'<tr><td style="font-weight:800">'+mpEsc(x.h)+'</td><td>'+x.n+'</td><td>'+pc(x.surv)+'</td><td>'+(x.dead?x.dead+' บ่อ':'–')+'</td><td>'+pc(x.bon)+'</td><td>'+(x.size?Math.round(x.size)+' ตัว/กก.':'–')+'</td></tr>').join('')
+    +'</tbody></table></div>'
+    +'<details class="hx-oth" style="margin-top:10px"><summary>ดูรายรอบ <span>'+rows.length+' รอบ</span></summary><div class="tbl-wrap"><table class="tbl hat-tbl hx-rt"><thead><tr><th>บ่อ</th><th>ลงกุ้ง</th><th>ยอดสั่ง</th><th>แถม</th><th>รอด</th><th>ไซส์</th></tr></thead><tbody>'
+    +list.map(r=>'<tr><td><b>'+mpEsc(r.pond)+'</b><div class="hat-sm">'+mpEsc(r.h)+'</div></td><td>'+fD(r.start)+'</td><td>'+(r.order?n(r.order):'–')+'</td><td>'+(r.order&&r.bonus?(r.bonus/r.order*100).toFixed(1)+'%':'–')+'</td><td>'+(+r.caught>0?pc(r.surv):'ล้ม')+'</td><td>'+(+r.size>0?Math.round(+r.size):'–')+'</td></tr>').join('')
+    +'</tbody></table></div></details>'
+    +'<div class="hat-foot">รอด = จับได้ ÷ ยอดสั่ง · ล้ม = จับไม่ได้ (นับรอด 0%) · ไม่มี FCR/ทุน/กำไร</div>';
+}
+// ── การ์ดนำเข้า (admin เท่านั้น · ใช้ครั้งเดียว ลงแล้วซ่อนเอง) — ไฟล์ Mockup\607\นำเข้าแผนลงลูกกุ้ง.json
+//    upd = รอบที่มีในแอป (ลง ต.ค. 67 – ธ.ค. 68): ยอดสั่ง · แถม (ยอดนับ − ยอดสั่ง) · โรงเพาะ · น.น.PL · บ่อชำ N (พี่สั่งใช้ตามชีต) + ยอดจับ A.12 ลง 29 ต.ค. 68 (แอป 135 → 380,900)
+//    old = รอบก่อนมีแอป 144 รอบ → D.fryHistOld (id ถาวร fo_<บ่อ>_<วันลง> นำเข้าซ้ำไม่เพิ่มซ้ำ)
+let _fryImp=null,_fryImpMsg='';
+function fryImpDone(){return (D.fryHistOld||[]).length>0;}
+function fryImpRun(j,apply){
+  const o={upd:0,cells:0,same:0,old:0,skip:[]};
+  (j.upd||[]).forEach(x=>{
+    const p=(D.ponds||[]).find(q=>q&&q.id===x.pid),c=p&&(p.cropHistory||[]).find(q=>q&&q.id===x.cid&&q.startDate===x.start);
+    if(!c){o.skip.push(x.pond+' '+x.start);return;}
+    let k=0;Object.entries(x.set||{}).forEach(([f,v])=>{if(String(c[f]==null?'':c[f])!==String(v)){k++;if(apply)c[f]=v;}});
+    if(x.caught!=null&&c.harvestResult&&(+c.harvestResult.caught||0)!==x.caught){k++;if(apply)c.harvestResult.caught=x.caught;}
+    if(k){o.upd++;o.cells+=k;}else o.same++;
+  });
+  const have=new Set((D.fryHistOld||[]).map(r=>r&&r.id)),add=(j.old||[]).filter(r=>r&&r.id&&r.start&&!have.has(r.id));
+  o.old=add.length;if(apply&&add.length)D.fryHistOld=(D.fryHistOld||[]).concat(add);
+  return o;
+}
+function fryImpPick(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{let j=null;try{j=JSON.parse(rd.result);}catch(e){}
+    if(!j||j.kind!=='twf-fry-import'||!Array.isArray(j.old)){_fryImp=null;_fryImpMsg='⚠️ ไฟล์นี้ไม่ใช่ไฟล์แผนลงลูกกุ้ง';}
+    else{_fryImp=j;_fryImpMsg='';}
+    fryImpRender();};
+  rd.readAsText(f);
+}
+function fryImpGo(){
+  if(APP_ROLE!=='admin'||IS_VIP||!_fryImp)return;
+  const o=fryImpRun(_fryImp,true);_fryImp=null;
+  _fryImpMsg='✅ ลงแล้ว · แก้ '+o.upd+' รอบ · เพิ่มก่อนมีแอป '+o.old+' รอบ'+(o.skip.length?' · ข้าม '+o.skip.length+' รอบ (หาไม่เจอ)':'');
+  save();initHatchery();
+}
+function fryImpRender(){
+  const el=document.getElementById('hat-imp');if(!el)return;
+  const show=APP_ROLE==='admin'&&!IS_VIP&&(!fryImpDone()||!!_fryImpMsg);if(!show){el.innerHTML='';return;}
+  let h='<div class="card" style="margin-bottom:16px"><div class="card-t">📥 นำเข้าแผนลงลูกกุ้ง (ชีต)</div>';
+  if(_fryImpMsg)h+='<div style="font-weight:700;margin-bottom:8px">'+_fryImpMsg+'</div>';
+  if(_fryImp){const o=fryImpRun(_fryImp,false);
+    h+='<div style="line-height:1.9">แก้รอบที่มีในแอป = <b>'+o.upd+' รอบ</b> ('+o.cells+' ช่อง)<br>เพิ่มรอบก่อนมีแอป = <b>'+o.old+' รอบ</b>'
+      +(o.skip.length?'<br>หาไม่เจอ = '+o.skip.length+' รอบ: '+o.skip.map(mpEsc).join(' · '):'')+'</div>'
+      +'<div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-p" onclick="fryImpGo()">✅ ลงข้อมูล</button><button class="btn btn-s" onclick="_fryImp=null;fryImpRender()">ยกเลิก</button></div>';
+  }else if(!fryImpDone())h+='<label class="btn btn-p" style="cursor:pointer;display:inline-flex">📂 เลือกไฟล์<input type="file" accept=".json,application/json" hidden onchange="fryImpPick(this)"></label>';
+  el.innerHTML=h+'</div>';
 }
 function renderHatOrd(yr){
   const el=document.getElementById('hat-ord');if(!el)return;
@@ -20833,11 +20912,11 @@ function renderHatOrd(yr){
   }
   const G=grp(rows,'h').sort((a,b)=>b.stock-a.stock||b.n-a.n);
   const kpi=(l,v)=>'<div><small>'+l+'</small><b>'+v+'</b></div>';
-  el.innerHTML='<div class="hx-kpi">'+kpi('สั่งรวม (ตัว)',n(T.stock))+kpi('แถม (ตัว)',n(T.bonus))+kpi('ค่าลูกกุ้ง','฿'+n(T.fry))+kpi('รอบ',T.n)+'</div>'
+  el.innerHTML='<div class="hx-kpi">'+kpi('สั่งรวม (ตัว)',n(T.stock))+kpi('แถม (ตัว)',n(T.bonus))+kpi('ค่าลูกกุ้ง',T.fry?'฿'+n(T.fry):'–')+kpi('รอบ',T.n)+'</div>'
     +'<div class="tbl-wrap"><table class="hx-ot hx-oy"><thead><tr><th>โรงเพาะฟัก</th><th>รอบ</th><th>ยอดสั่ง</th><th>สัดส่วน</th><th>แถม</th><th>ค่าลูกกุ้ง</th></tr></thead><tbody>'
     +G.map(g=>{const pc=T.stock>0?g.stock/T.stock*100:0;
       return '<tr><td><b>'+mpEsc(g.k)+'</b></td><td>'+g.n+'</td><td>'+(g.stock?n(g.stock):'–')+'</td><td class="hx-sh"><div class="hx-bar"><i style="width:'+pc.toFixed(0)+'%"></i>'+Math.round(pc)+'%</div></td><td>'+(g.bonus?n(g.bonus):'–')+'</td><td>'+(g.fry?'฿'+n(g.fry):'–')+'</td></tr>';}).join('')
-    +'</tbody><tfoot><tr><td>รวม</td><td>'+T.n+'</td><td>'+n(T.stock)+'</td><td></td><td>'+n(T.bonus)+'</td><td>฿'+n(T.fry)+'</td></tr></tfoot></table></div>'+missTxt;
+    +'</tbody><tfoot><tr><td>รวม</td><td>'+T.n+'</td><td>'+n(T.stock)+'</td><td></td><td>'+n(T.bonus)+'</td><td>'+(T.fry?'฿'+n(T.fry):'–')+'</td></tr></tfoot></table></div>'+missTxt;
 }
 function renderHatchery(){
   const yEl=document.getElementById('hat-year');if(!yEl)return;
@@ -20911,7 +20990,9 @@ function renderHatchery(){
       :'<p class="hx-empty">'+(_hatTab!=='other'&&HAT_PLAN[_hatTab]?mpEsc(HAT_PLAN[_hatTab]):'ยังไม่มีรอบ')+'</p>';
   }
   renderHatOrd(yr);   // #548
+  renderHatOld(yr);   // #607
   renderHatSrc();
+  fryImpRender();   // #607
 }
 function initWaterLog(){
   populateAll();
