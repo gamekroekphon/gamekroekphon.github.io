@@ -2541,7 +2541,7 @@ body.role-vip .mob-sheet-item:is([data-t="entry"],[data-t="feed"],[data-t="sampl
 body.role-vip #bnav-entry,body.role-vip #bnav-feed,body.role-vip #bnav-sample,
 body.role-vip :is(button,a,.btn,span,div)[onclick]:is([onclick*="save" i],[onclick*="delete" i],[onclick*="remove" i],[onclick*="edit" i],[onclick*="add" i],[onclick*="openPrItem"]:not(.pr-it),[onclick*="togglePrOff"],[onclick*="jumpHarvest"],[onclick*="jumpMort"],[onclick*="openSale"],[onclick*="openCropModal"],[onclick*="finalize" i],[onclick*="openBill"],[onclick*="startCount" i],[onclick*="skMove" i],[onclick*="fsFix" i],[onclick*="openCheck" i],[onclick*="newCrop" i],[onclick*="openPh" i],[onclick*="ownEdit" i]),
 body.role-vip :is(#tab-forecast,#tab-risk,#pdc-surv,#pdc-risk,.pd-why),
-body.role-vip .sn-top[onclick*="'forecast'"],body.role-vip .sn-link[onclick*="'risk'"],body.role-vip .mob-sheet-item:is([data-t="forecast"],[data-t="risk"]),
+body.role-vip :is(.sn-top,.sn-link)[onclick*="'forecast'"],body.role-vip .sn-link[onclick*="'risk'"],body.role-vip .mob-sheet-item:is([data-t="forecast"],[data-t="risk"]),
 body.role-vip [onclick]:is([onclick*="jumpEntry"],[onclick*="jumpFeed"]),
 body.role-vip :is(#ov-partial-card,#ov-next,[onclick*="tab:forecast"],[onclick*="tab:risk"],[onclick*="goTabByName('forecast')"],[onclick*="goTabByName('risk')"]){display:none!important}   /* #491 VIP ไม่มีคาดการณ์: จับกุ้งเร็วๆ นี้ · คาดพาเชียล · ลิงก์คาดการณ์ในแผนที่แอป/ค้นหา */
 .pdv-rel{background:var(--sf);border:1.5px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:calc(13.5px * var(--ui-scale));line-height:1.55;color:var(--tx)}
@@ -3579,6 +3579,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <button class="sn-grp-btn" onclick="snToggleGrp(this,'sn-g-crop')"><span>🌾</span> ผลบันทึกการเลี้ยง <span class="sn-caret">▾</span></button>
     <div class="sn-sub" id="sn-g-crop">
       <button class="sn-link tab-item" onclick="goTab('crops',this)">📚 ประวัติรอบเลี้ยง</button>
+      <button class="sn-link tab-item admin-only" onclick="goTab('hatchery',this)">🥚 ปล่อยกุ้ง</button>
       <button class="sn-link tab-item admin-only" onclick="goTab('harveststat',this)">📊 สถิติจับกุ้ง</button>
       <button class="sn-link tab-item admin-only" onclick="goTab('pricehist',this)">💲 ประวัติราคาขาย</button>
       <button class="sn-link tab-item admin-only" onclick="goTab('pl',this)">💵 P&amp;L สรุป</button>
@@ -3590,7 +3591,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
       <button class="sn-link tab-item" onclick="goTab('probio',this)">🧫 ตรวจจุลินทรีย์</button>
       <button class="sn-link tab-item" onclick="goTab('compare',this)">🔄 เปรียบเทียบ</button>
       <button class="sn-link tab-item" onclick="goTab('risk',this)">⚠️ ความเสี่ยง</button>
-      <button class="sn-link tab-item admin-only" onclick="goTab('hatchery',this)">🥚 ปล่อยกุ้ง</button>
+      <button class="sn-link tab-item" onclick="goTab('forecast',this)">🔮 คำนวณ &amp; คาดการณ์</button>   <!-- #606 ย้ายเข้าวิเคราะห์ -->
       <button class="sn-link tab-item admin-only" onclick="goTab('fcrstd',this)">📐 เกณฑ์ FCR ฟาร์ม</button>
     </div>
 
@@ -3600,7 +3601,6 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
       <button class="sn-link tab-item admin-only" onclick="goTab('elec',this)">⚡ ค่าไฟฟ้า</button>
     </div>
 
-    <button class="sn-top tab-item" onclick="goTab('forecast',this)"><span>🔮</span> คำนวณ &amp; คาดการณ์</button>
     <button class="sn-top tab-item" onclick="goTab('medproto',this)"><span>💊</span> Protocol เวชภัณฑ์</button>
     <button class="sn-top tab-item" onclick="goTab('ai',this)"><span>🌞</span> ตะวัน AI</button>
     <button class="sn-top tab-item admin-only" onclick="goTab('appmap',this)"><span>🧭</span> แผนที่แอป</button>
@@ -3669,6 +3669,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <button class="grp-btn" onclick="toggleGrp('crop')">🌾 ผลบันทึกการเลี้ยง <span class="grp-caret">▾</span></button>
     <div class="tab-dropdown">
       <button class="tab-item" id="tab-crops" onclick="goTab('crops',this)">📚 ประวัติรอบเลี้ยง</button>
+      <button class="tab-item admin-only" id="tab-hatchery" onclick="goTab('hatchery',this)">🥚 ปล่อยกุ้ง</button>
       <button class="tab-item admin-only" id="tab-harveststat" onclick="goTab('harveststat',this)">📊 สถิติจับกุ้ง</button>
       <button class="tab-item admin-only" id="tab-pricehist" onclick="goTab('pricehist',this)">💲 ประวัติราคาขาย</button>
       <button class="tab-item admin-only" id="tab-pl" onclick="goTab('pl',this)">💵 P&amp;L สรุป</button>
@@ -3681,7 +3682,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
       <button class="tab-item" id="tab-probio" onclick="goTab('probio',this)">🧫 ตรวจจุลินทรีย์</button>
       <button class="tab-item" id="tab-compare" onclick="goTab('compare',this)">🔄 เปรียบเทียบ</button>
       <button class="tab-item" id="tab-risk" onclick="goTab('risk',this)">⚠️ ความเสี่ยง</button>
-      <button class="tab-item admin-only" id="tab-hatchery" onclick="goTab('hatchery',this)">🥚 ปล่อยกุ้ง</button>
+      <button class="tab-item" id="tab-forecast" onclick="goTab('forecast',this)">🔮 คำนวณ &amp; คาดการณ์</button>
       <button class="tab-item admin-only" id="tab-fcrstd" onclick="goTab('fcrstd',this)">📐 เกณฑ์ FCR ฟาร์ม</button>
     </div>
   </div>
@@ -3692,7 +3693,6 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
           <button class="tab-item admin-only" id="tab-elec" onclick="goTab('elec',this)">⚡ ค่าไฟฟ้า</button>
     </div>
   </div>
-  <button class="tab" id="tab-forecast" onclick="goTab('forecast',this)">🔮 คำนวณ &amp; คาดการณ์</button>
   <button class="tab" id="tab-medproto" onclick="goTab('medproto',this)">💊 Protocol เวชภัณฑ์</button>
   <button class="tab" id="tab-ai" onclick="goTab('ai',this)">🌞 ตะวัน AI</button>
   <button class="tab admin-only" id="tab-appmap" onclick="goTab('appmap',this)">🧭 แผนที่แอป</button>
@@ -3756,6 +3756,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <button class="mob-sheet-item admin-only" data-t="harvest" onclick="mobMenuGo(this)"><span class="ic">🦐</span>จับกุ้ง</button>
     <div class="mob-sheet-grp">🌾 ผลบันทึกการเลี้ยง</div>
     <button class="mob-sheet-item owner-mine" data-t="crops" onclick="mobMenuGo(this)"><span class="ic">📚</span>ประวัติรอบเลี้ยง</button>
+    <button class="mob-sheet-item admin-only" data-t="hatchery" onclick="mobMenuGo(this)"><span class="ic">🥚</span>ปล่อยกุ้ง</button>
     <button class="mob-sheet-item admin-only" data-t="harveststat" onclick="mobMenuGo(this)"><span class="ic">📊</span>สถิติจับกุ้ง</button>
     <button class="mob-sheet-item admin-only" data-t="pricehist" onclick="mobMenuGo(this)"><span class="ic">💲</span>ประวัติราคาขาย</button>
     <button class="mob-sheet-item admin-only owner-mine" data-t="pl" onclick="mobMenuGo(this)"><span class="ic">💵</span>P&amp;L สรุป</button>
@@ -3764,13 +3765,12 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <button class="mob-sheet-item" data-t="probio" onclick="mobMenuGo(this)"><span class="ic">🧫</span>ตรวจจุลินทรีย์</button>
     <button class="mob-sheet-item" data-t="compare" onclick="mobMenuGo(this)"><span class="ic">🔄</span>เปรียบเทียบ</button>
     <button class="mob-sheet-item" data-t="risk" onclick="mobMenuGo(this)"><span class="ic">⚠️</span>ความเสี่ยง</button>
-    <button class="mob-sheet-item admin-only" data-t="hatchery" onclick="mobMenuGo(this)"><span class="ic">🥚</span>ปล่อยกุ้ง</button>
+    <button class="mob-sheet-item owner-mine" data-t="forecast" onclick="mobMenuGo(this)"><span class="ic">🔮</span>คำนวณ &amp; คาดการณ์</button>
     <button class="mob-sheet-item admin-only" data-t="fcrstd" onclick="mobMenuGo(this)"><span class="ic">📐</span>เกณฑ์ FCR ฟาร์ม</button>
     <div class="mob-sheet-grp clerk-hide">💰 ค่าแรง / ค่าไฟ</div>
     <button class="mob-sheet-item admin-only clerk-mine" data-t="labor" onclick="mobMenuGo(this)"><span class="ic">👷</span>ค่าแรง</button>
     <button class="mob-sheet-item admin-only clerk-mine" data-t="elec" onclick="mobMenuGo(this)"><span class="ic">⚡</span>ค่าไฟฟ้า</button>
     <div class="mob-sheet-grp">🔧 เครื่องมือ</div>
-    <button class="mob-sheet-item owner-mine" data-t="forecast" onclick="mobMenuGo(this)"><span class="ic">🔮</span>คำนวณ &amp; คาดการณ์</button>
     <button class="mob-sheet-item" data-t="medproto" onclick="mobMenuGo(this)"><span class="ic">💊</span>Protocol เวชภัณฑ์</button>
     <button class="mob-sheet-item admin-only" data-t="ai" onclick="mobMenuGo(this)"><span class="ic">🌞</span>ตะวัน AI</button>
     <button class="mob-sheet-item admin-only" data-t="appmap" onclick="mobMenuGo(this)"><span class="ic">🧭</span>แผนที่แอป</button>
@@ -5874,7 +5874,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 601;
+const APP_BUILD = 602;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
