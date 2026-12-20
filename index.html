@@ -3178,6 +3178,8 @@ table.ss-t input.ss-in{width:76px;min-height:44px;text-align:center;font-size:ca
 #ss-card .hx-s2,#ss-card .hat-foot{color:var(--tx)}
 table.ss-t .ss-gap{color:#B45309;font-weight:800}
 table.ss-h td:nth-child(2),table.ss-h th:nth-child(2){text-align:left}
+.ss-zb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;max-width:420px}
+.ss-zb .dz-btn{min-height:46px;text-align:center}.ss-zb .dz-btn .zn{justify-content:center}
 .ss-imp{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;margin-bottom:10px;border:1px dashed var(--bd);border-radius:10px;background:#FFFBEB}
 .ss-del{border:0;background:none;color:var(--d);font-size:16px;min-width:40px;min-height:40px;cursor:pointer}
 .sv-res{position:relative;border:1.5px solid var(--bd);background:var(--sf);border-radius:12px;padding:10px 40px 10px 12px;margin:10px 0;font-size:calc(15px * var(--ui-scale));line-height:1.65;color:var(--tx)}
@@ -4553,7 +4555,8 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
   </div>
   <!-- #610 ความเค็มคลอง · บ่อพัก T1/T2/T3 (พี่สั่ง 20 ธ.ค. 69) — เก็บใน D.srcSal ตามโซนที่เลือกบนแถบโซน -->
   <div class="card" id="ss-card" style="margin-bottom:16px">
-    <div class="card-t">🧂 ความเค็มคลอง · บ่อพัก <span class="hx-sub" id="ss-zone"></span></div>
+    <div class="card-t">🧂 ความเค็มคลอง · บ่อพัก</div>
+    <div class="ss-zb" id="ss-zb" role="group" aria-label="เลือกโซนความเค็ม"></div>
     <div class="ss-top"><input type="date" class="fi" id="ss-date" onchange="ssSetDate(this.value)" aria-label="วันที่วัด"><button type="button" class="btn btn-p" onclick="saveSrcSal()">💾 บันทึกความเค็ม</button></div>
     <div id="ss-form"></div>
     <div id="ss-msg"></div>
@@ -5883,7 +5886,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 608;
+const APP_BUILD = 609;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -8535,7 +8538,7 @@ function dzPick(z){
   _mtVals={};_mtCause={};_wlSel.clear();
   if(document.getElementById('sec-mortality')?.classList.contains('on')){renderMtRows();renderMtSummary();populateMtFilter();renderMtTable(true);}
   if(document.getElementById('sec-overview')?.classList.contains('on'))renderOv();
-  if(document.getElementById('sec-watlog')?.classList.contains('on')){populateWlFilter();renderWlPonds();renderWaterSummary();renderWaterTable();_ssDraft={};renderSrcSal();}
+  if(document.getElementById('sec-watlog')?.classList.contains('on')){populateWlFilter();renderWlPonds();renderWaterSummary();renderWaterTable();}
   if(document.getElementById('sec-sample')?.classList.contains('on')){
     _spVals={};const r=document.getElementById('sp-result');if(r){r.style.display='none';r.innerHTML='';}
     renderSpRows();populateSpChartPond();populateSpFilter();renderSampleTable(true);renderSampleChart();}
@@ -21005,7 +21008,15 @@ const SS_PLACES=[
 const SS_GAP=5;
 let _ssDraft={};
 function ssArr(){if(!Array.isArray(D.srcSal))D.srcSal=[];return D.srcSal;}
-function ssPlaces(){const z=dzCur();return SS_PLACES.filter(x=>!z||z===DZ_NONE||x.z===z);}
+// #613 ปุ่มโซน A/B ของกล่องนี้เอง แยกจากแถบโซนด้านบน (พี่สั่ง 21 ธ.ค. 69) — จำไว้ในเครื่อง · ครั้งแรกเริ่มตามแถบบน
+let _ssZ=null;
+function ssZone(){
+  if(_ssZ)return _ssZ;let z=null;try{z=localStorage.getItem('tf_ssZone');}catch(e){}
+  if(z!=='A'&&z!=='B')z=dzCur()==='B'?'B':'A';
+  return _ssZ=z;
+}
+function ssPick(z){_ssZ=z;try{localStorage.setItem('tf_ssZone',z);}catch(e){}renderSrcSal();}
+function ssPlaces(){const z=ssZone();return SS_PLACES.filter(x=>x.z===z);}
 function ssName(k){const x=SS_PLACES.find(y=>y.k===k);return x?'Zone '+x.z+' '+x.n:k;}
 function ssPondSal(name){
   const p=(D.ponds||[]).find(q=>q&&q.name===name);if(!p||!p.startDate)return null;
@@ -21038,7 +21049,7 @@ function renderSrcSal(){
   const f=document.getElementById('ss-form');if(!f)return;
   const dEl=document.getElementById('ss-date');if(dEl&&!dEl.value){dEl.value=today();try{syncDateHint(dEl);}catch(e){}}
   const d=dEl&&dEl.value?dEl.value:today(),z=dzCur();
-  const zEl=document.getElementById('ss-zone');if(zEl)zEl.textContent=z&&z!==DZ_NONE?'· '+dzLabel(z):'';
+  const zb=document.getElementById('ss-zb'),sz=ssZone();if(zb)zb.innerHTML=['A','B'].map(k=>'<button type="button" class="dz-btn z-'+k+(k===sz?' on':'')+'" aria-pressed="'+(k===sz)+'" onclick="ssPick(\''+k+'\')"><div class="zn"><span>Zone '+k+'</span></div></button>').join('');
   const A=ssArr().filter(r=>r&&r.place&&r.date),ro=IS_VIP;
   f.innerHTML=ssImpCard()+'<div class="tbl-wrap"><table class="hx-ot ss-t"><thead><tr><th>จุดวัด</th><th>ppt</th><th>ครั้งก่อน</th></tr></thead><tbody>'
     +ssPlaces().map(x=>{
