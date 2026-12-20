@@ -3171,6 +3171,10 @@ table.hx-ot.hx-lt th:nth-child(-n+2),table.hx-ot.hx-lt td:nth-child(-n+2),table.
 table.hx-ot td.hx-lv{color:var(--ok);font-weight:700}
 table.hx-ot.hx-yt td:last-child{white-space:normal;min-width:90px}
 @media(max-width:560px){table.hx-ot.hx-yt th:nth-child(4),table.hx-ot.hx-yt td:nth-child(4),table.hx-ot.hx-ft th:nth-child(5),table.hx-ot.hx-ft td:nth-child(5){display:none}}
+.sv-res{position:relative;border:1.5px solid var(--bd);background:var(--sf);border-radius:12px;padding:10px 40px 10px 12px;margin:10px 0;font-size:calc(15px * var(--ui-scale));line-height:1.65;color:var(--tx)}
+.sv-res .sv-t{display:block;margin-bottom:4px;font-size:calc(14px * var(--ui-scale))}
+.sv-res>div{padding:2px 0}.sv-res .d{color:var(--d)}.sv-res .w{color:#92400E}.sv-res .ok{color:var(--ok)}
+.sv-res .sv-x{position:absolute;top:4px;right:4px;width:40px;height:40px;border:0;background:none;font-size:18px;cursor:pointer;color:var(--tx)}
 .hx-miss{font-size:calc(13px * var(--ui-scale));color:var(--d);padding:8px 2px 0}
 @media(max-width:560px){.hx-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.hx-bar i{display:none}
   table.hx-ot.hx-oy th:nth-child(2),table.hx-ot.hx-oy td:nth-child(2),table.hx-ot.hx-oy th:nth-child(5),table.hx-ot.hx-oy td:nth-child(5){display:none}
@@ -5862,7 +5866,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 604;
+const APP_BUILD = 605;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -15150,6 +15154,7 @@ function saveStockTxBatch(){
   if(emptied.length)stockEmptyEmit(savedP,emptied);
   const modeLbl=mode==='in'?'รับขนส่งเข้าบุญชู':mode==='xfer'?((_xferDir==='toShop'||APP_ROLE!=='admin')?'ฟาร์มกลับบุญชู':'บุญชูเข้าฟาร์ม'):mode==='out'?'เบิกออก':mode==='shared'?'อุปกรณ์นอก':'บันทึกการขาย';
   showStockMsg('tx','✅ '+modeLbl+' '+saved.length+' รายการแล้ว','ok');
+  try{svRes(document.getElementById('sk-msg-tx'),'sk-res',mode==='out'?svStock(_stockCart.map(c=>c.itemId)):[]);}catch(e){console.warn('#609',e);}
   showToast('บันทึกสำเร็จ',modeLbl+' '+saved.length+' รายการ — '+fD(date));
   _stockCart=[];renderStockCart();
   document.getElementById('sk-tx-note').value='';
@@ -18299,9 +18304,9 @@ function saveWqGrid(force){
       Object.keys(dr).forEach(k=>{const s=String(dr[k]).trim().replace(',','.');if(s==='')return;const v=parseFloat(s),pv=wqJump(p,k,v,d);if(pv!=null||wqOdd(k,v))odd.push({n:p.name,k,v,pv});});});
     if(odd.length){wqOddAsk(odd);return;}
   }
-  const bad=[];let n=0;
+  const bad=[];let n=0;const svIds=[];
   ids.forEach(pid=>{
-    const p=pond(pid);if(!p)return;const dr=_wqDraft[pid];
+    const p=pond(pid);if(!p)return;const dr=_wqDraft[pid];svIds.push(pid);
     const vals={};let any=false;
     Object.keys(dr).forEach(k=>{const s=String(dr[k]).trim().replace(',','.');if(s===''){vals[k]=null;return;}const v=parseFloat(s);if(isNaN(v)){bad.push(p.name+' '+WQG_SHORT[k]);return;}vals[k]=v;any=true;});
     let rec=(p.records||[]).find(r=>r.date===d);
@@ -18312,6 +18317,7 @@ function saveWqGrid(force){
   _wqDraft={};
   save();renderWqGrid();renderWQTable();renderEpChips();renderOv();
   showToast('บันทึกสำเร็จ','คุณภาพน้ำ '+n+' บ่อ — '+fD(d));
+  try{const t=document.getElementById('wqg-table');svRes(t&&t.closest('.wqg-scroll'),'wqg-res',svWater(svIds,d),true);}catch(e){console.warn('#609',e);}
 }
 // พิมพ์ในตาราง → เก็บ draft + ระบายสีทันที · Enter → ช่องถัดไปในชุดเดียวกัน
 document.addEventListener('input',e=>{
@@ -21191,6 +21197,66 @@ function mtAvg7(p){const l=mtLast7(p).filter(r=>r.rec);return l.length?l.reduce(
 
 // บันทึกทีเดียวทุกบ่อที่มีกุ้งวันนั้น — บ่อที่ไม่มีกุ้งตายได้ค่า 0 (พี่สั่ง)
 //   id = mt_<pond>_<date> จึงบันทึกซ้ำวันเดิมได้ = อัปเดตทับ ไม่เพิ่มแถว
+// ══ #609 บอกผลหลังกดบันทึก (พี่สั่ง 20 ธ.ค. 69 · ดึงคนในฟาร์มมาใช้แอป: กรอกแล้วเห็นทันทีว่าข้อมูลบอกอะไร)
+//    3 หน้าก่อน: กุ้งตาย · ค่าน้ำ (ตาราง) · เบิกเข้าบ่อ · กล่องค้างจนบันทึกครั้งถัดไป/กด ✕ · ไม่มีเงิน (พนักงานเห็น)
+function svRes(anchor,id,lines,before){
+  if(!anchor)return;let el=document.getElementById(id);
+  if(!el){el=document.createElement('div');el.id=id;el.className='sv-res';anchor.parentNode.insertBefore(el,before?anchor:anchor.nextSibling);}
+  if(!lines||!lines.length){el.remove();return;}
+  const MAX=5,sh=lines.slice(0,MAX);
+  el.innerHTML='<button type="button" class="sv-x" aria-label="ปิด" onclick="this.parentNode.remove()">✕</button><b class="sv-t">📊 ผลจากที่กรอก</b>'
+    +sh.map(l=>'<div class="'+(l.c||'')+'">'+l.t+'</div>').join('')+(lines.length>MAX?'<div>+ อีก '+(lines.length-MAX)+' เรื่อง</div>':'');
+}
+const SV_WQK=['nh4','no2','doM','doA','phM','phA','alk','sal','tM','tA'];
+const SV_WQL={nh4:'แอมโมเนีย',no2:'ไนไตรท์',phM:'pH เช้า',phA:'pH บ่าย',doM:'DO เช้า',doA:'DO บ่าย',tM:'อุณหภูมิเช้า',tA:'อุณหภูมิบ่าย',alk:'อัลคาไลน์',sal:'ความเค็ม'};
+function svWater(pids,d){
+  const bad=[],good=[];let n=0;
+  pids.forEach(pid=>{const p=pond(pid);if(!p)return;const rs=(p.records||[]).filter(r=>r&&r.date).sort((a,b)=>a.date.localeCompare(b.date));
+    const rec=rs.find(r=>r.date===d);if(!rec)return;n++;
+    const last=rs[rs.length-1]===rec;
+    const R=last?allReasonsOv(p,rec,docAge(p.startDate,d)).filter(x=>x.k!=='mort'&&x.k!=='age'&&!/^แล็ป/.test(x.text))
+      :SV_WQK.filter(k=>{const s=classifyOv(k,rec[k]);return s==='warn'||s==='danger';}).map(k=>({level:classifyOv(k,rec[k]),text:SV_WQL[k]+' '+rec[k]+' นอกเกณฑ์'}));
+    R.forEach(x=>{const c=x.level==='danger'?'d':'w',g=bad.find(z=>z.c===c&&z.x===x.text);if(g)g.n.push(p.name);else bad.push({c,x:x.text,n:[p.name]});});   // เรื่องเดียวกัน = บรรทัดเดียว
+    // ดีขึ้น: ครั้งก่อนนอกเกณฑ์ → ครั้งนี้ปกติ
+    SV_WQK.forEach(k=>{if(rec[k]==null||rec[k]==='')return;const pv=rs.filter(r=>r.date<d&&r[k]!=null&&r[k]!=='').pop();if(!pv)return;
+      const a=classifyOv(k,pv[k]),b=classifyOv(k,rec[k]);if((a==='warn'||a==='danger')&&b==='ok')good.push({c:'ok',t:'👍 <b>'+mpEsc(p.name)+'</b> '+SV_WQL[k]+' กลับมาปกติ ('+pv[k]+' → '+rec[k]+')'});});
+  });
+  bad.sort((a,b)=>(a.c==='d'?0:1)-(b.c==='d'?0:1));bad.forEach(z=>{z.t=(z.c==='d'?'🔴 ':'⚠️ ')+'<b>'+z.n.map(mpEsc).join(' · ')+'</b> '+mpEsc(z.x);});
+  const L=[...bad,...good];
+  if(!bad.length&&n)L.unshift({c:'ok',t:'✅ ค่าน้ำ '+n+' บ่อ อยู่ในเกณฑ์ทั้งหมด'});
+  return L;
+}
+function svWqNow(p,d){   // ค่าน้ำล่าสุด ณ วันที่กรอก — วันล่าสุดใช้เหตุผลเดียวกับหน้าภาพรวม (ไม่รวมกุ้งตาย/อายุ/แล็บ)
+  const all=(p.records||[]).filter(r=>r&&r.date).sort((a,b)=>a.date.localeCompare(b.date)),rs=all.filter(r=>r.date<=d),last=rs[rs.length-1];if(!last)return null;
+  if(last===all[all.length-1])return{date:last.date,R:allReasonsOv(p,last,docAge(p.startDate,last.date)).filter(x=>x.k!=='mort'&&x.k!=='age'&&!/^แล็ป/.test(x.text))};
+  return{date:last.date,R:SV_WQK.filter(k=>{const s=classifyOv(k,last[k]);return s==='warn'||s==='danger';}).map(k=>({text:SV_WQL[k]+' '+last[k]+' นอกเกณฑ์'}))};
+}
+function svMort(list,d){
+  const L=[],quiet=[];let yT=0,yHas=false;
+  list.forEach(x=>{const p=x.p,log=cropMortalityLog(p),day=dd=>{const rs=log.filter(r=>r&&r.date===dd);return rs.length?rs.reduce((s,r)=>s+(r.count||0),0):null;};
+    const c=day(d)||0,y=day(addDaysStr(d,-1));if(y!=null){yT+=y;yHas=true;}
+    const v=[];for(let i=0;i<7;i++){const z=day(addDaysStr(d,-i));if(z!=null)v.push(z);}   // เฉลี่ย 7 วันแบบเดียวกับคำเตือนในหน้า (รวมวันนี้)
+    const avg=v.length?v.reduce((a,b)=>a+b,0)/v.length:0;
+    const pv=[];for(let i=1;i<=7;i++){const z=day(addDaysStr(d,-i));if(z!=null)pv.push(z);}const pavg=pv.length?pv.reduce((a,b)=>a+b,0)/pv.length:null;
+    const red=log.some(r=>r&&r.date===d&&r.cause==='red'&&r.count>0);
+    if(red||(c>=3&&avg>0&&c>=avg*2)){const w=svWqNow(p,d);
+      const wt=!w?'ยังไม่มีค่าน้ำ':w.R.length?'ค่าน้ำล่าสุด ('+fD(w.date)+'): '+w.R.slice(0,2).map(r=>mpEsc(r.text)).join(' · '):'ค่าน้ำล่าสุด ('+fD(w.date)+') ปกติ → ดูอาการ/ส่งแล็บ';
+      L.push({c:red?'d':'w',t:(red?'🔴 <b>'+mpEsc(p.name)+'</b> ตัวแดง — ตรวจ WSSV · ':'⚠️ <b>'+mpEsc(p.name)+'</b> ตายเพิ่ม · ')+wt});}
+    else if(pavg!=null&&pavg>=5&&c<=pavg*0.5)quiet.push(p.name);
+  });
+  if(yHas)L.unshift({c:'',t:'เมื่อวานตายรวม <b>'+yT.toLocaleString()+' ตัว</b>'});
+  if(quiet.length)L.push({c:'ok',t:'👍 ตายลดลงเกินครึ่ง: '+quiet.map(mpEsc).join(' · ')});
+  return L;
+}
+function svStock(ids){
+  const rate=shopUseRate(),L=[];
+  [...new Set(ids)].forEach(id=>{const it=(D.inventoryItems||[]).find(i=>i&&i.id===id);if(!it)return;
+    const farm=parseFloat(it.qty)||0,shop=shopQ(it),r=rate[id]||0,dt=r>0?(farm+shop)/r:null,u=mpEsc(it.unit||'');
+    L.push({c:dt!=null&&dt<=3?'d':dt!=null&&dt<=STK_SOON_DAYS?'w':'',t:'<b>'+mpEsc(it.name)+'</b> เหลือ '+stkQ(farm+shop)+' '+u+(shop>0?' (ฟาร์ม '+stkQ(farm)+')':'')
+      +(dt!=null?' · พอใช้อีก ~'+stkDaysTxt(dt)+' วัน'+(dt<=3?' 🔴':dt<=STK_SOON_DAYS?' ⚠️':''):'')});});
+  L.sort((a,b)=>(a.c==='d'?0:a.c==='w'?1:2)-(b.c==='d'?0:b.c==='w'?1:2));
+  return L;
+}
 function saveMortality(){
   const d=_mtDate||today();
   const list=mtPondsOn(d);
@@ -21211,6 +21277,7 @@ function saveMortality(){
   renderMtRows();renderMtSummary();populateMtFilter();renderMtTable(true);
   showMsg('mt-msg','ok','บันทึก '+fD(d)+' · '+(dzList().length>1?dzLabel(dzCur())+' ':'')+list.length+' บ่อ · ตายรวม '+dead.toLocaleString()+' ตัว'
     +(upd?' (อัปเดต '+upd+' บ่อ)':''));
+  try{svRes(document.getElementById('mt-msg'),'mt-res',svMort(list,d));}catch(e){console.warn('#609',e);}
   flashSaveBtn(document.getElementById('mt-save-btn'));
 }
 function clearMortality(){
