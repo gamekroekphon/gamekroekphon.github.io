@@ -3171,6 +3171,14 @@ table.hx-ot.hx-lt th:nth-child(-n+2),table.hx-ot.hx-lt td:nth-child(-n+2),table.
 table.hx-ot td.hx-lv{color:var(--ok);font-weight:700}
 table.hx-ot.hx-yt td:last-child{white-space:normal;min-width:90px}
 @media(max-width:560px){table.hx-ot.hx-yt th:nth-child(4),table.hx-ot.hx-yt td:nth-child(4),table.hx-ot.hx-ft th:nth-child(5),table.hx-ot.hx-ft td:nth-child(5){display:none}}
+.ss-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.ss-top input{width:auto;min-height:44px}
+#ss-card .tbl-wrap{max-height:none;overflow-y:visible}
+table.ss-t td{vertical-align:middle;padding-top:6px;padding-bottom:6px}table.ss-t td:first-child{white-space:normal}
+table.ss-t input.ss-in{width:76px;min-height:44px;text-align:center;font-size:calc(17px * var(--ui-scale));font-weight:700;padding:6px}
+#ss-card .hx-s2,#ss-card .hat-foot{color:var(--tx)}
+table.ss-t .ss-gap{color:#B45309;font-weight:800}
+table.ss-h td:nth-child(2),table.ss-h th:nth-child(2){text-align:left}
+.ss-del{border:0;background:none;color:var(--d);font-size:16px;min-width:40px;min-height:40px;cursor:pointer}
 .sv-res{position:relative;border:1.5px solid var(--bd);background:var(--sf);border-radius:12px;padding:10px 40px 10px 12px;margin:10px 0;font-size:calc(15px * var(--ui-scale));line-height:1.65;color:var(--tx)}
 .sv-res .sv-t{display:block;margin-bottom:4px;font-size:calc(14px * var(--ui-scale))}
 .sv-res>div{padding:2px 0}.sv-res .d{color:var(--d)}.sv-res .w{color:#92400E}.sv-res .ok{color:var(--ok)}
@@ -4542,6 +4550,14 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     </div>
     <div class="card"><div class="card-t">📊 7 วันล่าสุด</div><div id="wl-summary"></div></div>
   </div>
+  <!-- #610 ความเค็มคลอง · บ่อพัก T1/T2/T3 (พี่สั่ง 20 ธ.ค. 69) — เก็บใน D.srcSal ตามโซนที่เลือกบนแถบโซน -->
+  <div class="card" id="ss-card" style="margin-bottom:16px">
+    <div class="card-t">🧂 ความเค็มคลอง · บ่อพัก <span class="hx-sub" id="ss-zone"></span></div>
+    <div class="ss-top"><input type="date" class="fi" id="ss-date" onchange="ssSetDate(this.value)" aria-label="วันที่วัด"><button type="button" class="btn btn-p" onclick="saveSrcSal()">💾 บันทึกความเค็ม</button></div>
+    <div id="ss-form"></div>
+    <div id="ss-msg"></div>
+    <details class="hx-oth" style="margin-bottom:0"><summary>ประวัติ <span id="ss-hist-n"></span></summary><div id="ss-hist"></div></details>
+  </div>
   <div class="card">
     <div class="card-t" style="justify-content:space-between">
       <span>📋 ประวัติทั้งหมด</span>
@@ -5866,7 +5882,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 605;
+const APP_BUILD = 606;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -7492,7 +7508,7 @@ function mergeRemote(local, remote) {
   //       (ถ้าวันหน้ามีปุ่มเปลี่ยนชื่อกลุ่ม ต้อง merge ด้วย key ห้ามใช้ mergeArr — ไม่มี id จะกลายเป็นกลุ่มซ้ำ)
   // ── ข้อมูลอุปกรณ์ประจำบ่อ (entry #309) — หน้าถูกลบแล้ว (#373) แต่ยัง merge ไว้ให้ข้อมูลเดิมไม่หายจาก Firebase · gearTypes/pondGear มี id คงที่ (gt_/pg_<บ่อ>_<ชนิด>) · gearChecks id มีเวลา
   //    ทุกฟังก์ชันลบ push เข้า deletedIds แล้ว
-  ['gearTypes','pondGear','pondLayout','gearChecks','clerkCash','medTrials','probioChecks','fryHistOld'].forEach(k => {   // #607 fryHistOld = รอบก่อนมีแอปจากชีตแผนลงลูกกุ้ง
+  ['gearTypes','pondGear','pondLayout','gearChecks','clerkCash','medTrials','probioChecks','fryHistOld','srcSal'].forEach(k => {   // #607 fryHistOld = รอบก่อนมีแอปจากชีตแผนลงลูกกุ้ง
     merged[k] = dropDead(mergeArr(merged[k]||[], remote[k]||[]));
   });
   // ── ค่าแรงรายวัน: 1 สัปดาห์ (weekEnd) ต้องมีรายการเดียว — saveDailyWeek() เขียนทับตาม weekEnd อยู่แล้ว
@@ -8518,7 +8534,7 @@ function dzPick(z){
   _mtVals={};_mtCause={};_wlSel.clear();
   if(document.getElementById('sec-mortality')?.classList.contains('on')){renderMtRows();renderMtSummary();populateMtFilter();renderMtTable(true);}
   if(document.getElementById('sec-overview')?.classList.contains('on'))renderOv();
-  if(document.getElementById('sec-watlog')?.classList.contains('on')){populateWlFilter();renderWlPonds();renderWaterSummary();renderWaterTable();}
+  if(document.getElementById('sec-watlog')?.classList.contains('on')){populateWlFilter();renderWlPonds();renderWaterSummary();renderWaterTable();_ssDraft={};renderSrcSal();}
   if(document.getElementById('sec-sample')?.classList.contains('on')){
     _spVals={};const r=document.getElementById('sp-result');if(r){r.style.display='none';r.innerHTML='';}
     renderSpRows();populateSpChartPond();populateSpFilter();renderSampleTable(true);renderSampleChart();}
@@ -20973,12 +20989,86 @@ function renderHatchery(){
   renderHatSrc();
   fryImpRender();   // #607
 }
+// ══ #610 ความเค็มน้ำต้นทาง (พี่สั่ง 20 ธ.ค. 69: เริ่มวัดความเค็มบ่อพัก T3 + คลองสูบน้ำเป็นบางครั้ง) — D.srcSal [{id,date,place,sal,by,at}]
+//    จุดวัดตามผัง (reference_zone_a_layout): คลอง/ลำราง จุดสูบ · T1 · T2 · T3 แต่ละกลุ่ม (p = บ่อเลี้ยงที่ T3 นี้จ่ายน้ำ)
+//    ส้ม = ความเค็มบ่อที่มีกุ้งต่างจากน้ำต้นทาง ≥ SS_GAP ppt (เตือนก่อนเติมน้ำ) · id = ss_<จุด>_<วัน> วันเดิมจุดเดิม = แก้ทับ
+const SS_PLACES=[
+  {z:'A',k:'A-K',n:'คลอง (จุดสูบ)'},{z:'A',k:'A-T1',n:'T1'},{z:'A',k:'A-T2',n:'T2'},
+  {z:'A',k:'A-T3-9',n:'T3 A.9–11',p:['A.9','A.10','A.11']},{z:'A',k:'A-T3-7',n:'T3 A.7 A.8 A.26',p:['A.7','A.8','A.26']},
+  {z:'A',k:'A-T3-12',n:'T3 A.12–13',p:['A.12','A.13']},{z:'A',k:'A-T3-14',n:'T3 A.14–15',p:['A.14','A.15']},
+  {z:'A',k:'A-T3-16',n:'T3 A.16–17',p:['A.16','A.17']},{z:'A',k:'A-T3-18',n:'T3 A.18–20',p:['A.18','A.19','A.20']},
+  {z:'A',k:'A-T3-21',n:'T3 A.21–23',p:['A.21','A.22','A.23']},
+  {z:'B',k:'B-K',n:'ลำราง (จุดสูบ)'},{z:'B',k:'B-T1',n:'T1'},{z:'B',k:'B-T2',n:'T2'},
+  {z:'B',k:'B-T3-1',n:'T3 A.1–2',p:['A.1','A.2']},{z:'B',k:'B-T3-3',n:'T3 A.3 A.6',p:['A.3','A.6']},
+  {z:'B',k:'B-T3-27',n:'T3 A.27 A.4 A.24',p:['A.27','A.4','A.24']},{z:'B',k:'B-T3-5',n:'T3 A.5 A.25',p:['A.5','A.25']}];
+const SS_GAP=5;
+let _ssDraft={};
+function ssArr(){if(!Array.isArray(D.srcSal))D.srcSal=[];return D.srcSal;}
+function ssPlaces(){const z=dzCur();return SS_PLACES.filter(x=>!z||z===DZ_NONE||x.z===z);}
+function ssName(k){const x=SS_PLACES.find(y=>y.k===k);return x?'Zone '+x.z+' '+x.n:k;}
+function ssPondSal(name){
+  const p=(D.ponds||[]).find(q=>q&&q.name===name);if(!p||!p.startDate)return null;
+  const r=(p.records||[]).filter(r=>r&&r.date&&r.date>=p.startDate&&r.sal!=null&&r.sal!==''&&isFinite(+r.sal)).sort((a,b)=>a.date.localeCompare(b.date)).pop();
+  return r?{v:+r.sal,d:r.date}:null;
+}
+function ssSetDate(v){_ssDraft={};const e=document.getElementById('ss-date');if(e&&v)e.value=v;renderSrcSal();}
+function renderSrcSal(){
+  const f=document.getElementById('ss-form');if(!f)return;
+  const dEl=document.getElementById('ss-date');if(dEl&&!dEl.value){dEl.value=today();try{syncDateHint(dEl);}catch(e){}}
+  const d=dEl&&dEl.value?dEl.value:today(),z=dzCur();
+  const zEl=document.getElementById('ss-zone');if(zEl)zEl.textContent=z&&z!==DZ_NONE?'· '+dzLabel(z):'';
+  const A=ssArr().filter(r=>r&&r.place&&r.date),ro=IS_VIP;
+  f.innerHTML='<div class="tbl-wrap"><table class="hx-ot ss-t"><thead><tr><th>จุดวัด</th><th>ppt</th><th>ครั้งก่อน</th></tr></thead><tbody>'
+    +ssPlaces().map(x=>{
+      const cur=A.find(r=>r.place===x.k&&r.date===d),prev=A.filter(r=>r.place===x.k&&r.date<d).sort((a,b)=>a.date.localeCompare(b.date)).pop();
+      const v=_ssDraft[x.k]!=null?_ssDraft[x.k]:(cur?cur.sal:''),ref=cur?+cur.sal:prev?+prev.sal:null;
+      const ps=(x.p||[]).map(n=>{const s=ssPondSal(n);if(!s)return'';const gap=ref!=null&&Math.abs(s.v-ref)>=SS_GAP;
+        return '<span'+(gap?' class="ss-gap" title="ต่างจากน้ำต้นทาง '+Math.abs(s.v-ref).toFixed(1)+' ppt"':'')+'>'+mpEsc(n)+' '+s.v+'</span>';}).filter(Boolean);
+      return '<tr><td><b>'+mpEsc(x.n)+'</b>'+(ps.length?'<span class="hx-s2">บ่อ '+ps.join(' · ')+'</span>':'')+'</td>'
+        +'<td><input class="fi ss-in" inputmode="decimal" data-k="'+x.k+'" value="'+mpEsc(String(v))+'"'+(ro?' disabled':'')+' oninput="_ssDraft[this.dataset.k]=this.value" aria-label="'+mpEsc(x.n)+' ppt"></td>'
+        +'<td>'+(prev?'<b>'+prev.sal+'</b><span class="hx-s2">'+fD(prev.date)+'</span>':'–')+'</td></tr>';}).join('')
+    +'</tbody></table></div><div class="hat-foot">บ่อ = ความเค็มล่าสุดของบ่อที่มีกุ้ง · สีส้ม = ต่างจากน้ำ T3 ตั้งแต่ '+SS_GAP+' ppt</div>';
+  renderSrcSalHist();
+}
+function saveSrcSal(){
+  if(IS_VIP){vipBlocked();return;}
+  const d=(document.getElementById('ss-date')||{}).value||today(),bad=[],put=[];
+  Object.entries(_ssDraft).forEach(([k,s])=>{s=String(s==null?'':s).trim().replace(',','.');if(s==='')return;const v=parseFloat(s);
+    if(!isFinite(v)||v<0||v>60){bad.push(ssName(k));return;}put.push([k,Math.round(v*10)/10]);});
+  if(bad.length){showMsg('ss-msg','warn','ตัวเลขไม่ถูกต้อง: '+bad.join(', '));return;}
+  if(!put.length){showMsg('ss-msg','warn','ยังไม่ได้กรอกค่าใหม่');return;}
+  const A=ssArr(),me=curUserLabel();
+  put.forEach(([k,v])=>{const o=A.find(r=>r&&r.place===k&&r.date===d);
+    if(o){o.sal=v;o.by=me;o.at=Date.now();}else A.push({id:liveId('ss_'+k+'_'+d),date:d,place:k,sal:v,by:me,at:Date.now()});});
+  A.sort((a,b)=>String(a&&a.date).localeCompare(String(b&&b.date)));
+  _ssDraft={};save();renderSrcSal();
+  showMsg('ss-msg','ok','✅ บันทึกความเค็ม '+fD(d)+' · '+put.length+' จุด');
+}
+function renderSrcSalHist(){
+  const el=document.getElementById('ss-hist');if(!el)return;
+  const ks=new Set(ssPlaces().map(x=>x.k)),me=curUserLabel(),adm=APP_ROLE==='admin'&&!IS_VIP;
+  const L=ssArr().filter(r=>r&&ks.has(r.place)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||SS_PLACES.findIndex(x=>x.k===a.place)-SS_PLACES.findIndex(x=>x.k===b.place));
+  const n=document.getElementById('ss-hist-n');if(n)n.textContent=L.length+' ค่า';
+  el.innerHTML=L.length?'<div class="tbl-wrap"><table class="hx-ot ss-h"><thead><tr><th>วันที่</th><th>จุดวัด</th><th>ppt</th><th>ผู้กรอก</th><th></th></tr></thead><tbody>'
+    +L.slice(0,60).map(r=>{const x=SS_PLACES.find(y=>y.k===r.place);
+      return '<tr><td>'+fD(r.date)+'</td><td>'+mpEsc(x?x.n:r.place)+'</td><td><b>'+r.sal+'</b></td><td>'+mpEsc(r.by||'')+'</td><td>'
+        +((adm||(!IS_VIP&&r.by&&r.by===me))?'<button type="button" class="ss-del" onclick="delSrcSal(\''+mpEsc(r.id)+'\')" aria-label="ลบ">✕</button>':'')+'</td></tr>';}).join('')
+    +'</tbody></table></div>':'<p class="hx-empty">ยังไม่มีข้อมูล</p>';
+}
+function delSrcSal(id){
+  if(IS_VIP){vipBlocked();return;}
+  const A=ssArr(),r=A.find(x=>x&&x.id===id);if(!r)return;
+  if(!confirm('ลบความเค็ม '+fD(r.date)+' '+ssName(r.place)+' = '+r.sal+' ppt ?'))return;
+  D.srcSal=A.filter(x=>x!==r);D.deletedIds=D.deletedIds||[];D.deletedIds.push(id);
+  save();renderSrcSal();
+}
 function initWaterLog(){
   populateAll();
   const dEl=document.getElementById('wl-date');
   if(dEl&&!dEl.value){dEl.value=today();syncDateHint(dEl);}
   _wlSel.clear();
   populateWlFilter();renderWlPonds();renderWaterSummary();renderWaterTable();
+  renderSrcSal();   // #610
 }
 function populateWlFilter(){
   const sel=document.getElementById('wl-filter');if(!sel)return;
