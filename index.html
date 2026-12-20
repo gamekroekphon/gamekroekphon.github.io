@@ -5874,7 +5874,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 600;
+const APP_BUILD = 601;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -20783,7 +20783,8 @@ function hatStats(list){
   return Object.entries(g).map(([h,l])=>{
     const sv=l.filter(r=>r.survO!=null).map(r=>r.survO), fc=l.filter(r=>r.fcr).map(r=>r.fcr);   // #522 อัตรารอดซื้อ (ยอดสั่งซื้อ)
     const kg=l.reduce((x,r)=>x+r.kg,0), c=l.reduce((x,r)=>x+r.cost,0), rv=l.reduce((x,r)=>x+r.rev,0);
-    return{h,n:l.length,surv:avg(sv),sn:sv.length,fcr:avg(fc),kg:kg/l.length,d:avg(l.map(r=>r.d)),
+    const fq=l.filter(r=>r.fcr&&r.kg>0),fw=fq.reduce((x,r)=>x+r.kg,0);   // #605 FCR ต่อโรงเพาะ = อาหารรวม ÷ กุ้งรวม (ถ่วง กก.)
+    return{h,n:l.length,surv:avg(sv),sn:sv.length,fcr:fw>0?fq.reduce((x,r)=>x+r.fcr*r.kg,0)/fw:avg(fc),kg:kg/l.length,d:avg(l.map(r=>r.d)),
       ck:kg?c/kg:null,pk:kg?rv/kg:null,pr:(rv-c)/l.length};
   }).sort((a,b)=>b.n-a.n);
 }
@@ -23457,19 +23458,19 @@ function chBenchHtml(p,c,s){
     .sort((a,b)=>String(b.closeDate).localeCompare(String(a.closeDate)))[0]||null;
   const sOf=x=>{const i=(p.cropHistory||[]).indexOf(x);return i<0?null:getCloseSummary(p,i);};
   const prevS=prev?sOf(prev):null;
-  let cSum=0,kgSum=0,fcrArr=[],survArr=[],n=0;
+  let cSum=0,kgSum=0,fcrArr=[],fcrKg=0,survArr=[],n=0;
   D.ponds.forEach(q=>(q.cropHistory||[]).forEach((x,i)=>{
     if(histRecYear(x)!==yr)return;
     const hx=cropHarvestResult(x)||{};
     const kg=cropTotalKg(x);
     const tc=(()=>{const st=getCloseSummary(q,i);return st&&st.hasCostData?st.totalCost:null;})();
     if(tc!=null&&kg>0){cSum+=tc;kgSum+=kg;}
-    if(hx.fcr>0)fcrArr.push(hx.fcr);
+    if(hx.fcr>0&&kg>0){fcrArr.push(hx.fcr*kg);fcrKg+=kg;}   // #605 ถ่วง กก.
     {const sv=survMainOf(hx);if(sv>0)survArr.push(sv);}
     n++;
   }));
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
-  const farm={costPerKg:kgSum>0?cSum/kgSum:null,fcr:avg(fcrArr),surv:avg(survArr)};
+  const farm={costPerKg:kgSum>0?cSum/kgSum:null,fcr:fcrKg>0?fcrArr.reduce((x,y)=>x+y,0)/fcrKg:null,surv:avg(survArr)};   // #605 FCR ฟาร์ม = อาหารรวม ÷ กุ้งรวม
   const hr=cropHarvestResult(c)||{};
   const mk=(lbl,val,prevVal,farmVal,lowerBetter,fmt)=>{
     if(val==null)return'';
