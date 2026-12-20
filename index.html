@@ -5874,7 +5874,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 599;
+const APP_BUILD = 600;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -25555,7 +25555,8 @@ function renderPLKPI(rows){
   const totProfit=rows.reduce((s,r)=>s+(r.netProfit||0),0);
   const totWeight=rows.reduce((s,r)=>s+((r.totalWeightAll!=null?r.totalWeightAll:r.totalWeight)||0),0);   // ต้องตรงกับช่อง ฿/กก. รายแถวที่ใช้ totalWeightAll
   const fcrRows=rows.filter(r=>r.fcr&&r.fcr>0);
-  const avgFcr=fcrRows.length?fcrRows.reduce((s,r)=>s+r.fcr,0)/fcrRows.length:0;
+  const fcrKg=r=>(r.totalWeightAll!=null?r.totalWeightAll:r.totalWeight)||0,fcrW=fcrRows.reduce((s,r)=>s+fcrKg(r),0);
+  const avgFcr=fcrW>0?fcrRows.reduce((s,r)=>s+r.fcr*fcrKg(r),0)/fcrW:0;   // #604 อาหารรวม ÷ กุ้งรวม (ถ่วงตาม กก.) ให้ตรงหน้าประวัติรอบเลี้ยง · เดิมเฉลี่ยรายรอบ
   const margin=totRev?totProfit/totRev*100:0;
   const avgCostPerKg=totWeight?totCost/totWeight:0;
   const withRevCount=rows.filter(r=>r.revenue>0).length;
