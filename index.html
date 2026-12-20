@@ -3178,6 +3178,7 @@ table.ss-t input.ss-in{width:76px;min-height:44px;text-align:center;font-size:ca
 #ss-card .hx-s2,#ss-card .hat-foot{color:var(--tx)}
 table.ss-t .ss-gap{color:#B45309;font-weight:800}
 table.ss-h td:nth-child(2),table.ss-h th:nth-child(2){text-align:left}
+.ss-imp{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;margin-bottom:10px;border:1px dashed var(--bd);border-radius:10px;background:#FFFBEB}
 .ss-del{border:0;background:none;color:var(--d);font-size:16px;min-width:40px;min-height:40px;cursor:pointer}
 .sv-res{position:relative;border:1.5px solid var(--bd);background:var(--sf);border-radius:12px;padding:10px 40px 10px 12px;margin:10px 0;font-size:calc(15px * var(--ui-scale));line-height:1.65;color:var(--tx)}
 .sv-res .sv-t{display:block;margin-bottom:4px;font-size:calc(14px * var(--ui-scale))}
@@ -5882,7 +5883,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 606;
+const APP_BUILD = 607;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -21012,13 +21013,34 @@ function ssPondSal(name){
   return r?{v:+r.sal,d:r.date}:null;
 }
 function ssSetDate(v){_ssDraft={};const e=document.getElementById('ss-date');if(e&&v)e.value=v;renderSrcSal();}
+// #611 นำเข้าความเค็มคลอง/บ่อพัก 10–14 ธ.ค. 69 จาก csv ที่จดในแชต (พี่สั่ง 21 ธ.ค.) — T3 Zone A 10 ธ.ค. = กลุ่ม A.14–15 (พี่ยืนยัน)
+//    เฉพาะ admin · กดครั้งเดียว → ทำเครื่องหมาย 'ssimp611' ใน deletedIds แล้วการ์ดหาย · จุด+วันที่มีคนกรอกไว้แล้ว = ไม่ทับ
+const SS_OLD=[['2026-12-10','A-K',5],['2026-12-10','A-T1',14],['2026-12-10','A-T2',11],['2026-12-10','A-T3-14',13],
+  ['2026-12-10','B-T1',18],['2026-12-10','B-T2',18],['2026-12-10','B-T3-1',11],['2026-12-10','B-T3-27',15],
+  ['2026-12-11','B-K',19],['2026-12-14','A-K',11]];
+function ssImpShow(){return APP_ROLE==='admin'&&!IS_VIP&&!(D.deletedIds||[]).includes('ssimp611');}
+function ssImpCard(){
+  if(!ssImpShow())return'';
+  return '<div class="ss-imp"><b>📥 ค่าเก่าจาก csv</b> 10 ค่า · 10–14 ธ.ค. 69 (คลอง · T1 · T2 · T3)'
+    +'<button type="button" class="btn btn-p" onclick="ssImport611()">✅ ลงข้อมูล</button></div>';
+}
+function ssImport611(){
+  if(!ssImpShow())return;
+  const A=ssArr();let n=0,skip=0;
+  SS_OLD.forEach(([d,k,v])=>{if(A.some(r=>r&&r.place===k&&r.date===d)){skip++;return;}
+    A.push({id:liveId('ss_'+k+'_'+d),date:d,place:k,sal:v,by:'นำเข้า csv',at:Date.now()});n++;});
+  A.sort((a,b)=>String(a&&a.date).localeCompare(String(b&&b.date)));
+  D.deletedIds=D.deletedIds||[];if(!D.deletedIds.includes('ssimp611'))D.deletedIds.push('ssimp611');
+  save();renderSrcSal();
+  showMsg('ss-msg','ok','✅ นำเข้าความเค็ม '+n+' ค่า'+(skip?' · ข้าม '+skip+' (มีอยู่แล้ว)':''));
+}
 function renderSrcSal(){
   const f=document.getElementById('ss-form');if(!f)return;
   const dEl=document.getElementById('ss-date');if(dEl&&!dEl.value){dEl.value=today();try{syncDateHint(dEl);}catch(e){}}
   const d=dEl&&dEl.value?dEl.value:today(),z=dzCur();
   const zEl=document.getElementById('ss-zone');if(zEl)zEl.textContent=z&&z!==DZ_NONE?'· '+dzLabel(z):'';
   const A=ssArr().filter(r=>r&&r.place&&r.date),ro=IS_VIP;
-  f.innerHTML='<div class="tbl-wrap"><table class="hx-ot ss-t"><thead><tr><th>จุดวัด</th><th>ppt</th><th>ครั้งก่อน</th></tr></thead><tbody>'
+  f.innerHTML=ssImpCard()+'<div class="tbl-wrap"><table class="hx-ot ss-t"><thead><tr><th>จุดวัด</th><th>ppt</th><th>ครั้งก่อน</th></tr></thead><tbody>'
     +ssPlaces().map(x=>{
       const cur=A.find(r=>r.place===x.k&&r.date===d),prev=A.filter(r=>r.place===x.k&&r.date<d).sort((a,b)=>a.date.localeCompare(b.date)).pop();
       const v=_ssDraft[x.k]!=null?_ssDraft[x.k]:(cur?cur.sal:''),ref=cur?+cur.sal:prev?+prev.sal:null;
