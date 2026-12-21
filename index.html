@@ -5871,7 +5871,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 616;
+const APP_BUILD = 617;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -6349,7 +6349,8 @@ function renderUsers(){
         const nm=u=>mpEsc(u.displayName||u.email||'?');
         box.innerHTML='📱 แอปล่าสุด <b>v'+latest+'</b> · ✅ '+ok.length+' เครื่อง'
           +(old.length?'<br>⚠️ ตัวเก่า: '+old.map(u=>nm(u)+' (v'+u.appBuild+')').join(' · '):'')
-          +(none.length?'<br>⏳ ยังไม่เปิดแอปตัวใหม่: '+none.map(nm).join(' · '):'');
+          +(none.length?'<br>⏳ ยังไม่เปิดแอปตัวใหม่: '+none.map(nm).join(' · '):'')
+          +((o=>o.length?'<br><span style="color:var(--d)">🔗 ยังใช้ลิงก์เก่า: '+o.map(nm).join(' · ')+'</span>':'')(all.filter(u=>hostOld(u.host))));   // #621
       }
     }   // #534 ตั้ง/แก้ Super admin ได้เฉพาะ Super admin (หรือบัญชีเจ้าของ)
     const esc=s=>String(s||'').replace(/'/g,'').replace(/</g,'');
@@ -6372,7 +6373,7 @@ function renderUsers(){
       if(IS_SUPER){
         const latest=Math.max(APP_BUILD,_verLatest||0),b=+r.appBuild||0;
         const seen=r.seenAt?new Date(r.seenAt).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
-        verCell=b?'<div style="margin-top:3px;font-weight:700;color:'+(b>=latest?'var(--ok)':'var(--d)')+'">'+(b>=latest?'✅':'⚠️')+' v'+b+(b>=latest?'':' เก่า')+' · เปิด '+seen+'</div>'
+        verCell=b?'<div style="margin-top:3px;font-weight:700;color:'+(b>=latest?'var(--ok)':'var(--d)')+'">'+(b>=latest?'✅':'⚠️')+' v'+b+(b>=latest?'':' เก่า')+' · เปิด '+seen+hostTag(r.host)+'</div>'
           :'<div style="margin-top:3px;font-weight:700">ยังไม่ได้เปิดแอปตัวใหม่</div>';
       }
       return `<tr>
@@ -7450,12 +7451,15 @@ function verReload(){
 setInterval(()=>{if(document.visibilityState==='visible')verCheck('timer');},30*60000);
 // #538 แต่ละเครื่องรายงานเวอร์ชันแอปของตัวเอง → users/<uid>/appBuild + seenAt (เปิดแอป/กลับเข้าแอป · ไม่ถี่กว่า 10 นาที)
 //      Super admin ดูในหน้าผู้ใช้ว่าเครื่องไหนยังเป็นตัวเก่า / ไม่ได้เปิดแอปนาน · กฎ: เขียนได้เฉพาะของตัวเอง
+// #621 ป้ายลิงก์ในหน้าผู้ใช้ (ย้ายไป Firebase Hosting #620) — github.io = ลิงก์เก่า
+function hostOld(h){return /github\.io$/.test(String(h||''));}
+function hostTag(h){if(!h)return '';return hostOld(h)?' · <span style="color:var(--d)">⚠️ ลิงก์เก่า</span>':/tawanfarm-efd8b\./.test(h)?' · ลิงก์ใหม่':' · '+mpEsc(h);}
 function verReport(){
   try{
     const u=firebase.apps.length&&firebase.auth().currentUser;if(!u)return;
     const now=Date.now();let last=0,lb=0;try{last=+localStorage.getItem('tw_seenAt')||0;lb=+localStorage.getItem('tw_seenB')||0;}catch(e){}
     if(lb===APP_BUILD&&now-last<10*60000)return;
-    firebase.database().ref('users/'+u.uid).update({appBuild:APP_BUILD,seenAt:new Date(now).toISOString()})
+    firebase.database().ref('users/'+u.uid).update({appBuild:APP_BUILD,seenAt:new Date(now).toISOString(),host:String(location.hostname||'').slice(0,50)})   // #621 ลิงก์ที่เปิด (ย้ายจาก github.io)
       .then(()=>{try{localStorage.setItem('tw_seenAt',String(now));localStorage.setItem('tw_seenB',String(APP_BUILD));}catch(e){}}).catch(()=>{});
   }catch(e){}
 }
