@@ -9,7 +9,7 @@
  * ⚠️ ห้ามใส่ราคา/ยอดเงินลงข้อความ — กลุ่มไลน์มี staff อยู่ด้วย (ข้อมูลการเงินเป็นของเจ้าของเท่านั้น)
  */
 
-const APP_URL = "https://gamekroekphon.github.io/";
+const APP_URL = "https://tawanfarm-efd8b.web.app/";   // #620 ลิงก์ใหม่ (เดิม gamekroekphon.github.io)
 const MAX_ITEM_LINES = 8;
 
 /** ตัดข้อความให้สั้นและไม่มีขึ้นบรรทัดใหม่ กันข้อความยาวผิดปกติดันรูปแบบเสีย */
