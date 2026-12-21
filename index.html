@@ -2050,6 +2050,8 @@ body.role-vip .pr-it{cursor:default}
 /* #482 หลายเบอร์: ยอดรวมใต้ช่อง กก. เบอร์แรก · ปุ่มตั้งเบอร์ทุกบ่อ */
 .fdg-tot{margin-top:4px;font-size:calc(13px * var(--ui-scale));font-weight:800;color:var(--p);white-space:nowrap}.fdg-tot[hidden]{display:none}
 #fd-grid-wrap{max-height:none}
+.fdh-hdr{font-weight:800;color:var(--p);margin-bottom:6px}.fdh-hdr span{font-weight:600;color:var(--tx)}
+.fdh-tbl td,.fdh-tbl th{white-space:nowrap}.hvh-close td{background:var(--ob);font-weight:700}.fdh-note{font-size:calc(12px * var(--ui-scale));color:var(--tx);white-space:normal}
 .fdg-sz{display:block;font-size:calc(12.5px * var(--ui-scale));font-weight:600;color:var(--tx);line-height:1.35;margin-top:2px;white-space:nowrap}
 .fdg-tr{display:block;font-size:calc(12.5px * var(--ui-scale));font-weight:700;color:var(--tx)}
 .fdg-cap{display:block;font-size:calc(11.5px * var(--ui-scale));font-weight:700;text-transform:none}
@@ -4498,6 +4500,14 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     </div>
     <div class="hint" style="margin-top:10px">เว้นว่าง = ไม่บันทึก · ลบค่าที่เคยกรอก = ลบรายการวันนั้น</div>
   </div>
+  <div class="card" id="fd-hist-card">
+    <div class="card-t">📋 ประวัติอาหาร</div>
+    <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+      <select class="fi" id="fd-hist-pond" onchange="fdHistPick(this.value)" style="width:auto;min-width:160px" aria-label="เลือกบ่อ"></select>
+      <select class="fi" id="fd-hist-rows" onchange="renderFdHist()" style="width:120px" aria-label="ช่วงเวลา"><option value="999">ทั้งหมด</option><option value="30">30 วัน</option><option value="14" selected>14 วัน</option><option value="7">7 วัน</option></select>
+    </div>
+    <div class="tbl-wrap" id="fd-hist-wrap"></div>
+  </div>
 </div>
 <!-- SAMPLING -->
 <div id="sec-sample" class="sec">
@@ -5166,6 +5176,11 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
   <div class="card">
     <div class="card-t"><span>📋 รายการพาเชียลของรอบปัจจุบัน<span id="hv-cur-pond-name" style="color:var(--tx3);font-weight:400"></span></span></div>
     <div id="hv-partial-list"><p style="color:var(--tx3);text-align:center;padding:20px;font-style:italic">เลือกบ่อก่อนเพื่อดูรายการ</p></div>
+  </div>
+  <div class="card" id="hv-hist-card">
+    <div class="card-t" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span>📋 ประวัติการจับทุกรอบ</span>
+      <select class="fi" id="hv-hist-pond" onchange="hvHistPick(this.value)" style="width:auto;min-width:150px" aria-label="บ่อที่ดูประวัติ"></select></div>
+    <div class="tbl-wrap" id="hv-hist-wrap"></div>
   </div>
 </div>
 <!-- HARVEST STAT -->
@@ -5895,7 +5910,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 613;
+const APP_BUILD = 614;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -20120,8 +20135,57 @@ function fdFeedExpand(el){
   try{el.showPicker&&el.showPicker();}catch(e){}
   return true;
 }
+// ══ #618 ช่องเลือกบ่อดูประวัติ (พี่สั่ง 21 ธ.ค. 69) — หน้าบันทึกอาหาร (การ์ดใหม่) + หน้าจับกุ้ง (แยกจากฟอร์ม)
+function histPondOpts(sel,has,blank){
+  const L=(D.ponds||[]).filter(p=>p&&has(p));
+  const on=sortPondsByAge(L.filter(p=>p.startDate&&p.startDate<=today())),off=L.filter(p=>!(p.startDate&&p.startDate<=today())).sort((a,b)=>String(a.name).localeCompare(String(b.name),'th',{numeric:true}));
+  const o=p=>'<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+mpEsc(p.name)+(p.startDate&&p.startDate<=today()?' — '+(docAge(p.startDate,today())||0)+' วัน':'')+'</option>';
+  return (sel?'':'<option value="">'+blank+'</option>')+on.map(o).join('')+(off.length?'<optgroup label="บ่ออื่น">'+off.map(o).join('')+'</optgroup>':'');
+}
+let _fdHist=null;
+function fdHistPick(v){_fdHist=v||null;renderFdHist();}
+function renderFdHist(){
+  const wrap=document.getElementById('fd-hist-wrap'),ps=document.getElementById('fd-hist-pond');if(!wrap||!ps)return;
+  const has=p=>p.startDate&&(p.feedLog||[]).some(r=>r&&r.date>=p.startDate);
+  if(_fdHist&&!pond(_fdHist))_fdHist=null;
+  if(!_fdHist){const f=sortPondsByAge((D.ponds||[]).filter(p=>p&&has(p)&&p.startDate<=today()))[0];_fdHist=f?f.id:null;}
+  ps.innerHTML=histPondOpts(_fdHist,has,'— เลือกบ่อ —');
+  const p=_fdHist&&pond(_fdHist);
+  if(!p){wrap.innerHTML='<p style="color:var(--tx);text-align:center;padding:20px">ยังไม่มีข้อมูลอาหาร</p>';return;}
+  const n=parseInt(document.getElementById('fd-hist-rows')?.value||999);
+  const rec=sortLogArr('feedLog',(p.feedLog||[]).filter(r=>r&&r.date&&r.date>=p.startDate)).reverse().slice(0,n);
+  const dayKg={};(p.feedLog||[]).forEach(f=>{if(f&&f.date)dayKg[f.date]=(dayKg[f.date]||0)+(parseFloat(f.totalFeed)||0);});
+  wrap.innerHTML='<div class="fdh-hdr">'+mpEsc(p.name)+' <span>('+rec.length+' วัน)</span></div><table class="tbl fdh-tbl"><thead><tr><th>วันที่</th><th>อายุ</th><th style="text-align:right">อาหาร (กก.)</th><th style="text-align:right">กก./แสน</th><th>เบอร์</th></tr></thead><tbody>'+
+    rec.map((r,i)=>{const k=feedPer100k(dayKg[r.date],feedBaseOnDate(p,r.date)),a=docAge(p.startDate,r.date);
+      return '<tr'+(i===0?' class="hi"':'')+'><td>'+fD(r.date)+'</td><td>'+(a!=null?a:'-')+'</td><td style="text-align:right;font-weight:700">'+(parseFloat(r.totalFeed)||0).toLocaleString()+'</td><td style="text-align:right"'+(k!=null&&k>FD_CAP?' class="fdg-over"':'')+'><b>'+(k!=null?k.toFixed(1):'-')+'</b></td><td>'+feedRecLabel(r)+(r.notes?'<div class="fdh-note">📝 '+mpEsc(r.notes)+'</div>':'')+'</td></tr>';}).join('')+'</tbody></table>';
+}
+let _hvHist=null,_hvHistEp=null;
+function hvHistPick(v){_hvHist=v||null;renderHvHist();}
+//   ข้อมูล = ชีตเดิม D.harvestLog (ถึงวันสุดท้ายของมัน) + รอบในแอป hsHarvestRows() หลังจากนั้น — ชุดเดียวกับหน้าประวัติราคาขาย (#474)
+function hvHistRows(){
+  const H=(D.harvestLog||[]).filter(h=>h&&h.date),cut=H.reduce((m,h)=>h.date>m?h.date:m,''),out=[];
+  H.forEach(h=>{const kg=+h.weight||0;if(kg>0)out.push({date:String(h.date).slice(0,10),pond:h.pondName||'',type:h.type,size:+h.size||0,price:+h.price||0,kg,buyer:buyerName(h.buyer||'')});});
+  hsHarvestRows().forEach(r=>{if(r.date>cut)out.push({date:r.date,pond:r.pond,type:r.type,size:r.size,price:r.price,kg:r.kg,buyer:r.buyer||'',age:r.age});});
+  // ชีตมีแถวซ้ำจากการซิงค์ (HVsync_ บ่อ/วัน/กก./ไซส์ เดียวกัน) → แสดงแถวเดียว เก็บแถวที่มีชื่อแพ (แสดงผลเท่านั้น ไม่แตะข้อมูล)
+  const seen={};
+  return out.sort((a,b)=>b.date.localeCompare(a.date)||(b.buyer?1:0)-(a.buyer?1:0)).filter(r=>{const k=r.pond+'|'+r.date+'|'+Math.round(r.kg)+'|'+r.size;if(seen[k])return false;seen[k]=1;return true;});
+}
+function renderHvHist(){
+  const wrap=document.getElementById('hv-hist-wrap'),ps=document.getElementById('hv-hist-pond');if(!wrap||!ps)return;
+  const ep=pond(document.getElementById('hv-pond')?.value||''),epN=ep?ep.name:'';
+  if(epN!==_hvHistEp){_hvHistEp=epN;if(epN)_hvHist=epN;}   // เลือกบ่อในฟอร์ม = ดูบ่อนั้น
+  const R=hvHistRows(),names=[...new Set(R.map(r=>r.pond).filter(n=>n&&n!=='ไม่ระบุ'))].sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));
+  if(!_hvHist||!names.includes(_hvHist))_hvHist=R.length?R[0].pond:null;
+  ps.innerHTML=names.map(n=>'<option value="'+mpEsc(n)+'"'+(n===_hvHist?' selected':'')+'>'+mpEsc(n)+'</option>').join('');
+  const L=R.filter(r=>r.pond===_hvHist);
+  if(!L.length){wrap.innerHTML='<p style="color:var(--tx);text-align:center;padding:20px">ยังไม่มีประวัติการจับ</p>';return;}
+  const kg=L.reduce((s,r)=>s+r.kg,0);
+  wrap.innerHTML='<div class="fdh-hdr">'+mpEsc(_hvHist)+' <span>('+L.length+' ครั้ง · '+Math.round(kg).toLocaleString()+' กก.)</span></div><table class="tbl fdh-tbl"><thead><tr><th>วันที่</th><th>แบบ</th><th style="text-align:right">ไซส์</th><th style="text-align:right">กก.</th><th style="text-align:right">฿/กก.</th><th>แพ</th></tr></thead><tbody>'+
+    L.map(r=>'<tr'+(r.type!=='พาเชียล'?' class="hvh-close"':'')+'><td>'+fD(r.date)+'</td><td>'+(r.type==='พาเชียล'?'พาเชียล':'🏁 ปิดบ่อ')+'</td><td style="text-align:right">'+(r.size?Math.round(r.size):'-')+'</td><td style="text-align:right;font-weight:700">'+Math.round(r.kg).toLocaleString()+'</td><td style="text-align:right">'+(r.price?Math.round(r.price).toLocaleString():'-')+'</td><td>'+mpEsc(r.buyer||'-')+'</td></tr>').join('')+'</tbody></table>';
+}
 function renderFeedGrid(){
   const wrap=document.getElementById('fd-grid-wrap');if(!wrap)return;
+  renderFdHist();   // #618
   const d=document.getElementById('fd-date')?.value||today();
   const ponds=sortPondsByAge(wqfeedActivePonds());
   if(!ponds.length){wrap.innerHTML='<p style="color:var(--tx3);text-align:center;padding:20px;font-style:italic">ยังไม่มีบ่อที่กำลังเลี้ยงอยู่ — ปล่อยลูกกุ้งได้ที่หน้า "รอบเลี้ยง"</p>';return}
@@ -25207,6 +25271,7 @@ function deletePartialHarvest(pid,id){
   save();fbSave();renderPartialList();
 }
 function renderPartialList(){
+  renderHvHist();   // #618
   const pid=document.getElementById('hv-pond')?.value||'';
   const nameEl=document.getElementById('hv-cur-pond-name');
   const listEl=document.getElementById('hv-partial-list');if(!listEl)return;
