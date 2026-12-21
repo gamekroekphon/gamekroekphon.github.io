@@ -2050,6 +2050,11 @@ body.role-vip .pr-it{cursor:default}
 /* #482 หลายเบอร์: ยอดรวมใต้ช่อง กก. เบอร์แรก · ปุ่มตั้งเบอร์ทุกบ่อ */
 .fdg-tot{margin-top:4px;font-size:calc(13px * var(--ui-scale));font-weight:800;color:var(--p);white-space:nowrap}.fdg-tot[hidden]{display:none}
 #fd-grid-wrap{max-height:none}
+.fdg-sz{display:block;font-size:calc(12.5px * var(--ui-scale));font-weight:600;color:var(--tx);line-height:1.35;margin-top:2px;white-space:nowrap}
+.fdg-tr{display:block;font-size:calc(12.5px * var(--ui-scale));font-weight:700;color:var(--tx)}
+.fdg-cap{display:block;font-size:calc(11.5px * var(--ui-scale));font-weight:700;text-transform:none}
+#fd-grid-wrap .fdg-over,.fdg-pk.fdg-over{color:#B45309}
+.fdg-capw{display:block;font-size:calc(12px * var(--ui-scale));font-weight:800}
 #fd-grid-wrap .fdg-k100{font-weight:800;font-size:calc(16px * var(--ui-scale))}
 .fdg-pk{display:block;font-size:calc(12.5px * var(--ui-scale));font-weight:600;color:var(--tx)}
 .fdg-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.fdg-chl{font-size:calc(12.5px * var(--ui-scale));font-weight:700;color:var(--tx)}
@@ -5889,7 +5894,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 610;
+const APP_BUILD = 611;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -19948,6 +19953,25 @@ function fdUseSug(pid){
   const b=document.getElementById(`fdg-${pid}-sug`),i=document.getElementById(`fdg-${pid}-total`);if(!b||!i)return;
   i.value=b.dataset.v;fdGridCalcRate(pid);fdMixCalc(pid);fdGridSum();i.focus();
 }
+// ══ #615 หน้าบันทึกอาหาร (พี่สั่ง 21 ธ.ค. 69): ① เพดาน 80 กก./แสน ทุกบ่อ (เกิน = ส้ม เตือนอย่างเดียว ไม่บล็อก)
+//    ② ไซส์ล่าสุด (ตัว/กก.) + โตกี่ ก./วัน ระหว่างสุ่ม 2 ครั้งล่าสุด  ④ กก./แสน ครั้งก่อน เทียบ 7 วันก่อนหน้า
+const FD_CAP=80;
+function fdK(p,r){return r&&r.totalFeed>0?feedPer100k(parseFloat(r.totalFeed)||0,feedBaseOnDate(p,r.date)||0):null;}
+function fdSizeTxt(p,d){
+  const ss=sortedSamples(p).filter(s=>s&&s.date&&s.date<=d&&parseFloat(s.abw)>0&&(!p.startDate||s.date>=p.startDate));
+  if(!ss.length)return'';
+  const b=ss[ss.length-1],a=ss[ss.length-2],sz=Math.round(1000/parseFloat(b.abw));
+  const days=a?dDiff(a.date,b.date):0,adg=days>0?(parseFloat(b.abw)-parseFloat(a.abw))/days:null;
+  return '<span class="fdg-sz">ไซส์ '+sz+(adg!=null?' · โต '+adg.toFixed(2)+' ก./วัน':'')+'<br>สุ่ม '+fD(b.date).replace(/\s\d{2}$/,'')+'</span>';
+}
+function fdTrendTxt(p,prev){
+  const k1=fdK(p,prev);if(k1==null)return'';
+  const lim=addDaysStr(prev.date,-7);
+  const old=(p.feedLog||[]).filter(r=>r&&r.date&&r.date<=lim&&r.totalFeed>0&&(!p.startDate||r.date>=p.startDate)).sort((a,b)=>a.date.localeCompare(b.date)).pop();
+  const k0=fdK(p,old);if(k0==null)return'';
+  const dl=Math.round((k1-k0)*10)/10;
+  return '<span class="fdg-tr">7 วัน '+(Math.abs(dl)<1?'→ ค้าง':(dl>0?'↑ +':'↓ ')+dl.toFixed(1))+'</span>';
+}
 function feedGridRow(p,d,feedItems){
   const existing=(p.feedLog||[]).find(r=>r.date===d);
   const age=docAge(p.startDate,d)||0;
@@ -19971,9 +19995,9 @@ function feedGridRow(p,d,feedItems){
   //    เพราะช่องนี้บังคับ (#313) ถ้าลืมกรอกรับเข้าจนเบอร์ที่ใช้อยู่หมด พนักงานจะบันทึกไม่ได้เลย →
   //    (1) เบอร์ที่บ่อนี้ใช้อยู่ (เมื่อวาน/ที่บันทึกไว้) โชว์ต่อแม้หมด  (2) ตัวเลือกท้าย "⋯ แสดงเบอร์ที่หมด" กางครบทุกเบอร์
   return`<tr data-pond="${rid}">
-    <td><b>${p.name}</b>${existing?' <span class="badge b-ok" style="font-size:var(--fs9)">บันทึกแล้ว</span>':''}${phi?`<br><span class="fdg-ph">🦐 ${phi.lbl} · กุ้งเหลือ ~${Math.round(phi.ratio*100)}%</span>`:''}</td>
+    <td><b>${p.name}</b>${existing?' <span class="badge b-ok" style="font-size:var(--fs9)">บันทึกแล้ว</span>':''}${phi?`<br><span class="fdg-ph">🦐 ${phi.lbl} · กุ้งเหลือ ~${Math.round(phi.ratio*100)}%</span>`:''}${fdSizeTxt(p,d)}</td>
     <td>${age>0?age+' วัน':'-'}</td>
-    <td style="text-align:right">${prev&&prev.totalFeed!=null?prev.totalFeed.toFixed(1):'-'}${prevK!=null?'<span class="fdg-pk">'+prevK.toFixed(1)+' /แสน</span>':''}</td>
+    <td style="text-align:right">${prev&&prev.totalFeed!=null?prev.totalFeed.toFixed(1):'-'}${prevK!=null?'<span class="fdg-pk'+(prevK>FD_CAP?' fdg-over':'')+'">'+prevK.toFixed(1)+' /แสน</span>':''}${prev?fdTrendTxt(p,prev):''}</td>
     <td style="text-align:right"><input type="number" step="0.1" class="fi" style="width:90px;text-align:right" id="fdg-${rid}-total" value="${suggestedTotal!=null?suggestedTotal:''}" placeholder="0.0" data-prev="${prev&&prev.totalFeed!=null?prev.totalFeed:''}" oninput="fdMixCalc('${rid}')"><div class="fdg-tot" id="fdg-${rid}-tot" hidden></div><div class="fdg-jump" id="fdg-${rid}-jump" hidden></div>${sugV!=null?`<button type="button" class="fdg-sug" id="fdg-${rid}-sug" data-v="${sugV}" onclick="fdUseSug('${rid}')"${suggestedTotal!=null&&suggestedTotal!==prev.totalFeed?' hidden':''}>ลดตามกุ้ง ≈ ${sugV.toLocaleString()} ↵</button>`:''}</td>
     <td style="text-align:right" class="fdg-k100" id="fdg-${rid}-k100" data-base="${feedBaseOnDate(p,d)||''}">-</td>
     <td><select class="fi" style="width:220px${suggestedStock?'':';border-color:var(--w);background:var(--wb)'}" id="fdg-${rid}-stock" onchange="fdGridStockPick('${rid}')"><option value="">-- เลือกเบอร์อาหาร --</option>${fdFeedOpts(feedItems,suggestedStock,false)}</select><button type="button" class="fdg-mixb" id="fdg-${rid}-mixbtn" onclick="fdMixAdd('${rid}')" title="เพิ่มเบอร์" aria-label="เพิ่มเบอร์อาหาร">＋</button></td>
@@ -20097,7 +20121,7 @@ function renderFeedGrid(){
   // คอลัมน์ "ต้นทุนอาหารสะสม" เห็นเฉพาะ admin (ข้อมูลการเงิน) — เลขชุดเดียวกับที่ auto-fill ตอนปิดรอบ
   wrap.innerHTML=banner+fdChipsHtml(ponds,d,feedItems)+`<table class="tbl" style="white-space:nowrap"><thead><tr>
     <th>บ่อ</th><th>อายุ</th><th style="text-align:right">ครั้งก่อน</th>
-    <th style="text-align:right">อาหาร ${fD(d).replace(/\s\d{2}$/,'')} (กก.)</th><th style="text-align:right" class="fdg-k100h">กก./แสน</th>
+    <th style="text-align:right">อาหาร ${fD(d).replace(/\s\d{2}$/,'')} (กก.)</th><th style="text-align:right" class="fdg-k100h">กก./แสน<span class="fdg-cap">เพดาน ${FD_CAP}</span></th>
     <th>เบอร์อาหาร</th><th style="text-align:right">Biomass</th>${APP_ROLE==='admin'?'<th style="text-align:right">ต้นทุนอาหารสะสม</th>':''}<th>หมายเหตุ</th>
   </tr></thead><tbody>${ponds.map(p=>feedGridRow(p,d,feedItems)).join('')}</tbody>${fdGridFoot(ponds,d)}</table>`;
   ponds.forEach(p=>fdMixCalc(p.id));
@@ -20121,7 +20145,7 @@ function fdGridCalcRate(pid){
   if(el)el.textContent=(bio&&total)?((total/bio)*100).toFixed(1)+'%':'-';
   // กก./แสน (#378) — ฐานเดียวกับหน้าบ่อ: ลูกกุ้งที่ปล่อย − ที่พาเชียลไปแล้ว ณ วันนั้น
   const k=document.getElementById(`fdg-${pid}-k100`);
-  if(k){const v=feedPer100k(total,parseFloat(k.dataset.base)||0);k.textContent=v!=null?v.toFixed(1):'-';}
+  if(k){const v=feedPer100k(total,parseFloat(k.dataset.base)||0),ov=v!=null&&v>FD_CAP;k.innerHTML=v!=null?v.toFixed(1)+(ov?'<span class="fdg-capw">เกิน '+FD_CAP+'</span>':''):'-';k.classList.toggle('fdg-over',ov);}   // #615
   const sg=document.getElementById(`fdg-${pid}-sug`);if(sg&&inp)sg.hidden=inp.value===''||parseFloat(inp.value)!==parseFloat(inp.dataset.prev);   // #388
   // ต่างจากเมื่อวานมาก (#378) — กันพิมพ์ผิด เช่น 690 แทน 69 · เตือนอย่างเดียว ไม่บล็อก
   const j=document.getElementById(`fdg-${pid}-jump`),pc=fdJumpPct(inp,total);
