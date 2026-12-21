@@ -4472,6 +4472,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
   <div class="card">
     <div class="card-t">📋 ข้อมูลย้อนหลัง</div>
     <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+      <select class="fi" id="tbl-pond" onchange="wqHistPick(this.value)" style="width:auto;min-width:160px" aria-label="เลือกบ่อ"></select>
       <select class="fi" id="tbl-rows" onchange="renderWQTable()" style="width:120px"><option value="999">ทั้งหมด</option><option value="30">30 วัน</option><option value="14">14 วัน</option><option value="7">7 วัน</option></select>
     </div>
     <div class="tbl-wrap" id="tbl-wrap"><p style="color:var(--tx3);text-align:center;padding:20px;font-style:italic">เลือกบ่อเพื่อดูข้อมูล</p></div>
@@ -5894,7 +5895,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 612;
+const APP_BUILD = 613;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -18536,8 +18537,21 @@ function clearWQ(){
   const pid=document.getElementById('ep-pond')?.value;const p=pid?pond(pid):null;
   showMsg('ep-msg','ok',p?`🧹 ล้างฟอร์มแล้ว — ยังเลือกบ่อ <strong>${p.name}</strong> ค้างอยู่ (ถ้าจะกรอกบ่ออื่น แตะเลือกบ่อด้านบน)`:'🧹 ล้างฟอร์มแล้ว');
 }
+// #617 ช่องเลือกบ่อที่ "ข้อมูลย้อนหลัง" หน้าคุณภาพน้ำ (พี่สั่ง 21 ธ.ค. 69) — แยกจากตารางกรอก ไม่ล้างค่าที่กรอกค้าง
+//    แตะบ่อในตารางกรอก (ep-pond เปลี่ยน) → ประวัติตามบ่อนั้น · เลือกในช่องนี้ → ดูบ่อนั้นจนกว่าจะแตะบ่ออื่น
+let _wqHist=null,_wqHistEp=null;
+function wqHistPick(v){_wqHist=v||null;renderWQTable();}
+function wqHistOpts(sel){
+  const L=(D.ponds||[]).filter(p=>p&&(p.startDate||(p.records||[]).length));
+  const on=sortPondsByAge(L.filter(p=>p.startDate)),off=L.filter(p=>!p.startDate).sort((a,b)=>String(a.name).localeCompare(String(b.name),'th',{numeric:true}));
+  const o=p=>'<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+mpEsc(p.name)+(!p.startDate?' — ว่าง':p.startDate>today()?' — รอลง '+fD(p.startDate).replace(/\s\d{2}$/,''):' — '+(docAge(p.startDate,today())||0)+' วัน')+'</option>';
+  return (sel?'':'<option value="">— เลือกบ่อ —</option>')+on.map(o).join('')+(off.length?'<optgroup label="บ่อว่าง">'+off.map(o).join('')+'</optgroup>':'');
+}
 function renderWQTable(){
-  const pid=document.getElementById('ep-pond')?.value,rows=parseInt(document.getElementById('tbl-rows')?.value||999);
+  const ep=document.getElementById('ep-pond')?.value||'';
+  if(ep!==_wqHistEp){_wqHistEp=ep;if(ep)_wqHist=null;}   // #617 แตะบ่อในตารางกรอก = ดูบ่อนั้น
+  const pid=_wqHist||ep,rows=parseInt(document.getElementById('tbl-rows')?.value||999);
+  const ps=document.getElementById('tbl-pond');if(ps)ps.innerHTML=wqHistOpts(pid);
   const wrap=document.getElementById('tbl-wrap');if(!wrap)return;
   if(!pid){wrap.innerHTML='<p style="color:var(--tx3);text-align:center;padding:20px;font-style:italic">เลือกบ่อ</p>';return}
   const p=pond(pid);if(!p||!p.records.length){wrap.innerHTML='<p style="color:var(--tx3);text-align:center;padding:20px;font-style:italic">บ่อนี้ยังไม่มีข้อมูลคุณภาพน้ำ — บันทึกได้จากฟอร์มด้านบน</p>';return}
