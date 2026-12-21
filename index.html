@@ -2049,6 +2049,9 @@ body.role-vip .pr-it{cursor:default}
 .fdg-mixrest{color:var(--tx);font-size:calc(13px * var(--ui-scale))}.fdg-mixrest.bad{color:var(--d);font-weight:700}
 /* #482 หลายเบอร์: ยอดรวมใต้ช่อง กก. เบอร์แรก · ปุ่มตั้งเบอร์ทุกบ่อ */
 .fdg-tot{margin-top:4px;font-size:calc(13px * var(--ui-scale));font-weight:800;color:var(--p);white-space:nowrap}.fdg-tot[hidden]{display:none}
+#fd-grid-wrap{max-height:none}
+#fd-grid-wrap .fdg-k100{font-weight:800;font-size:calc(16px * var(--ui-scale))}
+.fdg-pk{display:block;font-size:calc(12.5px * var(--ui-scale));font-weight:600;color:var(--tx)}
 .fdg-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.fdg-chl{font-size:calc(12.5px * var(--ui-scale));font-weight:700;color:var(--tx)}
 .fdg-chip{border:1.5px solid var(--bd);border-radius:99px;padding:5px 12px;background:var(--sf);font-size:calc(13px * var(--ui-scale));font-weight:700;color:var(--tx);cursor:pointer}.fdg-chip:hover{border-color:var(--p)}.fdg-chip.on{border-color:var(--p);background:var(--pl);color:var(--p)}
 .fdg-mixx{min-width:36px;height:36px;margin-left:6px;vertical-align:middle;border:none;background:none;color:var(--d);font-size:calc(16px * var(--ui-scale));cursor:pointer}   /* #351 ปุ่มโหมดประวัติ 6 ปุ่ม — ขึ้นบรรทัดใหม่แทนการบีบจนตัวหนังสือทับกันบนมือถือ */
@@ -3591,11 +3594,11 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <div class="sn-sub" id="sn-g-daily">
       <button class="sn-link tab-item" onclick="goTab('tide',this)">🌊 สภาพอากาศและน้ำขึ้นน้ำลง</button>
       <button class="sn-link tab-item" onclick="goTab('entry',this)">💧 คุณภาพน้ำ</button>
-      <button class="sn-link tab-item" onclick="goTab('feed',this)">🍖 อาหาร &amp; FCR</button>
+      <button class="sn-link tab-item" onclick="goTab('feed',this)">🍖 บันทึกอาหาร</button>
       <button class="sn-link tab-item" onclick="goTab('stock',this)">📦 สต็อก</button>
       <button class="sn-link tab-item" onclick="goTab('price',this)">💲 ราคาสินค้า</button>
       <button class="sn-link tab-item" onclick="goTab('sample',this)">⚖️ สุ่มกุ้งประจำอาทิตย์</button>
-      <button class="sn-link tab-item" onclick="goTab('watlog',this)">💦 จัดการน้ำ</button>
+      <button class="sn-link tab-item" onclick="goTab('watlog',this)">💦 น้ำเข้า</button>
       <button class="sn-link tab-item" onclick="goTab('mortality',this)">☠️ กุ้งตาย</button>
       <button class="sn-link tab-item admin-only" onclick="goTab('harvest',this)">🦐 จับกุ้ง</button>
     </div>
@@ -3680,11 +3683,11 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <div class="tab-dropdown">
       <button class="tab-item" id="tab-tide" onclick="goTab('tide',this)">🌊 สภาพอากาศและน้ำขึ้นน้ำลง</button>
       <button class="tab-item" id="tab-entry" onclick="goTab('entry',this)">💧 คุณภาพน้ำ</button>
-      <button class="tab-item" id="tab-feed" onclick="goTab('feed',this)">🍖 อาหาร &amp; FCR <span style="font-size:var(--fs10);opacity:.7">(อัตราแลกเนื้อ)</span></button>
+      <button class="tab-item" id="tab-feed" onclick="goTab('feed',this)">🍖 บันทึกอาหาร</button>
       <button class="tab-item" id="tab-stock" onclick="goTab('stock',this)">📦 สต็อก</button>
       <button class="tab-item" id="tab-price" onclick="goTab('price',this)">💲 ราคาสินค้า</button>
       <button class="tab-item" id="tab-sample" onclick="goTab('sample',this)">⚖️ สุ่มกุ้งประจำอาทิตย์</button>
-      <button class="tab-item" id="tab-watlog" onclick="goTab('watlog',this)">💦 จัดการน้ำ</button>
+      <button class="tab-item" id="tab-watlog" onclick="goTab('watlog',this)">💦 น้ำเข้า</button>
       <button class="tab-item" id="tab-mortality" onclick="goTab('mortality',this)">☠️ กุ้งตาย</button>
       <button class="tab-item admin-only" id="tab-harvest" onclick="goTab('harvest',this)">🦐 จับกุ้ง</button>
     </div>
@@ -3735,13 +3738,13 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
   <button class="bnav-btn on" id="bnav-overview" onclick="bnavGo('overview',this)"><span class="bnav-ic">🏠</span>ภาพรวม</button>
   <!-- admin ไม่ได้กรอกน้ำ/อาหารเอง (พี่สั่ง entry #295) → admin เห็น ราคาสินค้า + สถิติจับกุ้ง แทน · staff เหมือนเดิม -->
   <button class="bnav-btn bn-staff" id="bnav-entry" onclick="bnavGo('entry',this)"><span class="bnav-ic">💧</span>กรอกน้ำ</button>
-  <button class="bnav-btn bn-staff" id="bnav-feed" onclick="bnavGo('feed',this)"><span class="bnav-ic">🍖</span>กรอกอาหาร</button>
+  <button class="bnav-btn bn-staff" id="bnav-feed" onclick="bnavGo('feed',this)"><span class="bnav-ic">🍖</span>บันทึกอาหาร</button>
   <button class="bnav-btn bn-admin" id="bnav-price" onclick="bnavGo('price',this)"><span class="bnav-ic">💲</span>ราคาสินค้า</button>
   <button class="bnav-btn bn-admin" id="bnav-harveststat" onclick="bnavGo('harveststat',this)"><span class="bnav-ic">📊</span>สถิติจับกุ้ง</button>
   <button class="bnav-btn" id="bnav-stock" onclick="bnavGo('stock',this)"><span class="bnav-ic">📦</span>สต็อก</button>
   <!-- ผู้ดูแลโซน (ZONE_KEEPER: โป๊ะ/โต๊ด) เห็นเฉพาะงานของตัวเอง แทน กรอกน้ำ/กรอกอาหาร/สต็อก (พี่สั่ง entry #319) -->
   <button class="bnav-btn bn-keeper" id="bnav-tide" onclick="bnavGo('tide',this)"><span class="bnav-ic">🌊</span>สภาพอากาศ</button>
-  <button class="bnav-btn bn-keeper" id="bnav-watlog" onclick="bnavGo('watlog',this)"><span class="bnav-ic">💦</span>จัดการน้ำ</button>
+  <button class="bnav-btn bn-keeper" id="bnav-watlog" onclick="bnavGo('watlog',this)"><span class="bnav-ic">💦</span>น้ำเข้า</button>
   <button class="bnav-btn bn-keeper" id="bnav-mortality" onclick="bnavGo('mortality',this)"><span class="bnav-ic">☠️</span>กุ้งตาย</button>
   <!-- คนหน้าร้าน (SHOP_CLERKS: ปุ๊ก/ดาว) — หน้าร้าน/อุปกรณ์นอก อยู่ในหน้าสต็อก กดแล้วเปิดตรงงานนั้นเลย (พี่สั่ง entry #337) -->
   <!-- เจ้าของ (OWNER_NAMES: ก้อย/กุ้ง) — สรุป · สต็อก(ดูอย่างเดียว) · ราคาสินค้า · สถิติจับกุ้ง (พี่สั่ง entry #343) -->
@@ -3771,11 +3774,11 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <div class="mob-sheet-grp">📅 งานรายวัน</div>
     <button class="mob-sheet-item owner-mine" data-t="tide" onclick="mobMenuGo(this)"><span class="ic">🌊</span>สภาพอากาศและน้ำขึ้นน้ำลง</button>
     <button class="mob-sheet-item" data-t="entry" onclick="mobMenuGo(this)"><span class="ic">💧</span>คุณภาพน้ำ</button>
-    <button class="mob-sheet-item" data-t="feed" onclick="mobMenuGo(this)"><span class="ic">🍖</span>อาหาร &amp; FCR</button>
+    <button class="mob-sheet-item" data-t="feed" onclick="mobMenuGo(this)"><span class="ic">🍖</span>บันทึกอาหาร</button>
     <button class="mob-sheet-item" data-t="stock" onclick="mobMenuGo(this)"><span class="ic">📦</span>สต็อก</button>
     <button class="mob-sheet-item" data-t="price" onclick="mobMenuGo(this)"><span class="ic">💲</span>ราคาสินค้า</button>
     <button class="mob-sheet-item" data-t="sample" onclick="mobMenuGo(this)"><span class="ic">⚖️</span>สุ่มกุ้งประจำอาทิตย์</button>
-    <button class="mob-sheet-item" data-t="watlog" onclick="mobMenuGo(this)"><span class="ic">💦</span>จัดการน้ำ</button>
+    <button class="mob-sheet-item" data-t="watlog" onclick="mobMenuGo(this)"><span class="ic">💦</span>น้ำเข้า</button>
     <button class="mob-sheet-item" data-t="mortality" onclick="mobMenuGo(this)"><span class="ic">☠️</span>กุ้งตาย</button>
     <button class="mob-sheet-item admin-only" data-t="harvest" onclick="mobMenuGo(this)"><span class="ic">🦐</span>จับกุ้ง</button>
     <div class="mob-sheet-grp">🌾 ผลบันทึกการเลี้ยง</div>
@@ -4472,7 +4475,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
 </div>
 <!-- FEEDING -->
 <div id="sec-feed" class="sec">
-  <div class="sec-hdr"><div class="sec-title">🍖 สมุดให้อาหารรายวัน &amp; FCR (อัตราแลกเนื้อ)</div></div>
+  <div class="sec-hdr"><div class="sec-title">🍖 บันทึกอาหาร</div></div>
   <div class="card">
     <div class="card-t" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
       <span>📝 บันทึกอาหารทุกบ่อ</span>
@@ -4529,7 +4532,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
 </div>
 <!-- WATER LOG -->
 <div id="sec-watlog" class="sec">
-  <div class="sec-hdr"><div class="sec-title">💦 บันทึกการจัดการน้ำ</div></div>
+  <div class="sec-hdr"><div class="sec-title">💦 น้ำเข้า</div></div>
   <div class="dz-bar" id="wl-zones"></div>
   <div class="g2" style="margin-bottom:16px;align-items:start">
     <!-- ฟอร์มเติมน้ำหลายบ่อในครั้งเดียว (entry #308) — ฟาร์มมีแค่ "เติมน้ำ" อย่างเดียว จึงไม่มีดรอปดาวน์เลือกงาน -->
@@ -5886,7 +5889,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 609;
+const APP_BUILD = 610;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -19953,7 +19956,7 @@ function feedGridRow(p,d,feedItems){
   const suggestedTotal=existing?Math.round(((parseFloat(existing.totalFeed)||0)-feedMixKg(existing))*10)/10:(prev?prev.totalFeed:null);   // #482 ช่องนี้ = กก. เบอร์แรก
   const suggestedStock=existing?(existing.stockItemId||''):(prev?(prev.stockItemId||''):'');
   const rid=p.id;
-  const rateTxt=(bio&&suggestedTotal)?((suggestedTotal/bio)*100).toFixed(1)+'%':'-';
+  const prevK=prev&&prev.totalFeed>0?feedPer100k(parseFloat(prev.totalFeed)||0,feedBaseOnDate(p,prev.date)||0):null;   // #614 กก./แสน ครั้งก่อน
   const phi=fdPartialInfo(p,d);
   const sugV=phi&&prev&&prev.totalFeed>0&&prev.date<phi.first&&phi.ratio<0.98?Math.round(prev.totalFeed*phi.ratio):null;   // อาหารเมื่อวานยังเป็นของก่อนพาเชียล
   // ── โชว์เฉพาะสินค้าที่ยังมีสต็อกเหลือ (qty>0) ยกเว้นตัวที่เคยเลือกไว้แล้วให้โชว์ต่อแม้สต็อกจะหมดแล้วก็ตาม ──
@@ -19970,15 +19973,14 @@ function feedGridRow(p,d,feedItems){
   return`<tr data-pond="${rid}">
     <td><b>${p.name}</b>${existing?' <span class="badge b-ok" style="font-size:var(--fs9)">บันทึกแล้ว</span>':''}${phi?`<br><span class="fdg-ph">🦐 ${phi.lbl} · กุ้งเหลือ ~${Math.round(phi.ratio*100)}%</span>`:''}</td>
     <td>${age>0?age+' วัน':'-'}</td>
-    <td style="text-align:right">${bio?Math.round(bio).toLocaleString()+' กก.':'-'}</td>
-    <td style="text-align:right">${prev&&prev.totalFeed!=null?prev.totalFeed.toFixed(1):'-'}</td>
+    <td style="text-align:right">${prev&&prev.totalFeed!=null?prev.totalFeed.toFixed(1):'-'}${prevK!=null?'<span class="fdg-pk">'+prevK.toFixed(1)+' /แสน</span>':''}</td>
     <td style="text-align:right"><input type="number" step="0.1" class="fi" style="width:90px;text-align:right" id="fdg-${rid}-total" value="${suggestedTotal!=null?suggestedTotal:''}" placeholder="0.0" data-prev="${prev&&prev.totalFeed!=null?prev.totalFeed:''}" oninput="fdMixCalc('${rid}')"><div class="fdg-tot" id="fdg-${rid}-tot" hidden></div><div class="fdg-jump" id="fdg-${rid}-jump" hidden></div>${sugV!=null?`<button type="button" class="fdg-sug" id="fdg-${rid}-sug" data-v="${sugV}" onclick="fdUseSug('${rid}')"${suggestedTotal!=null&&suggestedTotal!==prev.totalFeed?' hidden':''}>ลดตามกุ้ง ≈ ${sugV.toLocaleString()} ↵</button>`:''}</td>
-    <td style="text-align:right" id="fdg-${rid}-rate">${rateTxt}</td>
-    <td style="text-align:right" id="fdg-${rid}-k100" data-base="${feedBaseOnDate(p,d)||''}">-</td>
+    <td style="text-align:right" class="fdg-k100" id="fdg-${rid}-k100" data-base="${feedBaseOnDate(p,d)||''}">-</td>
     <td><select class="fi" style="width:220px${suggestedStock?'':';border-color:var(--w);background:var(--wb)'}" id="fdg-${rid}-stock" onchange="fdGridStockPick('${rid}')"><option value="">-- เลือกเบอร์อาหาร --</option>${fdFeedOpts(feedItems,suggestedStock,false)}</select><button type="button" class="fdg-mixb" id="fdg-${rid}-mixbtn" onclick="fdMixAdd('${rid}')" title="เพิ่มเบอร์" aria-label="เพิ่มเบอร์อาหาร">＋</button></td>
+    <td style="text-align:right">${bio?Math.round(bio).toLocaleString()+' กก.':'-'}</td>
     ${APP_ROLE==='admin'?`<td style="text-align:right;color:var(--pd);font-weight:600">${pondFeedCost(p)?Math.round(pondFeedCost(p)).toLocaleString()+' บ.':'-'}</td>`:''}
     <td><input type="text" class="fi" style="width:120px" id="fdg-${rid}-notes" value="${existing?.notes||''}" placeholder="-"></td>
-  </tr>${fdMixRow(p,existing,feedItems)}<tr class="fdg-ask" data-askof="${rid}" hidden><td colspan="${APP_ROLE==='admin'?10:9}"><div class="in"></div></td></tr>`;
+  </tr>${fdMixRow(p,existing,feedItems)}<tr class="fdg-ask" data-askof="${rid}" hidden><td colspan="${APP_ROLE==='admin'?9:8}"><div class="in"></div></td></tr>`;
 }
 // ══════ ตัวจับผิดเบอร์อาหาร (#564 พี่สั่ง 14 ธ.ค. 69) — บ่ออายุ ≥ ask วัน ยังลงเบอร์ from → ถามในแถว ไม่บล็อกการบันทึก ══════
 //   ที่มา: นับ 10 ธ.ค. 7704S ขาด 147 · 7703S เกิน 141 กระสอบ = A.24 ลง 7703S ตั้งแต่อายุ 45 วัน
@@ -20020,13 +20022,13 @@ function fdMixRow(p,existing,feedItems){
 function fdMixRowHtml(rid,m,feedItems){
   const Q=String.fromCharCode(39);
   return '<tr class="fdg-mix" data-mixof="'+rid+'">'
-    +'<td colspan="4" class="fdg-mixlbl">＋ เบอร์ผสม</td>'
+    +'<td colspan="3" class="fdg-mixlbl">＋ เบอร์ผสม</td>'
     +'<td style="text-align:right"><input type="number" step="0.1" inputmode="decimal" class="fi fdg-kgx" style="width:90px;text-align:right" value="'+(m?m.kg:'')+'" placeholder="กก." oninput="fdMixCalc('+Q+rid+Q+')" aria-label="กก. ของเบอร์ผสม"></td>'
-    +'<td></td><td></td>'
+    +'<td></td>'
     +'<td><select class="fi fdg-stx" style="width:220px" onchange="fdFeedExpand(this);fdMixCalc('+Q+rid+Q+')" aria-label="เบอร์ผสม"><option value="">-- เลือกเบอร์ --</option>'
     +fdFeedOpts(feedItems,m?m.stockItemId:'',false)+'</select>'
     +'<button type="button" class="fdg-mixx" onclick="fdMixDel(this,'+Q+rid+Q+')" aria-label="ลบเบอร์นี้">✕</button></td>'
-    +'<td colspan="'+(APP_ROLE==='admin'?2:1)+'"></td></tr>';
+    +'<td colspan="'+(APP_ROLE==='admin'?3:2)+'"></td></tr>';
 }
 function fdMixDom(pid){
   return[...document.querySelectorAll('tr.fdg-mix[data-mixof="'+pid+'"]')].map(tr=>({tr,id:tr.querySelector('.fdg-stx')?.value||'',kg:parseFloat(tr.querySelector('.fdg-kgx')?.value)||0,sel:tr.querySelector('.fdg-stx')}));
@@ -20094,9 +20096,9 @@ function renderFeedGrid(){
     :missing.length?`<div style="background:var(--wb);border:1px solid var(--w);border-radius:8px;padding:8px 12px;font-size:calc(14px * var(--ui-scale));margin-bottom:10px">⚠️ <b>${fdDayLbl(d)}</b> ยังไม่ได้กรอก ${missing.length} บ่อ: <b>${missing.map(p=>p.name).join(', ')}</b></div>`:'';
   // คอลัมน์ "ต้นทุนอาหารสะสม" เห็นเฉพาะ admin (ข้อมูลการเงิน) — เลขชุดเดียวกับที่ auto-fill ตอนปิดรอบ
   wrap.innerHTML=banner+fdChipsHtml(ponds,d,feedItems)+`<table class="tbl" style="white-space:nowrap"><thead><tr>
-    <th>บ่อ</th><th>อายุ</th><th style="text-align:right">Biomass</th><th style="text-align:right">ครั้งก่อน</th>
-    <th style="text-align:right">อาหาร ${fD(d).replace(/\s\d{2}$/,'')} (กก.)</th><th style="text-align:right">Feed Rate</th><th style="text-align:right">กก./แสน${FEED_BASE_BUY?'ซื้อ':''}</th>
-    <th>สต็อกที่ตัด</th>${APP_ROLE==='admin'?'<th style="text-align:right">ต้นทุนอาหารสะสม</th>':''}<th>หมายเหตุ</th>
+    <th>บ่อ</th><th>อายุ</th><th style="text-align:right">ครั้งก่อน</th>
+    <th style="text-align:right">อาหาร ${fD(d).replace(/\s\d{2}$/,'')} (กก.)</th><th style="text-align:right" class="fdg-k100h">กก./แสน</th>
+    <th>เบอร์อาหาร</th><th style="text-align:right">Biomass</th>${APP_ROLE==='admin'?'<th style="text-align:right">ต้นทุนอาหารสะสม</th>':''}<th>หมายเหตุ</th>
   </tr></thead><tbody>${ponds.map(p=>feedGridRow(p,d,feedItems)).join('')}</tbody>${fdGridFoot(ponds,d)}</table>`;
   ponds.forEach(p=>fdMixCalc(p.id));
   fdGridSum();
@@ -20140,7 +20142,7 @@ function fdGridFoot(ponds,d){
   const prevSum=ponds.reduce((s,p)=>{const r=(p.feedLog||[]).filter(x=>x.date<d).sort((a,b)=>a.date.localeCompare(b.date)).slice(-1)[0];return s+(r?parseFloat(r.totalFeed)||0:0);},0);
   const done=ponds.filter(p=>(p.feedLog||[]).some(r=>r.date===d)).length;
   const cols=APP_ROLE==='admin'?5:4;
-  return '<tfoot><tr class="fdg-sum"><td colspan="3"><b>รวม '+ponds.length+' บ่อ</b> · บันทึกแล้ว <b class="'+(done<ponds.length?'fdg-miss':'')+'">'+done+'/'+ponds.length+'</b></td>'
+  return '<tfoot><tr class="fdg-sum"><td colspan="2"><b>รวม '+ponds.length+' บ่อ</b> · บันทึกแล้ว <b class="'+(done<ponds.length?'fdg-miss':'')+'">'+done+'/'+ponds.length+'</b></td>'
     +'<td style="text-align:right">'+(prevSum?(Math.round(prevSum*10)/10).toLocaleString():'-')+'</td>'
     +'<td style="text-align:right" id="fdg-sum">-</td><td colspan="'+cols+'"></td></tr></tfoot>';
 }
