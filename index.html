@@ -5186,6 +5186,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
 <!-- HARVEST STAT -->
 <div id="sec-harveststat" class="sec">
   <div class="sec-hdr"><div class="sec-title">📊 สถิติจับกุ้ง</div></div>
+  <div id="hs-imp"></div>
   <div id="hs-pane-stat">
   <div class="hsy-sub">รวมพาเชียล + ปิดบ่อ · แตะรายการ = เปิดประวัติรอบนั้น</div>
   <div class="hsy-yrs" id="hs-yr-btns"></div>
@@ -5220,46 +5221,6 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
       <table class="tbl"><thead><tr><th>ชื่อบ่อ</th><th>ยอดปล่อย</th><th>ขนาด (ไร่)</th><th>ความหนาแน่น</th><th>วันปล่อย</th><th>อายุ</th><th>น้ำ</th><th>อาหาร</th><th>สุ่ม</th><th>แล็บ</th><th>อัตราโต (ก./วัน)</th><th>จัดการ</th></tr></thead><tbody id="mg-tbody"></tbody></table>
     </div>
   </div>
-  <!-- ═══ การ์ดเครื่องมือ migration/seed ข้อมูลย้อนหลัง (7 ปุ่ม) — ซ่อนออกจากหน้าจอตามที่พี่ขอ (2569) กันกดโดนโดยไม่ตั้งใจแล้วข้อมูลเปลี่ยน
-       งานใช้ครั้งเดียวเสร็จแล้วทั้งหมด ไม่มีประโยชน์ต่อเนื่อง — ฟังก์ชัน JS ที่อยู่เบื้องหลัง (runSeedHistoricalCrops, runSeedHarvestHistory,
-       migratePondNamesB2A, fixYear2569Round1, forceInjectYear2569Round1, fixA1Round3_2568, previewCropHistoryCleanup, cleanupOldCropHistory)
-       ยังเก็บไว้เหมือนเดิมไม่ได้ลบ เผื่อจำเป็นต้องใช้อีกในอนาคตค่อยเรียกผ่าน console เอง
-  <div class="card admin-only" style="border:2px dashed var(--wr);background:var(--sf2)">
-    <div style="font-weight:700;color:var(--tx);margin-bottom:8px">🗃️ นำเข้าประวัติการเลี้ยงย้อนหลัง <span style="font-size:var(--fs11);color:var(--tx3);font-weight:400">(Admin เท่านั้น)</span></div>
-    <div style="font-size:calc(13px * var(--ui-scale));color:var(--tx2);margin-bottom:10px">นำเข้าข้อมูลรอบเลี้ยง ปี 2565–2569 จากแผนลงลูกกุ้ง (219 รอบ / 27 บ่อ)<br>ระบบจะข้ามรอบที่มีอยู่แล้วโดยอัตโนมัติ (ไม่ทับข้อมูลปัจจุบัน)</div>
-    <button class="btn btn-p" onclick="runSeedHistoricalCrops(this)">📥 seed ประวัติการเลี้ยงย้อนหลัง</button>
-    <hr style="border:none;border-top:1px dashed var(--bd);margin:14px 0">
-    <div style="font-weight:700;color:var(--tx);margin-bottom:8px">🦐 นำเข้าประวัติจับกุ้งย้อนหลัง ปี 60–69</div>
-    <div style="font-size:calc(13px * var(--ui-scale));color:var(--tx2);margin-bottom:10px">นำเข้าบันทึกการจับกุ้งรายครั้ง 636 รายการ (ปี 2560–2569) เข้าแท็บ "🦐 จับกุ้ง" และรอบเลี้ยงที่ปิดแล้ว ปี 60–64 จำนวน 175 รอบ เข้าประวัติรอบเลี้ยง<br>ระบบจะข้ามรายการที่มีอยู่แล้วโดยอัตโนมัติ (ไม่ทับข้อมูลปัจจุบัน)</div>
-    <button class="btn btn-p" onclick="runSeedHarvestHistory(this)">📥 seed ประวัติจับกุ้ง ปี 60–69</button>
-    <hr style="border:none;border-top:1px dashed var(--bd);margin:14px 0">
-    <div style="font-weight:700;color:var(--tx);margin-bottom:8px">🔄 แปลงชื่อบ่อ B.x → A.x</div>
-    <div style="font-size:calc(13px * var(--ui-scale));color:var(--tx2);margin-bottom:10px">เปลี่ยนชื่อแสดงผลบ่อที่ยังใช้ชื่อ "B.1", "B.2", ... ให้เป็น "A.1", "A.2", ... ใน Firebase<br>ข้อมูลภายใน (id, log) ไม่เปลี่ยน — ทำได้ครั้งเดียวปลอดภัย</div>
-    <button class="btn btn-p" onclick="migratePondNamesB2A()">🔄 แปลงชื่อ B→A ทันที</button>
-    <span id="b2a-msg" style="font-size:calc(12px * var(--ui-scale));margin-left:10px;color:var(--ok)"></span>
-    <hr style="border:none;border-top:1px dashed var(--bd);margin:14px 0">
-    <div style="font-weight:700;color:var(--tx);margin-bottom:8px">🗑️ ลบรอบเลี้ยงปีผิด (A.18/19/20 ปี 2569 รอบ 1)</div>
-    <div style="font-size:calc(13px * var(--ui-scale));color:var(--tx2);margin-bottom:10px">ลบ entries ที่มี startDate ผิด (ปี 2025 แทนที่จะเป็น 2026) ของบ่อ A.18, A.19, A.20 รอบ 1 ปี 2569<br>หลังจากลบแล้ว กด "seed ประวัติการเลี้ยงย้อนหลัง" ด้านบนอีกครั้งเพื่อเพิ่มข้อมูลที่ถูกต้อง</div>
-    <button class="btn btn-p" onclick="fixYear2569Round1()">🗑️ ลบรอบปีผิด A.18/19/20</button>
-    <span id="fix2569-msg" style="font-size:calc(12px * var(--ui-scale));margin-left:10px;color:var(--ok)"></span>
-    <hr style="border:none;border-top:1px dashed var(--bd);margin:14px 0">
-    <div style="font-weight:700;color:var(--tx);margin-bottom:8px">⚡ Force-inject รอบ 1 ปี 2569 (A.18/19/20)</div>
-    <div style="font-size:calc(13px * var(--ui-scale));color:var(--tx2);margin-bottom:10px">เขียนข้อมูลรอบ 1 ปี 2569 ของ A.18, A.19, A.20 ลง Firebase โดยตรง (ข้าม ID check / tombstone ทั้งหมด)</div>
-    <button class="btn" onclick="forceInjectYear2569Round1()" style="background:#d97706;color:#fff">⚡ Force inject ทันที</button>
-    <span id="fi2569-msg" style="font-size:calc(12px * var(--ui-scale));margin-left:10px;color:var(--ok)"></span>
-    <hr style="border:none;border-top:1px dashed var(--bd);margin:14px 0">
-    <div style="font-weight:700;color:var(--tx);margin-bottom:8px">➕ เพิ่มรอบที่หาย A.1 รอบ 3 ปี 2568</div>
-    <div style="font-size:calc(13px * var(--ui-scale));color:var(--tx2);margin-bottom:10px">เติมวันลง 24 พ.ย.68 / วันจับ 20 ม.ค.69 / ไซส์ 55 ตัว เข้าประวัติรอบเลี้ยง (ปิดแล้ว) — ข้อมูลผลผลิต/ต้นทุนที่เหลือกรอกทีหลังผ่านปุ่มแก้ไข (ดินสอ)</div>
-    <button class="btn" onclick="fixA1Round3_2568()" style="background:#d97706;color:#fff">➕ เพิ่มรอบ A.1 #3/2568</button>
-    <span id="fixA1r3-msg" style="font-size:calc(12px * var(--ui-scale));margin-left:10px;color:var(--ok)"></span>
-    <hr style="border:none;border-top:1px dashed var(--bd);margin:14px 0">
-    <div style="font-weight:700;color:var(--tx);margin-bottom:8px">🔴 ลบประวัติรอบเลี้ยงเก่ากว่าปี 2568 ทิ้งถาวร</div>
-    <div style="font-size:calc(13px * var(--ui-scale));color:var(--tx2);margin-bottom:10px">ลบข้อมูลรอบเลี้ยง (และ P&L รายบ่อ/รายรอบที่ผูกกัน) ของปี 2567 ย้อนหลังลงไปทั้งหมด เหลือแค่ปี 2568 เป็นต้นไป — <b>กู้คืนไม่ได้</b> (ระบบดาวน์โหลดไฟล์สำรองให้อัตโนมัติก่อนลบทุกครั้ง) ไม่กระทบข้อมูลค่าไฟฟ้า</div>
-    <button class="btn" onclick="if(confirm(previewCropHistoryCleanup().removeList.length+' รอบเก่ากว่าปี 2568 พร้อมลบ — ดูรายละเอียดได้ที่ console (F12) ก่อนกดยืนยันด้านล่าง'))console.log(previewCropHistoryCleanup())" style="background:var(--in);color:#fff">👁️ ดูตัวอย่างก่อนลบ (ไม่ลบจริง)</button>
-    <button class="btn" onclick="cleanupOldCropHistory(this)" style="background:#dc2626;color:#fff;margin-left:8px">🗑️ ลบรอบเลี้ยงเก่ากว่าปี 2568 ทันที</button>
-    <span id="crophist-cleanup-msg" style="font-size:calc(12px * var(--ui-scale));margin-left:10px;color:var(--ok)"></span>
-  </div>
-  ══ -->
   <!-- Mobile-only logout -->
   <div class="mobile-logout-block" style="display:none;margin-top:16px">
     <div class="card" style="text-align:center;padding:16px">
@@ -5910,7 +5871,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 615;
+const APP_BUILD = 616;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -6605,7 +6566,7 @@ async function doLogin(){
     const authTimeout=new Promise((_,reject)=>setTimeout(()=>reject(Object.assign(new Error('timeout'),{code:'app/timeout'})),15000));
     await Promise.race([firebase.auth().signInWithEmailAndPassword(email,pass),authTimeout]);
   }catch(e){
-    const msg=e.code==='app/timeout'?'เชื่อมต่อ Firebase ไม่ได้ — กรุณาเปิดแอปผ่าน gamekroekphon.github.io หรือตรวจสอบอินเทอร์เน็ต'
+    const msg=e.code==='app/timeout'?'เชื่อมต่อ Firebase ไม่ได้ — ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'
       :e.code==='auth/wrong-password'||e.code==='auth/user-not-found'||e.code==='auth/invalid-credential'?'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
       :'เข้าสู่ระบบไม่ได้: '+e.message;
     _lgWant=false;errEl.textContent=msg;errEl.style.display='block';
@@ -6746,7 +6707,6 @@ async function initFirebase() {
 
     lgLoaded(true);
     if (_pushAfter) setTimeout(save, 0);
-    else { fix444Run(); fix530Run(); }   // #444 แก้ยอดครั้งเดียว (admin) · #530 กู้ของที่ถูกทับ 20 พ.ย.
     auditBarLoad();   // #530 ผลตรวจทุกคืน (admin)
     verCheck('load');   // #532 เปิดแอปมาเจอโค้ดเก่าในแคช → โหลดตัวใหม่
     verReport();   // #538
@@ -6911,386 +6871,8 @@ const WL_ACT={exchange:'เปลี่ยนถ่ายน้ำ',add:'เต�
 const WL_SRC={reserve:'บ่อพักน้ำ',sea:'ทะเล',river:'แม่น้ำ',well:'บาดาล',treated:'น้ำบำบัด'};
 const EHP_LBL={nd:'ไม่พบ',trace:'Trace',low:'Low+',high:'High+'}; // legacy categorical labels (เก็บไว้แสดงข้อมูลเก่า)
 const HEPATO_LBL={normal:'ปกติ',pale:'ซีด',atrophy:'ฝ่อ',swollen:'บวม',black:'ดำ'};
-const DEFAULT={ponds:[
-  {id:'B1',name:'A.1',stock:492000,size:4.1,startDate:'2026-05-21',records:[
-    {date:'2026-05-21',age:0,phM:null,phA:7.99,tM:null,tA:30.4,doM:6.83,doA:null,alk:136,sal:31,ca:320,mg_:900,hard:4800,k:null,nh4:0,no2:0,no3:null,po4:null,notes:''},
-    {date:'2026-05-23',age:1,phM:7.99,phA:null,tM:29,tA:null,doM:5.92,doA:null,alk:136,sal:31,ca:320,mg_:900,hard:4800,k:null,nh4:0,no2:0,no3:null,po4:null,notes:'น้ำใส'},
-    {date:'2026-05-24',age:2,phM:8.08,phA:8.15,tM:28.5,tA:30.4,doM:6.15,doA:6.35,alk:136,sal:31,ca:280,mg_:900,hard:4800,k:null,nh4:0,no2:0,no3:null,po4:null,notes:'น้ำใส'},
-  ],feedLog:[],samples:[],waterLog:[],chemLog:[],labResults:[]},
-  {id:'B2',name:'A.2',stock:696000,size:5.8,startDate:'2026-05-21',records:[
-    {date:'2026-05-21',age:0,phM:null,phA:8.06,tM:null,tA:30.3,doM:5.79,doA:null,alk:136,sal:31,ca:320,mg_:900,hard:4800,k:null,nh4:0,no2:0,no3:null,po4:null,notes:''},
-    {date:'2026-05-23',age:1,phM:7.99,phA:null,tM:29,tA:null,doM:5.92,doA:null,alk:136,sal:31,ca:320,mg_:900,hard:4800,k:null,nh4:0,no2:0,no3:null,po4:null,notes:'น้ำใส'},
-    {date:'2026-05-24',age:2,phM:8.08,phA:8.15,tM:28.5,tA:30.4,doM:6.16,doA:6.35,alk:136,sal:32,ca:280,mg_:900,hard:4800,k:null,nh4:0,no2:0,no3:null,po4:null,notes:'น้ำใส'},
-  ],feedLog:[],samples:[],waterLog:[],chemLog:[],labResults:[]},
-  {id:'A12',name:'A.12',stock:408000,size:3.4,startDate:'2026-05-21',records:[],feedLog:[],samples:[],waterLog:[],chemLog:[],labResults:[],partialHarvests:[]},
-]};
-function seedPonds(){
-  function r(dt,ag,phM,phA,tM,tA,doM,doA,alk,sal,ca,mg,hd,nh4,no2,no3){
-    return {date:dt,age:ag,phM:phM,phA:phA,tM:tM,tA:tA,doM:doM,doA:doA,alk:alk,sal:sal,ca:ca,mg_:mg,hard:hd,k:null,nh4:nh4,no2:no2,no3:no3,po4:null,notes:''};
-  }
-  const A14rec=[
-    r('2026-03-29',0,7.99,8.03,38.5,null,5.91,null,119,34,320,950,4600,0,0,null),
-    r('2026-03-30',0,8.04,null,39.2,null,6.07,null,119,34,320,950,4600,0,0,null),
-    r('2026-03-31',1,8.03,null,39.8,null,5.66,null,119,34,320,950,4600,0,0,null),
-    r('2026-04-01',2,7.93,8.19,39.5,null,5.73,null,136,34,280,1088,4800,0,0,null),
-    r('2026-04-02',3,8.11,8.10,38.1,null,5.69,null,153,null,null,null,null,null,0,null),
-    r('2026-04-03',4,8.03,8.07,29.0,null,5.71,null,136,null,null,null,null,0.25,0,null),
-    r('2026-04-04',5,7.99,8.05,28.1,null,5.66,null,136,null,null,null,null,0.35,0,null),
-    r('2026-04-05',6,7.99,8.10,27.6,null,5.85,null,136,34,280,1025,4800,0.25,0,null),
-    r('2026-04-06',7,8.03,8.19,28.5,null,6.23,null,136,null,null,null,null,0.1,0,null),
-    r('2026-04-07',8,7.98,8.03,28.8,null,5.91,null,136,null,null,null,null,0.1,0,null),
-    r('2026-04-08',9,7.94,8.03,28.3,null,5.96,null,136,null,null,null,null,0.1,0,null),
-    r('2026-04-09',10,7.91,7.98,29.3,null,5.86,null,136,36,320,1050,5000,0.1,0,null),
-    r('2026-04-10',11,7.84,7.99,28.7,null,5.64,null,136,null,null,null,null,0.1,0,null),
-    r('2026-04-11',12,7.89,7.99,28.1,null,5.71,null,170,null,null,null,null,0.3,0,null),
-    r('2026-04-12',13,7.91,7.91,28.4,32.8,5.75,5.84,153,null,null,null,null,0.5,0,null),
-    r('2026-04-13',14,7.91,7.95,29.6,32.1,5.70,5.83,153,37,360,1045,5800,0.34,0,null),
-    r('2026-04-14',15,7.98,7.99,30.6,32.9,5.74,5.64,136,null,null,null,null,0.23,0,null),
-    r('2026-04-15',16,7.84,7.90,29.9,32.9,5.55,5.37,136,null,null,null,null,0.95,0,null),
-    r('2026-04-16',17,7.89,7.99,29.7,32.6,5.29,5.37,153,null,null,null,null,0.5,0,null),
-    r('2026-04-17',18,7.80,null,30.4,null,5.40,null,136,null,null,null,null,1.0,0,null),
-    r('2026-04-18',19,7.80,7.93,29.3,32.6,5.52,5.40,153,37,360,1025,5000,1.5,0,null),
-    r('2026-04-19',20,7.83,7.91,29.1,32.4,5.71,5.94,153,null,null,null,null,1.5,0,null),
-    r('2026-04-20',21,7.84,8.01,28.9,32.0,5.86,6.27,153,null,null,null,null,1.5,0,null),
-    r('2026-04-21',22,7.92,7.99,32.6,31.9,5.64,6.09,187,null,null,null,null,1.0,0.1,null),
-    r('2026-04-22',23,7.82,7.96,28.9,32.4,5.70,6.18,187,38,360,1075,5200,1.5,0.1,null),
-    r('2026-04-23',24,7.80,8.03,28.6,31.4,5.66,6.39,170,null,null,null,null,1.0,0.1,null),
-    r('2026-04-24',25,7.83,8.15,29.4,32.1,6.84,5.30,187,null,null,null,null,0.5,0.1,null),
-    r('2026-04-25',26,7.89,8.23,28.9,32.1,6.30,7.13,170,null,null,null,null,0.1,0,null),
-    r('2026-04-26',27,7.82,8.06,29.1,31.9,6.12,7.11,170,37,320,1100,5200,0.3,0,null),
-    r('2026-04-27',28,7.71,7.80,29.3,32.3,5.74,6.89,187,null,null,null,null,null,null,null),
-    r('2026-04-28',29,7.67,7.38,30.0,32.4,5.11,6.29,187,null,null,null,null,0.54,0,null),
-    r('2026-04-29',30,7.61,7.38,29.1,29.4,5.73,6.87,170,null,null,null,null,1.0,0,null),
-    r('2026-04-30',31,7.58,7.80,29.6,32.0,5.57,6.04,153,37,360,1175,3600,1.0,0.1,null),
-    r('2026-05-01',32,7.62,7.69,29.4,31.9,5.57,6.01,170,null,null,null,null,1.5,0.1,null),
-    r('2026-05-02',33,7.49,7.15,29.3,null,5.40,5.87,170,null,null,null,null,1.0,0.1,null),
-    r('2026-05-03',34,7.60,7.51,29.3,32.7,3.87,null,187,null,null,null,null,1.5,0.1,null),
-    r('2026-05-04',35,7.63,7.64,29.0,31.9,5.46,5.39,187,38,360,1225,5800,3.0,0.25,10),
-    r('2026-05-05',36,7.63,7.65,28.1,31.4,5.46,5.48,187,null,null,null,null,3.0,0.35,10),
-    r('2026-05-06',37,7.65,7.54,27.6,31.5,5.53,5.59,170,null,null,null,null,3.0,0.25,10),
-    r('2026-05-07',38,7.52,7.55,28.3,30.4,5.62,5.21,170,null,null,null,null,3.0,0.25,25),
-    r('2026-05-08',39,7.50,7.52,28.9,31.7,5.67,5.58,153,36,320,1100,5200,3.0,0.25,25),
-    r('2026-05-09',40,7.59,7.62,28.6,32.1,5.82,5.90,187,null,null,null,null,3.0,0.25,25),
-    r('2026-05-10',41,7.62,7.73,29.2,30.7,6.53,6.16,170,null,null,null,null,3.0,0.25,25),
-    r('2026-05-11',42,7.65,7.59,28.3,29.9,6.13,6.33,170,null,null,null,null,4.0,0.5,25),
-    r('2026-05-12',43,7.62,7.64,26.9,29.3,5.71,6.13,170,34,360,1125,5400,4.0,0.5,25),
-    r('2026-05-13',44,7.55,7.63,27.8,30.9,5.95,5.81,170,null,null,null,null,4.0,0.5,25),
-    r('2026-05-14',45,7.42,7.46,28.0,30.8,5.35,5.24,170,null,null,null,null,4.0,0.5,25),
-    r('2026-05-15',46,7.51,7.45,28.1,31.1,5.60,5.35,170,null,null,null,null,4.0,0.5,25),
-    r('2026-05-16',47,7.49,7.55,26.1,30.1,5.99,5.72,187,34,360,1075,5200,4.0,0.5,25),
-    r('2026-05-17',48,7.50,7.52,27.1,30.8,5.70,3.69,170,null,null,null,null,4.0,0.5,25),
-    r('2026-05-18',49,7.52,7.52,25.2,28.7,5.90,5.61,187,null,null,null,null,4.0,0.5,30),
-    r('2026-05-19',50,7.48,7.45,26.4,29.8,5.51,5.78,170,null,null,null,null,4.0,0.5,30),
-    r('2026-05-20',51,7.49,7.53,25.9,28.7,5.81,5.93,153,33,320,1050,5000,4.0,1.0,50),
-    r('2026-05-21',52,7.50,7.55,26.9,29.9,5.94,6.20,170,null,null,null,null,4.0,1.0,50),
-    r('2026-05-22',53,7.51,7.54,27.7,29.8,6.19,5.79,170,null,null,null,null,4.0,1.0,50),
-    r('2026-05-23',54,7.44,7.50,28.2,30.2,6.62,5.75,187,null,null,null,null,3.5,1.0,50),
-    r('2026-05-24',55,7.51,7.46,28.5,30.5,6.04,5.86,187,33,360,925,4600,4.5,1.0,50),
-    r('2026-05-25',56,7.41,7.43,27.8,32.0,5.30,5.58,170,null,null,null,null,3.5,0.5,50),
-    r('2026-05-26',57,7.52,7.52,27.9,32.0,5.31,5.77,170,null,null,null,null,3.5,0.5,50),
-    r('2026-05-27',58,7.49,7.51,28.5,32.3,6.41,5.86,170,null,null,null,null,4.0,1.0,50),
-    r('2026-05-28',59,7.53,7.51,29.2,32.3,6.10,5.85,170,33,320,1000,4800,4.5,1.0,50),
-    r('2026-05-29',60,7.59,7.39,29.5,31.9,7.08,5.48,170,null,null,null,null,3.5,1.0,50),
-    r('2026-05-30',61,7.41,7.38,27.1,30.6,5.72,6.29,170,null,null,null,null,4.0,1.0,50),
-    r('2026-05-31',62,7.44,7.43,27.8,28.3,6.24,5.39,170,null,null,null,null,4.5,1.0,100),
-    r('2026-06-01',63,7.49,7.43,29.2,28.4,5.42,5.22,170,33,320,1000,4800,3.5,1.0,50),
-    r('2026-06-02',64,7.47,7.50,27.5,null,5.71,null,170,null,null,null,null,null,null,null),
-    r('2026-06-03',65,7.47,7.47,25.9,28.8,5.53,5.49,153,null,null,null,null,3.5,1.0,50),
-    r('2026-06-04',66,7.47,7.44,26.3,29.6,5.64,5.32,170,null,null,null,null,4.0,1.0,50),
-    r('2026-06-05',67,7.51,7.44,26.8,30.5,5.44,5.56,187,33,370,1000,4800,4.0,1.0,50),
-    r('2026-06-06',68,7.49,7.45,27.0,29.7,5.63,5.77,187,null,null,null,null,4.0,1.0,50),
-    r('2026-06-07',69,7.48,7.31,28.5,29.4,5.64,6.37,170,null,null,null,null,4.0,1.0,50),
-    r('2026-06-08',70,7.55,7.49,28.1,30.9,6.43,5.73,170,null,null,null,null,4.0,1.0,50),
-    r('2026-06-09',71,7.38,7.37,28.2,30.4,4.62,5.40,170,39,390,1000,4800,4.0,1.0,50),
-    r('2026-06-10',72,7.41,null,28.7,null,4.45,null,170,null,null,null,null,4.0,null,null),
-  ];
-  const A15rec=[
-    r('2026-04-06',0,8.03,null,28.5,null,5.76,null,136,35,280,1025,4800,0,0,null),
-    r('2026-04-07',0,8.05,null,28.9,null,5.61,null,136,35,280,1025,4800,0,0,null),
-    r('2026-04-08',1,8.01,8.36,29.9,null,5.88,null,153,35,320,1050,5000,0,0,null),
-    r('2026-04-09',2,7.93,8.36,29.6,null,6.03,null,170,36,320,1100,5200,0.1,0,null),
-    r('2026-04-10',3,8.29,8.36,29.3,null,5.76,null,153,null,null,null,null,0.1,0,null),
-    r('2026-04-11',4,8.25,8.29,29.3,null,5.58,null,153,null,null,null,null,0.1,0,null),
-    r('2026-04-12',5,8.18,8.23,28.8,34.0,5.54,3.97,170,null,null,null,null,0.1,0,null),
-    r('2026-04-13',6,8.13,8.23,30.1,32.3,5.63,null,170,36,360,975,4800,0,0,null),
-    r('2026-04-14',7,8.04,8.09,30.3,32.4,5.55,5.64,170,null,null,null,null,0,0,null),
-    r('2026-04-15',8,8.01,8.06,30.4,33.0,5.55,5.69,153,null,null,null,null,0,0,null),
-    r('2026-04-16',9,7.99,8.03,29.9,32.9,5.94,6.29,153,null,null,null,null,0,0,null),
-    r('2026-04-17',10,8.04,null,30.5,null,5.97,null,153,null,null,null,null,0,0,null),
-    r('2026-04-18',11,8.06,8.05,29.3,32.3,5.54,5.55,153,31,320,1000,5000,0,0,null),
-    r('2026-04-19',12,7.94,7.99,29.3,33.0,5.52,5.51,170,null,null,null,null,0,0,null),
-    r('2026-04-20',13,7.95,8.00,29.1,32.6,5.63,5.64,187,null,null,null,null,0.3,0,null),
-    r('2026-04-21',14,8.06,8.09,31.8,31.8,6.14,6.15,187,null,null,null,null,0.25,0,null),
-    r('2026-04-22',15,8.03,8.12,28.9,31.7,6.03,6.27,187,39,360,1075,5200,0.25,0,null),
-    r('2026-04-23',16,7.98,8.03,28.9,31.8,5.61,5.98,204,null,null,null,null,0.25,0,null),
-    r('2026-04-24',17,7.96,8.06,29.3,32.3,5.93,6.33,204,null,null,null,null,0.4,0,null),
-    r('2026-04-25',18,8.03,8.11,29.1,32.3,6.14,6.22,170,null,null,null,null,0.15,0,null),
-    r('2026-04-26',19,8.02,8.10,29.1,31.9,6.93,6.20,187,38,360,1175,5600,0.1,0,null),
-    r('2026-04-27',20,7.89,7.80,29.3,32.7,5.61,5.80,187,null,null,null,null,0.25,0,null),
-    r('2026-04-28',21,7.83,7.90,30.2,32.8,5.19,5.54,187,null,null,null,null,0.6,0,null),
-    r('2026-04-29',22,7.79,7.88,29.4,32.5,5.76,5.83,187,null,null,null,null,1.5,0,null),
-    r('2026-04-30',23,7.82,8.00,30.0,32.6,5.84,6.40,170,37,360,1175,5600,1.0,0,null),
-    r('2026-05-01',24,7.90,8.09,29.6,32.6,5.93,6.24,170,null,null,null,null,0.6,0,null),
-    r('2026-05-02',25,7.85,8.03,29.8,32.6,5.96,6.40,153,null,null,null,null,0.5,0,null),
-    r('2026-05-03',26,7.80,8.05,29.8,33.1,6.00,6.46,187,null,null,null,null,0.25,0,null),
-    r('2026-05-04',27,7.81,7.91,29.7,32.2,5.67,5.94,187,38,360,1285,3800,0.4,0,null),
-    r('2026-05-05',28,7.83,7.87,27.1,31.6,5.73,6.04,187,null,null,null,null,0.5,0,null),
-    r('2026-05-06',29,7.72,7.79,27.4,31.8,5.64,5.71,170,null,null,null,null,1.0,0,null),
-    r('2026-05-07',30,7.68,7.74,28.6,29.6,5.79,5.68,170,null,null,null,null,1.5,0.1,null),
-    r('2026-05-08',31,7.69,7.68,29.0,31.5,5.88,5.63,153,36,320,1100,5200,1.0,0.1,null),
-    r('2026-05-09',32,7.66,7.69,29.0,31.9,5.64,5.57,170,null,null,null,null,2.5,0.1,null),
-    r('2026-05-10',33,7.74,7.73,28.5,30.9,5.88,5.85,170,null,null,null,null,2.5,0.1,null),
-    r('2026-05-11',34,7.73,7.71,28.5,29.7,5.89,5.84,187,null,null,null,null,3.0,0.1,10),
-    r('2026-05-12',35,7.75,null,27.0,null,5.90,null,170,34,320,1100,5200,3.0,0.1,10),
-    r('2026-05-13',36,7.70,7.79,27.8,31.1,5.99,5.86,170,null,null,null,null,3.0,0.1,10),
-    r('2026-05-14',37,7.52,7.72,28.2,30.6,5.83,6.00,170,null,null,null,null,3.0,0.25,10),
-    r('2026-05-15',38,7.61,7.69,28.2,31.5,5.98,5.95,170,null,null,null,null,2.5,0.25,10),
-    r('2026-05-16',39,7.59,7.64,27.0,30.1,6.09,6.03,170,35,360,1075,5200,3.0,0.25,10),
-    r('2026-05-17',40,7.64,7.62,27.2,30.5,5.49,5.76,153,null,null,null,null,3.0,0.25,10),
-    r('2026-05-18',41,7.62,7.60,25.4,28.7,5.96,5.85,170,null,null,null,null,3.0,0.25,25),
-    r('2026-05-19',42,7.64,7.61,26.4,27.5,5.80,5.96,153,null,null,null,null,3.0,0.25,10),
-    r('2026-05-20',43,7.60,7.69,26.4,28.7,5.97,6.07,153,33,320,1050,5000,3.0,0.25,25),
-    r('2026-05-21',44,7.59,7.66,27.0,29.8,6.04,5.88,153,null,null,null,null,3.0,0.25,25),
-    r('2026-05-22',45,7.55,7.61,27.7,30.0,5.84,5.90,170,null,null,null,null,3.5,0.25,25),
-    r('2026-05-23',46,7.60,7.64,28.4,30.3,5.69,5.87,170,null,null,null,null,3.0,0.25,25),
-    r('2026-05-24',47,7.59,7.63,28.6,30.5,5.73,6.26,187,33,360,1095,5000,4.0,0.25,25),
-    r('2026-05-25',48,7.53,7.72,28.0,32.1,5.63,6.27,187,null,null,null,null,3.5,0.25,25),
-    r('2026-05-26',49,7.65,7.96,28.4,31.8,5.88,6.65,170,null,null,null,null,2.5,0.93,10),
-    r('2026-05-27',50,7.61,7.89,28.4,32.3,6.10,null,153,null,null,null,null,3.0,0.25,25),
-    r('2026-05-28',51,7.54,7.80,29.2,31.5,5.52,6.92,170,33,320,null,null,3.0,0.25,25),
-    r('2026-05-29',52,7.54,7.66,28.9,31.1,5.72,6.34,170,null,null,null,null,3.0,0.25,10),
-    r('2026-05-30',53,7.49,7.41,27.1,31.9,5.32,6.67,170,null,null,null,null,3.5,0.25,25),
-    r('2026-05-31',54,7.46,7.44,27.9,28.4,5.30,5.35,170,null,null,null,null,3.0,0.25,25),
-    r('2026-06-01',55,7.63,7.56,27.0,28.3,5.63,5.49,170,33,320,1000,4800,3.0,0.25,25),
-    r('2026-06-02',56,7.59,7.59,27.8,29.1,5.72,5.82,170,null,null,null,null,3.0,0.25,25),
-    r('2026-06-03',57,7.59,7.62,26.0,28.3,5.93,5.99,170,null,null,null,null,4.0,0.5,25),
-    r('2026-06-04',58,7.59,7.67,26.1,29.1,5.70,6.21,170,null,null,null,null,4.0,0.5,25),
-    r('2026-06-05',59,7.55,7.70,27.0,30.5,5.97,6.12,187,33,320,1050,5000,4.0,0.5,25),
-    r('2026-06-06',60,7.50,7.44,27.5,29.6,5.43,5.06,187,null,null,null,null,4.0,0.25,25),
-    r('2026-06-07',61,7.52,7.53,28.5,29.6,5.33,5.41,170,null,null,null,null,3.0,0.25,25),
-    r('2026-06-08',62,7.66,7.53,27.7,30.8,5.42,5.23,170,null,null,null,null,3.0,0.5,25),
-    r('2026-06-09',63,7.58,7.54,29.7,29.4,null,null,170,39,390,1000,4800,3.0,0.5,25),
-    r('2026-06-10',64,7.54,null,28.3,null,5.86,null,170,null,null,null,null,3.5,null,null),
-  ];
-  const A21rec=[
-    // Page 1: ages 0-13, Apr 7-20 (pre-stocking day 0, stocked Apr 8)
-    r('2026-04-07',  0, 8.03, null, null, 29.5, 5.78, null, 136, 33,  280, 1025, 4800, 0,    0,    null),
-    r('2026-04-08',  1, 8.14, null, null, null, 5.68, null, 136, 33,  280, 1085, 4800, 0,    0,    null),
-    r('2026-04-09',  2, 8.25, null, null, null, 5.62, null, 136, 33,  280, 1050, 5000, 0,    0,    null),
-    r('2026-04-10',  3, 8.14, null, null, null, 5.47, null, 136, 33,  null,null, null, 0,    0,    null),
-    r('2026-04-11',  4, 7.99, null, null, null, 5.44, null, 153, null, null,null, null, 0,    0,    null),
-    r('2026-04-12',  5, 8.00, null, null, 30.3, 5.43, null, 153, 35,  280, 1085, 5000, 0,    0,    null),
-    r('2026-04-13',  6, 7.99, null, null, 32.2, 5.43, null, 153, null, null,null, null, 0,    0,    null),
-    r('2026-04-14',  7, 7.99, null, null, 32.4, 5.43, 5.30, 153, null,null, null, null, 0,    0,    null),
-    r('2026-04-15',  8, 8.00, null, null, 30.1, 5.45, null, 153, null, null,null, null, 0.1,  0,    null),
-    r('2026-04-16',  9, 7.94, null, null, 29.9, 5.59, null, 153, null, null,null, null, 0.1,  0,    null),
-    r('2026-04-17', 10, 8.02, null, null, 30.3, 5.60, null, 153, null, null,null, null, 0.95, 0,    null),
-    r('2026-04-18', 11, 8.02, null, null, 31.1, 5.63, null, 153, null, null,null, null, 0.5,  0,    null),
-    r('2026-04-19', 12, 8.01, 8.04, null, 29.2, 5.42, null, 153, null,null, null, null, 0.5,  0,    null),
-    r('2026-04-20', 13, 8.08, 8.18, null, 29.8, 5.42, null, 153, 36,  null, null, null, 0.5,  0,    null),
-    // Page 2: ages 14-28, Apr 21 - May 5
-    r('2026-04-21', 14, 8.19, 8.08, 31.5, 31.3, 5.48, null, 140, null, null,null, null, 0.34, 0,    null),
-    r('2026-04-22', 15, 8.03, 7.98, 31.3, null, 5.61, null, 140, null, null,null, null, 0.4,  0,    null),
-    r('2026-04-23', 16, 7.92, null, null, null, 5.83, null, 180, null, null,null, null, 0.5,  0,    null),
-    r('2026-04-24', 17, 7.93, null, null, null, 5.65, null, 180, null, null,null, null, 0.7,  0,    null),
-    r('2026-04-25', 18, 7.92, null, null, null, 5.60, null, 170, 38,  null, null, null, 1.2,  0,    null),
-    r('2026-04-26', 19, 7.94, null, null, 31.2, 5.85, null, 120, null, null,null, null, 0.5,  0,    null),
-    r('2026-04-27', 20, 7.98, null, null, 31.9, 5.94, null, 120, null, null,null, null, 0,    0,    null),
-    r('2026-04-28', 21, 8.01, null, 30.4, 31.8, 6.05, null, 120, 38,  360, 1195, 5400, 0.5,  0,    null),
-    r('2026-04-29', 22, 8.11, null, null, 31.0, 6.33, null, 187, null, null,null, null, 0.5,  0,    null),
-    r('2026-04-30', 23, 8.01, null, null, 31.1, 7.08, null, 120, null, null,null, null, 0,    0,    null),
-    r('2026-05-01', 24, 8.0,  null, 29.5, 31.8, 6.51, null, 120, null, null,null, null, 0,    0,    null),
-    r('2026-05-02', 25, 8.02, null, null, 31.8, 6.35, null, 153, 37,  360, 1025, 5000, 0,    0,    null),
-    r('2026-05-03', 26, 8.11, null, null, 31.9, 6.21, null, 153, null, null,null, null, 0,    0,    null),
-    r('2026-05-04', 27, 8.1,  null, 30.1, 31.7, 6.18, null, 140, null, null,null, null, 0,    0,    null),
-    r('2026-05-05', 28, 8.24, null, null, 31.9, 6.01, null, 140, 36,  360, 1145, 5600, 0,    0,    null),
-    // Page 3: ages 29-43, May 6-20
-    r('2026-05-06', 29, 7.75, 7.49, null, 31.5, 5.99, null, 140, 36,  370, 1050, 5060, 0,    0,    null),
-    r('2026-05-07', 30, 7.89, null, 28.8, null, 7.13, null, 140, null, null,null, null, 0,    0,    null),
-    r('2026-05-08', 31, 7.92, null, 28.8, null, 6.45, null, 153, null, null,null, null, 0.35, 0,    null),
-    r('2026-05-09', 32, 7.92, 7.80, null, null, 5.38, null, 153, null, null,null, null, 0.5,  0,    null),
-    r('2026-05-10', 33, 7.85, 7.81, null, null, 5.60, null, 153, 35,  null, null, null, 0.5,  0,    null),
-    r('2026-05-11', 34, 7.81, 7.44, null, 30.0, 5.10, null, 120, null, null,null, null, 2.0,  0,    null),
-    r('2026-05-12', 35, 7.63, 7.44, null, 30.0, 5.52, null, 120, null, null,null, null, 2.0,  0,    null),
-    r('2026-05-13', 36, 7.46, 7.40, null, 30.0, 5.83, null, 120, null, null,null, null, 2.0,  0,    null),
-    r('2026-05-14', 37, 7.66, 7.66, null, 30.5, 5.99, null, 120, 35,  360, 1125, 5600, 2.0,  0,    null),
-    r('2026-05-15', 38, 7.43, null, null, null, 5.04, null, 120, null, null,null, null, 2.0,  0.1,  null),
-    r('2026-05-16', 39, 7.97, null, null, null, 6.48, null, 140, null, null,null, null, 2.0,  0.1,  null),
-    r('2026-05-17', 40, 7.85, 7.69, 30.4, 28.1, 6.95, null, 153, null,null, null, null, 2.0,  0.1,  null),
-    r('2026-05-18', 41, 7.99, 7.65, 28.4, null, 6.18, null, 153, null, null,null, null, 2.5,  0.1,  null),
-    r('2026-05-19', 42, 7.99, 7.67, 28.9, null, 6.44, null, 153, null, null,null, null, 2.5,  0.1,  null),
-    r('2026-05-20', 43, null, 7.42, 28.6, null, 6.20, null, 153, null, 380, 1100, 5200, 2.5,  0.1,  null),
-    // Page 4: ages 44-58, May 21 - Jun 4
-    r('2026-05-21', 44, 7.64, 7.69, 26.9, 29.5, 5.04, null, 153, null, 380, 1150, 5400, 9.5,  0.1,  0),
-    r('2026-05-22', 45, null, 7.70, 28.5, 29.8, 6.24, null, 140, null, null,null, null, 3.0,  0.1,  10),
-    r('2026-05-23', 46, null, null, null, 30.1, 6.38, null, 140, null, null,null, null, 4.5,  0.95, 10),
-    r('2026-05-24', 47, null, null, 27.3, 30.2, 6.47, null, 140, 35,  null, null, null, 3.0,  0.95, 10),
-    r('2026-05-25', 48, 7.65, null, null, 30.4, 6.83, null, 140, null, null,null, null, 3.0,  0.95, 10),
-    r('2026-05-26', 49, null, null, null, 31.2, 6.03, null, 153, null, null,null, null, 2.5,  0.95, 10),
-    r('2026-05-27', 50, null, 7.82, null, 31.2, 6.10, null, 140, 35,  360,  995, 4800, 2.5,  0.95, 10),
-    r('2026-05-28', 51, 7.41, null, 29.1, 31.4, 6.14, null, 140, null, null,null, null, 2.5,  0.25, 10),
-    r('2026-05-29', 52, null, null, null, 31.3, 6.74, null, 140, null, null,null, null, 2.5,  0.25, 10),
-    r('2026-05-30', 53, null, null, null, 31.4, 6.56, null, 140, null, null,null, null, 2.5,  0.25, 10),
-    r('2026-05-31', 54, 7.44, null, null, 31.3, 6.89, null, 140, null, null,null, null, 3.0,  0.25, 10),
-    r('2026-06-01', 55, 7.54, null, null, 31.2, 6.80, null, 180, null, null,null, null, 3.5,  0.25, 25),
-    r('2026-06-02', 56, 7.44, 7.65, null, 31.2, 6.19, null, 140, null, null,null, null, 3.5,  0.5,  25),
-    r('2026-06-03', 57, 7.62, 7.33, 25.8, 28.8, 6.54, null, 180, null, null,null, null, 4.0,  0.5,  25),
-    r('2026-06-04', 58, 7.63, 7.64, 26.4, 28.8, 6.91, null, 153, null, 320, 1050, 5000, 4.0,  0.25, 25),
-    // Page 5: ages 59-64, Jun 5-10
-    r('2026-06-05', 59, 7.51, null, 27.1, 30.1, 6.34, null, 140, 36,  380, 1100, 5200, 3.54, 0.54, 9.5),
-    r('2026-06-06', 60, 7.52, 7.52, 26.9, 29.9, 5.59, null, 140, null, null,null, null, 3.0,  0.5,  50),
-    r('2026-06-07', 61, 7.59, 7.51, 28.9, 29.5, 5.60, null, 140, null, null,null, null, 3.0,  0.5,  50),
-    r('2026-06-08', 62, 7.59, 7.59, 27.6, 29.4, 5.33, null, 120, null, null,null, null, 3.0,  0.5,  50),
-    r('2026-06-09', 63, 7.59, 7.55, 26.2, 30.5, 5.14, null, 140, 35,  390, 1050, 5000, 3.0,  0.5,  50),
-    r('2026-06-10', 64, 7.59, null, 24.9, 30.3, 5.05, null, 167, null, null,null, null, 3.5,  null, null),
-  ];
-const A22rec=[
-    r('2026-04-06', 0, 7.94, null, 29.6, null, 5.79, null, 136, 33, 280, 1025, 4800, 0, 0, null),
-    r('2026-04-07', 0, 8.04, null, 27.8, null, 5.82, null, 136, 33, 280, 1025, 4800, 0, 0, null),
-    r('2026-04-08', 1, 8.08, 8.34, 29.6, null, 5.83, null, 136, 33, 320, 1050, 5000, 0, 0, null),
-    r('2026-04-09', 2, 8.06, 8.18, 28.7, null, 6.88, null, 136, 35, 280, 1025, 4800, 0, 0, null),
-    r('2026-04-10', 3, 8.09, 8.19, 28.7, null, 5.81, null, 136, null, null, null, null, 0, 0, null),
-    r('2026-04-11', 4, 8.09, 8.13, 28.5, null, 5.75, null, 136, null, null, null, null, 0, 0, null),
-    r('2026-04-12', 5, 8.06, 8.04, 27.9, 32.5, 5.35, 5.53, 136, null, null, null, null, 0, 0, null),
-    r('2026-04-13', 6, 7.91, 7.98, 29.6, 32.9, 5.46, 5.44, 153, 35, 360, 975, 4800, 0, 0, null),
-    r('2026-04-14', 7, 7.93, 7.93, 29.6, 33.2, 5.44, 5.46, 170, null, null, null, null, 0, 0, null),
-    r('2026-04-15', 8, 7.96, 8.00, 29.9, 33.1, 5.47, 5.45, 170, null, null, null, null, 0.25, 0, null),
-    r('2026-04-16', 9, 7.91, 8.00, 27.5, 32.5, 5.62, null, 153, null, null, null, null, 0.5, 0, null),
-    r('2026-04-17', 10, 7.96, null, 30.4, null, 5.62, null, 170, null, null, null, null, 0.5, 0, null),
-    r('2026-04-18', 11, 7.96, 7.99, 28.8, 31.8, 6.61, 6.44, 153, 34, 320, 1000, 3000, 0.5, 0, null),
-    r('2026-04-19', 12, 7.94, 8.00, 28.8, 32.3, 6.66, 6.63, 136, null, null, null, null, 0.6, 0, null),
-    r('2026-04-20', 13, 8.02, 8.04, 28.1, 31.9, 6.55, 6.48, 153, null, null, null, null, 0.6, 0, null),
-    r('2026-04-21', 14, null, null, null, null, null, null, null, null, null, null, null, null, null, null),
-    r('2026-04-22', 15, null, null, null, null, null, null, null, null, null, null, null, null, null, null),
-    r('2026-04-23', 16, null, null, null, null, null, null, null, null, null, null, null, null, null, null),
-    r('2026-04-24', 17, 7.94, 8.02, 29.0, 31.9, 5.63, null, 153, null, null, null, null, 1.5, 0, null),
-    r('2026-04-25', 18, 7.97, 8.03, 28.3, 31.5, 6.06, 6.02, 153, null, null, null, null, 1.5, 0, null),
-    r('2026-04-26', 19, 8.03, 8.12, 28.8, 31.6, 6.09, 6.01, 153, 37, 320, 1150, 5400, 0.7, 0, null),
-    r('2026-04-27', 20, 8.06, 8.10, 29.2, 32.3, 6.92, 6.14, 184, null, null, null, null, 0.5, 0, null),
-    r('2026-04-28', 21, 8.16, 8.31, 29.6, 32.3, 6.33, 6.66, 153, null, null, null, null, 0.1, 0, null),
-    r('2026-04-29', 22, 8.11, 8.30, 26.8, 32.7, 6.30, 6.88, 170, null, null, null, null, 0, 0, null),
-    r('2026-04-30', 23, 8.00, 8.99, 29.1, 32.1, 5.93, 6.98, 170, 36, 320, 1800, 5600, 0, 0, null),
-    r('2026-05-01', 24, 8.01, 8.96, 29.2, 31.9, 6.99, 7.29, 170, null, null, null, null, 0, 0, null),
-    r('2026-05-02', 25, 8.01, 8.97, 29.0, 32.4, 6.31, 7.63, 153, null, null, null, null, 0, 0, null),
-    r('2026-05-03', 26, 8.04, 8.29, 29.3, 32.9, 6.98, 7.42, 153, null, null, null, null, 0, 0, null),
-    r('2026-05-04', 27, 7.99, 8.22, 29.4, 32.6, 5.97, 7.41, 153, 38, 360, 1195, 5400, 0.1, 0, null),
-    r('2026-05-05', 28, 7.80, 7.91, 26.8, 31.4, 5.90, 6.81, 153, null, null, null, null, 0, 0, null),
-    r('2026-05-06', 29, null, null, null, null, null, null, null, null, null, null, null, null, null, null),
-    r('2026-05-07', 30, null, null, null, null, null, null, null, null, null, null, null, null, null, null),
-    r('2026-05-08', 31, null, null, null, null, null, null, 153, 36, 320, 1100, 5200, 1.0, 0, null),
-    r('2026-05-09', 32, 7.79, 7.81, 28.5, 30.7, 5.78, 5.91, 170, null, null, null, null, 2.0, 0, null),
-    r('2026-05-10', 33, 7.71, 7.72, 27.8, 30.6, 5.83, 5.73, 153, null, null, null, null, 1.5, 0, null),
-    r('2026-05-11', 34, 7.71, 7.70, 28.3, 32.2, 5.70, 5.81, 170, null, null, null, null, 2.5, 0, null),
-    r('2026-05-12', 35, 7.79, 7.10, 26.6, 29.6, 5.99, 5.98, 170, 35, 360, 1045, 5600, 2.5, 0, null),
-    r('2026-05-13', 36, 7.75, 7.80, 27.4, 30.6, 6.12, 6.15, 170, null, null, null, null, 2.5, 0, null),
-    r('2026-05-14', 37, 7.64, 7.84, 27.7, 30.7, 6.15, 6.42, 170, null, null, null, null, 2.5, 0, null),
-    r('2026-05-15', 38, 7.73, 7.42, 27.6, 31.0, 4.63, null, 153, null, null, null, null, 2.0, 0, null),
-    r('2026-05-16', 39, 7.73, 7.88, 26.7, 29.9, 6.45, 6.32, 170, 36, 360, 1175, 5600, 2.5, 0.1, null),
-    r('2026-05-17', 40, 7.61, 7.63, 27.0, 29.9, 5.51, 6.10, 153, null, null, null, null, 2.0, 0.1, 0),
-    r('2026-05-18', 41, 7.68, 7.68, 23.3, 28.5, 5.95, 5.98, 170, null, null, null, null, 3.0, 0.1, 0),
-    r('2026-05-19', 42, 7.68, 7.68, 26.3, 27.0, 5.92, 6.00, 153, null, null, null, null, 3.0, 0.1, 0),
-    r('2026-05-20', 43, 7.67, 7.69, 25.9, 28.6, 5.39, 5.94, 153, 34, 360, 1125, 5400, 3.0, 0.1, 10),
-    r('2026-05-21', 44, 7.66, 7.71, 26.7, 29.4, 6.94, 6.06, 153, null, null, null, null, 3.0, 0.1, 10),
-    r('2026-05-22', 45, 7.65, 7.69, 24.8, 29.6, 6.04, 6.13, 153, null, null, null, null, 3.0, 0.25, 10),
-    r('2026-05-23', 46, 7.65, 7.76, 28.5, 29.3, 5.93, 6.29, 170, null, null, null, null, 3.0, 0.25, 10),
-    r('2026-05-24', 47, 7.62, 7.67, 28.7, 30.8, 5.80, null, 170, 35, 360, 1175, 5600, 3.5, 0.25, 25),
-    r('2026-05-25', 48, 7.59, 7.63, 28.7, 31.1, 5.51, 5.59, 170, null, null, null, null, 3.0, 0.25, 25),
-    r('2026-05-26', 49, 7.70, 7.61, 29.0, 31.9, 5.55, 5.54, 187, null, null, null, null, 2.5, 0.25, 25),
-    r('2026-05-27', 50, 7.66, 7.72, 28.0, 31.7, 3.73, 5.13, 170, null, null, null, null, 3.0, 0.25, 25),
-    r('2026-05-28', 51, 7.68, 7.84, 28.6, 31.2, 5.76, 6.61, 170, 35, 320, null, null, 3.0, 0.25, 25),
-    r('2026-05-29', 52, 7.74, 7.80, 28.7, 30.6, 6.24, 6.14, 170, null, null, null, null, 3.0, 0.25, 25),
-    r('2026-05-30', 53, 7.56, 7.61, 27.8, 31.1, 5.42, 3.35, 170, null, null, null, null, 3.5, 0.25, 25),
-    r('2026-05-31', 54, 7.59, 7.53, 28.0, 28.5, 5.40, null, 170, null, null, null, null, 3.0, 0.25, 25),
-    r('2026-06-01', 55, 7.63, 7.58, 27.0, 27.8, 5.68, 5.34, 170, 35, 360, 1025, 5900, 3.0, 0.25, 25),
-    r('2026-06-02', 56, 7.61, 7.58, 27.9, 28.1, 5.54, 5.62, 184, null, null, null, null, 3.0, 0.25, 25),
-    r('2026-06-03', 57, 7.64, 7.65, 26.8, 28.7, 5.89, 3.73, 184, null, null, null, null, 3.5, 0.25, 25),
-    r('2026-06-04', 58, 7.59, 7.67, 26.2, 29.4, 5.75, 5.94, 170, null, null, null, null, 4.0, 0.25, 25),
-    r('2026-06-05', 59, 7.58, 7.58, 27.4, 31.7, 5.99, 5.90, 184, 36, 320, 1150, 5400, 4.0, 0.25, 25),
-    r('2026-06-06', 60, 7.57, 7.60, 27.5, 29.0, 5.64, 5.59, 170, null, null, null, null, 3.5, 0.25, 25),
-    r('2026-06-07', 61, 7.58, 7.53, 28.1, 29.6, 5.63, 5.51, 184, null, null, null, null, 4.0, 0.25, 25),
-    r('2026-06-08', 62, 7.55, 7.44, 28.0, 30.6, 5.53, 5.41, 184, null, null, null, null, 4.0, 0.25, 25),
-    r('2026-06-09', 63, 7.57, 7.53, 28.2, 30.5, 5.32, 5.81, 170, 35, 320, 1100, 5200, 3.5, 0.25, 25),
-    r('2026-06-10', 64, 7.56, null, 27.8, null, 5.54, null, 170, null, null, null, null, 3.5, null, null),
-  ];
-const A23rec=[
-    r('2026-04-06', 0, 7.88, null, 29.5, null, 5.83, null, 153, 34, 320, 1050, 5000, 0, 0, null),
-    r('2026-04-07', 0, 8.14, null, 29.2, null, 5.78, null, 153, 34, 880, 1050, 5000, 0, 0, null),
-    r('2026-04-08', 1, 8.16, 8.96, 29.5, null, 5.84, null, 153, 34, 320, 1050, 5000, 0, 0, null),
-    r('2026-04-09', 2, 8.12, 8.25, 30.2, null, 5.81, null, 153, 36, 320, 1000, 4800, 0, 0, null),
-    r('2026-04-10', 3, 8.19, 8.22, 29.8, null, 5.70, null, 153, null, null, null, null, 0, 0, null),
-    r('2026-04-11', 4, 8.16, 8.19, 29.5, null, 5.76, null, 153, null, null, null, null, 0, 0, null),
-    r('2026-04-12', 5, 8.14, 8.19, 29.8, 33.2, 5.59, 5.81, 184, null, null, null, null, 0.1, 0, null),
-    r('2026-04-13', 6, 8.09, 8.20, 30.5, 33.2, 5.31, 5.73, 153, 36, 360, 1025, 5000, 0, 0, null),
-    r('2026-04-14', 7, 8.10, 8.19, 31.6, 33.4, 5.78, 5.82, 153, null, null, null, null, 0, 0, null),
-    r('2026-04-15', 8, 8.10, 8.15, 31.2, 32.5, 5.41, 5.79, 170, null, null, null, null, 0, 0, null),
-    r('2026-04-16', 9, 7.99, 8.13, 30.9, 33.1, 5.60, 5.59, 170, null, null, null, null, 0, 0, null),
-    r('2026-04-17', 10, 7.92, null, 30.8, null, 5.34, null, 136, null, null, null, null, 0.25, 0, null),
-    r('2026-04-18', 11, 7.92, 7.96, 32.2, 33.1, 5.35, 5.34, 170, 37, 390, 1100, 5200, 0.4, 0, null),
-    r('2026-04-19', 12, 7.99, 8.06, 28.8, 33.2, 5.43, 5.93, 170, null, null, null, null, 0.5, 0, null),
-    r('2026-04-20', 13, 8.13, 8.23, 31.3, 32.5, 6.49, 5.88, 170, null, null, null, null, 0.3, 0, null),
-    r('2026-04-21', 14, 8.22, 8.21, 28.4, 33.1, 5.91, 5.67, 184, null, null, null, null, 0, 0, null),
-    r('2026-04-22', 15, 8.06, 8.07, null, 33.2, 5.35, null, 170, 39, 360, 1025, 5000, 0.25, 0, null),
-    r('2026-04-23', 16, 7.93, 7.92, 28.5, 31.9, 5.65, 5.49, 204, null, null, null, null, 0.5, 0, null),
-    r('2026-04-24', 17, 7.93, 7.90, 29.4, 32.4, 5.83, 5.65, 184, null, null, null, null, 1.0, 0, null),
-    r('2026-04-25', 18, 7.99, 8.03, 28.4, 29.2, 5.82, 5.96, 170, null, null, null, null, 0.6, 0, null),
-    r('2026-04-26', 19, 8.04, 8.08, 29.3, 32.1, 5.95, 5.86, 184, 37, 360, 1125, 5400, 0.5, 0, null),
-    r('2026-04-27', 20, 8.02, 8.00, 29.6, 33.0, 3.94, 5.74, 184, null, null, null, null, 0.4, 0, null),
-    r('2026-04-28', 21, 7.94, 7.94, 29.7, 32.7, 5.45, 5.70, 184, null, null, null, null, 0.6, 0, null),
-    r('2026-04-29', 22, 7.93, 7.92, 28.6, 32.7, 5.80, 5.64, 184, null, null, null, null, 0.6, 0, null),
-    r('2026-04-30', 23, 7.91, 7.94, 29.2, 32.6, 5.41, 5.64, 184, 37, 360, 1175, 5600, 0.7, 0, null),
-    r('2026-05-01', 24, 7.94, 7.99, 29.1, 32.7, 5.83, null, 184, null, null, null, null, 1.0, 0, null),
-    r('2026-05-02', 25, 7.96, 8.01, 29.0, 32.5, 5.91, 6.14, 153, null, null, null, null, 0.5, 0, null),
-    r('2026-05-03', 26, 7.98, 8.09, 29.4, 32.7, 6.10, 6.20, 170, null, null, null, null, 0.3, 0, null),
-    r('2026-05-04', 27, 8.08, 8.23, 29.1, 32.5, 5.98, 6.44, 170, 38, 360, 1225, 5800, 0.15, 0, null),
-    r('2026-05-05', 28, 8.02, 8.07, 26.9, 31.5, 5.92, 6.26, 170, null, null, null, null, 0.25, 0, null),
-    r('2026-05-06', 29, 7.73, 7.74, 29.3, 33.3, 5.33, 5.63, 170, null, null, null, null, 0.6, 0, null),
-    r('2026-05-07', 30, 7.69, 7.76, 28.1, 29.1, 5.10, null, 170, null, null, null, null, null, null, null),
-    r('2026-05-08', 31, 7.74, 7.91, 29.2, 31.7, 6.10, 6.04, 170, 37, 360, 1075, 5200, 1.0, 0, null),
-    r('2026-05-09', 32, 7.80, 7.96, 28.5, 32.3, 6.03, 6.41, 170, null, null, null, null, 1.0, 0, null),
-    r('2026-05-10', 33, 7.80, 7.48, 27.6, 30.4, 6.03, 5.89, 153, null, null, null, null, 1.0, 0, null),
-    r('2026-05-11', 34, 7.77, 7.71, 26.3, 29.8, 5.75, 5.88, 170, null, null, null, null, 2.0, 0.1, null),
-    r('2026-05-12', 35, 7.79, 7.69, 26.5, 29.3, 6.01, 5.99, 184, 36, 360, 1075, 5200, 2.0, 0.1, 0),
-    r('2026-05-13', 36, 7.78, 7.80, 27.5, 31.3, 6.15, 5.88, 170, null, null, null, null, 2.0, 0.1, 0),
-    r('2026-05-14', 37, 7.65, 7.80, 27.6, 31.1, 6.04, 6.00, 184, null, null, null, null, 2.0, 0.1, null),
-    r('2026-05-15', 38, 7.76, 7.81, 27.7, 31.7, 6.44, 6.42, 170, null, null, null, null, 2.0, 0.25, 10),
-    r('2026-05-16', 39, 7.72, 7.60, 26.7, 30.0, 6.35, 6.24, 170, 36, 360, 1175, 5600, 2.5, 0.25, 10),
-    r('2026-05-17', 40, 7.69, 7.76, 26.9, 30.4, 5.48, 6.33, 153, null, null, null, null, 2.0, 0.25, 10),
-    r('2026-05-18', 41, 7.69, 7.70, 25.0, 28.7, 6.24, 6.17, 170, null, null, null, null, 2.5, 0.25, 10),
-    r('2026-05-19', 42, 7.66, 7.68, 26.0, 27.0, 5.90, 6.09, 153, null, null, null, null, 3.0, 0.25, 25),
-    r('2026-05-20', 43, 7.68, 7.71, 25.9, 29.2, 6.00, 6.02, 153, 35, 360, 1075, 5200, 3.0, 0.25, 25),
-    r('2026-05-21', 44, 7.65, 7.79, 26.7, 29.8, 6.86, 6.21, 153, null, null, null, null, 3.0, 0.25, 25),
-    r('2026-05-22', 45, 7.66, 7.74, 27.0, 30.3, 6.16, 6.20, 170, null, null, null, null, 3.0, 0.25, 25),
-    r('2026-05-23', 46, 7.63, 7.71, 28.2, 30.9, 6.10, 6.25, 170, null, null, null, null, 2.5, 0.5, 25),
-    r('2026-05-24', 47, 7.69, 7.79, 28.6, 30.7, 6.42, 6.63, 170, 35, 320, 1050, 5000, 3.0, 0.5, 25),
-    r('2026-05-25', 48, 7.64, 7.79, 24.5, 32.2, 6.11, 6.38, 170, null, null, null, null, 2.0, 0.5, 25),
-    r('2026-05-26', 49, 7.64, 7.99, 28.6, 32.1, 6.11, 6.59, 170, null, null, null, null, 2.5, 0.5, 25),
-    r('2026-05-27', 50, 7.61, 7.74, 27.7, 32.3, 6.04, 6.04, 170, null, null, null, null, 3.0, 0.5, 25),
-    r('2026-05-28', 51, 7.60, 7.66, 28.5, 31.7, 5.72, 5.76, 170, 35, 320, null, null, 2.5, 0.5, 25),
-    r('2026-05-29', 52, 7.64, 7.56, 29.0, 30.8, 6.10, 6.54, 170, null, null, null, null, 2.5, 0.5, 25),
-    r('2026-05-30', 53, 7.59, 7.62, 26.8, 30.7, 5.92, 6.78, 170, null, null, null, null, 3.5, 0.5, 50),
-    r('2026-05-31', 54, 7.61, 7.63, 28.2, 28.1, 6.78, 6.09, 170, null, null, null, null, 3.0, 0.5, 30),
-    r('2026-06-01', 55, 7.61, 7.65, 27.1, 27.9, 5.94, 5.92, 170, 35, 360, 1125, 5400, 3.0, 0.5, 50),
-    r('2026-06-02', 56, 7.51, 7.56, 27.4, 28.2, 5.62, 5.80, 170, null, null, null, null, 3.0, 0.5, 50),
-    r('2026-06-03', 57, 7.65, 7.62, 25.6, 28.9, 5.78, 3.73, 170, null, null, null, null, 3.5, 0.5, 50),
-    r('2026-06-04', 58, 7.59, 7.64, 26.2, 29.4, 5.83, 5.83, 170, null, null, null, null, 4.0, 0.5, 50),
-    r('2026-06-05', 59, 7.60, 7.64, 27.1, 30.5, 5.77, 6.06, 187, 35, 320, 1000, 5200, 3.5, 0.5, 50),
-    r('2026-06-06', 60, 7.59, 7.70, 26.9, 29.4, 6.03, 6.03, 170, null, null, null, null, 3.5, 0.5, 50),
-    r('2026-06-07', 61, 7.50, 7.54, 28.5, 29.5, 5.44, 5.34, 153, null, null, null, null, 3.5, 0.5, 50),
-    r('2026-06-08', 62, 7.52, 7.55, 27.5, 31.0, 5.55, 5.40, 184, null, null, null, null, 3.0, 0.5, 50),
-    r('2026-06-09', 63, 7.54, 7.60, 28.1, 31.3, 5.48, 6.32, 170, 35, 360, 1025, 5000, 3.0, 0.5, 50),
-    r('2026-06-10', 64, 7.64, null, 27.6, null, 6.95, null, 170, null, null, null, null, 3.5, null, null),
-  ];
-  const toAdd=[
-    {id:'A14',name:'A.14',stock:660000,size:5.5,startDate:'2026-03-29',records:A14rec,feedLog:[],samples:[],waterLog:[],chemLog:[],labResults:[]},
-    {id:'A15',name:'A.15',stock:480000,size:4.8,startDate:'2026-04-06',records:A15rec,feedLog:[],samples:[],waterLog:[],chemLog:[],labResults:[]},
-    {id:'A21',name:'A.21',stock:350000,size:4.0,startDate:'2026-04-07',records:A21rec,feedLog:[],samples:[],waterLog:[],chemLog:[],labResults:[]},
-    {id:'A22',name:'A.22',stock:365000,size:4.2,startDate:'2026-04-06',records:A22rec,feedLog:[],samples:[],waterLog:[],chemLog:[],labResults:[]},
-    {id:'A23',name:'A.23',stock:365000,size:4.2,startDate:'2026-04-07',records:A23rec,feedLog:[],samples:[],waterLog:[],chemLog:[],labResults:[]},
-  ];
-  let changed=false;
-  toAdd.forEach(np=>{if(!D.ponds.find(p=>p.id===np.id)){D.ponds.push(np);changed=true;}});
-  if(changed){save();if(typeof fbSave==='function')fbSave();}
-}
+const DEFAULT={ponds:[]};   // #620 เดิมมีค่าน้ำบ่อจริง (โค้ดสาธารณะ) · เครื่องใหม่รอ cloud ด้วย _hadCache/_dReal อยู่แล้ว
+function seedPonds(){}   // #620 ข้อมูลตั้งต้นเดิม (ค่าน้ำ A.14 A.15 A.21–23 ปี 69) ถอดออก — บ่ออยู่ใน cloud แล้ว · ยังเรียกอยู่ 3 จุด ห้ามลบชื่อ
 // เครื่องนี้มีข้อมูลเก่าไหม (อ่านก่อน loadData) — ไม่มี = ค้างฉากล็อกอินจนโหลดเสร็จ · มี = เข้าแอปทันที + แถบ "กำลังอัปเดต" (#414)
 const _hadCache=(()=>{try{return !!(localStorage.getItem(SK)||localStorage.getItem('tawan_v3_z'));}catch(e){return false;}})();
 let D=loadData();
@@ -7536,7 +7118,7 @@ function mergeRemote(local, remote) {
   //       (ถ้าวันหน้ามีปุ่มเปลี่ยนชื่อกลุ่ม ต้อง merge ด้วย key ห้ามใช้ mergeArr — ไม่มี id จะกลายเป็นกลุ่มซ้ำ)
   // ── ข้อมูลอุปกรณ์ประจำบ่อ (entry #309) — หน้าถูกลบแล้ว (#373) แต่ยัง merge ไว้ให้ข้อมูลเดิมไม่หายจาก Firebase · gearTypes/pondGear มี id คงที่ (gt_/pg_<บ่อ>_<ชนิด>) · gearChecks id มีเวลา
   //    ทุกฟังก์ชันลบ push เข้า deletedIds แล้ว
-  ['gearTypes','pondGear','pondLayout','gearChecks','clerkCash','medTrials','probioChecks','fryHistOld','srcSal'].forEach(k => {   // #607 fryHistOld = รอบก่อนมีแอปจากชีตแผนลงลูกกุ้ง
+  ['gearTypes','pondGear','pondLayout','gearChecks','clerkCash','medTrials','probioChecks','fryHistOld','srcSal','hvOld'].forEach(k => {   // #607 fryHistOld = รอบก่อนมีแอปจากชีตแผนลงลูกกุ้ง
     merged[k] = dropDead(mergeArr(merged[k]||[], remote[k]||[]));
   });
   // ── ค่าแรงรายวัน: 1 สัปดาห์ (weekEnd) ต้องมีรายการเดียว — saveDailyWeek() เขียนทับตาม weekEnd อยู่แล้ว
@@ -7569,64 +7151,6 @@ function elecNewTid(month){const dead=new Set(D.deletedIds||[]);if(!dead.has('el
 //    รายการอาหารหายทุกรอบ แต่ log ตัดสต็อกค้าง (7704S 170.4 · 7703S 358.4 · 7702S 18.4 กระสอบ)
 //    ลบ log อย่างเดียว ไม่คืนยอดสต็อก — ยอดนับปรับให้ตรงของจริงแล้ว 20/10/69 (พี่สั่ง 23 ต.ค. 69) ══
 function fix440Ids(){return ["sl_fd_1790561245577_90hq","sl_fd_1790561245579_hbzo","sl_fd_1790561245581_lmqy","sl_fd_1790561245582_09py","sl_fd_1790561245583_kwgg","sl_fd_1790561245584_qijh","sl_fd_1790561245585_xqw6","sl_fd_1790561245586_4agc","sl_fd_1790561245587_92o0","sl_fd_1790561245587_v3rm","sl_fd_1790561245588_gvps","sl_fd_1790561245589_nsig","sl_fd_1790561245589_bris","sl_fd_1791175319276_eww5","sl_fd_1791175319278_5cbk","sl_fd_1791175319279_elkr","sl_fd_1791175319279_z64j","sl_fd_1791175319279_j980","sl_fd_1791175319279_o80z","sl_fd_1791175319280_vyvy","sl_fd_1791175319280_kw5c","sl_fd_1791175319280_38y4","sl_fd_1791175319281_yf1r","sl_fd_1791175319281_4e6p","sl_fd_1791175319281_hc8p","sl_fd_1791175319281_wnwy","sl_fd_1791642966398_fm9e","sl_fd_1791642966400_4h1z","sl_fd_1791642966401_qr1l","sl_fd_1791642966402_huor","sl_fd_1791642966403_8hu4","sl_fd_1791642966405_v9ik","sl_fd_1791642966406_rxyy","sl_fd_1791642966407_pfeq","sl_fd_1791642966408_q6e1","sl_fd_1791642966409_v8ac","sl_fd_1791642966410_uzn3","sl_fd_1791642966410_x8i0","sl_fd_1791642966411_0n25","sl_fd_1791784677847_u0p8","sl_fd_1791784677848_swzf","sl_fd_1791784677849_444h","sl_fd_1791784677850_t5oi","sl_fd_1791784677851_w3wf","sl_fd_1791784677851_ukzc","sl_fd_1791784677852_6zlb","sl_fd_1791784677852_t5es","sl_fd_1791784677852_z0es","sl_fd_1791784677853_jagn","sl_fd_1791784677853_9cwc","sl_fd_1791784677853_26x4","sl_fd_1791784677853_i3qu"];}
-// ══ #444 แก้ยอดสต็อก 20 รายการที่ถูกเครื่องแอปเวอร์ชันเก่าทับ 4 พ.ย. 69 ช่วง 10:30–12:23 (ก่อนทุกเครื่องได้ #443) — พี่สั่ง "ทำ ก"
-//    ยอดที่ควรเป็น = ยอด cloud 09:42 + รายการเบิก/รับที่บันทึกหลังจากนั้น (ประวัติครบ ยอดคงเหลือผิด) · คำนวณ ณ cloud 13:39:52
-//    ทำครั้งเดียวทั้งฟาร์ม: เฉพาะเครื่อง admin ตอนโหลดจาก cloud เสร็จ + ไม่มีของค้างส่ง · ทำแล้วใส่ 'fix444' ใน deletedIds (union ข้ามเครื่อง)
-//    กันพลาด: ยอดตอนนี้ต้อง = ยอด 13:39 + รายการที่สร้างหลัง 13:39 (ดูจากเวลาใน id) ไม่ตรง = ข้ามตัวนั้น ไม่เดา (เช่นมีการลบรายการเก่า) ──
-const FIX444_T1=Date.parse('2026-11-04T06:39:52.582Z');
-function fix444Rows(){return [["cat1783083936056_3yp7_บลัง", -59.2, -112.6], ["cat1783083936056_mead_บลัง", 143.4, 30.4], ["cat1783083936056_331j_ไอแบ", 22, 20], ["cat1783083936056_746i_แอคต", 39.5, 32], ["cat1783083936056_bt6c_โซเด", 50, 46], ["cat1783083936056_h4un_โปตั", 15, 14], ["cat1783083936056_x70k_แอสม", 41.5, 34], ["cat1783083936056_xzmw_แลคโ", 319.63, 296.63], ["cat1783083936056_nppb_บิ๊ก", 62, 58], ["cat1783083936056_omtr_ข้อต", 16, 4], ["cat1783083936056_x8mp_ยอยก", 5, 1], ["cat1783083936056_o6w4_ทุ่น", 107, 104], ["cat1783083936056_wygw_บ่าท", 108, 103], ["cat1783083936056_b0p3_ใบพั", 195, 166], ["cat1783083936056_bckh_บู๊ต", 400, 300], ["cat1783083936056_2ghz_ทุ่น", 15, 6], ["sk1783142695358_9wx1", 2, 0], ["cat1787820647513_phia_ไลโซ", 15.5, 14], ["sk1789739607544_new1", 0, 79], ["cat1792218332258_u9t8_แลคโ", 51, 48]];}   // [id, ยอด ณ 13:39, ยอดที่ควรเป็น ณ 13:39]
-function fix444Run(){
-  if(!IS_SUPER||!_dReal||unsynced())return;   // #534
-  if((D.deletedIds||[]).includes('fix444'))return;
-  const items={};(D.inventoryItems||[]).forEach(i=>{if(i&&i.id)items[i.id]=i;});
-  const since={};
-  (D.inventoryLog||[]).forEach(l=>{
-    const m=/^(?:sl_fd_|sl|adj)(\d{13})/.exec((l&&l.id)||'');if(!m||+m[1]<=FIX444_T1)return;
-    const q=parseFloat(l.qty)||0,e=(l.type==='in'||l.type==='adj'||l.type==='ret')?q:(['out','shared','sale','toShop'].includes(l.type)?-q:0);
-    since[l.itemId]=(since[l.itemId]||0)+e;
-  });
-  const done=[],skip=[];
-  fix444Rows().forEach(([id,now,exp])=>{
-    const it=items[id];if(!it)return;
-    const cur=parseFloat(it.qty)||0,ds=since[id]||0,want=now+ds,feed=it.category==='feed';
-    // หน้าสต็อกตัดยอดไม่ต่ำกว่า 0 (ไม่ใช่อาหาร) — ยอด 0 ที่ควรติดลบถือว่าตรง
-    if(!(Math.abs(cur-want)<=0.01||(!feed&&cur===0&&want<0))){skip.push(it.name);return;}
-    let t=Math.round((exp+ds)*100)/100;if(!feed&&t<0)t=0;
-    it.qty=t;done.push(it.name+' '+cur+'→'+t);
-  });
-  D.deletedIds=D.deletedIds||[];D.deletedIds.push('fix444');
-  console.info('#444 ปรับยอดสต็อก',done.length,'รายการ',done,'ข้าม',skip);
-  save();
-  try{if(document.getElementById('sec-stock')?.classList.contains('on')){renderStockKPI();renderStockWarn();renderStockItems();}}catch(e){}
-}
-// ══ #530 กู้ของที่เครื่องค้างส่งทับ 20 พ.ย. 69 16:14 — พี่แก้บิลปาล์ม 17 ใบตามบิล + ชื่อ/หมวด/ราคาสินค้า 7 ช่อง (19 พ.ย. 17:36–17:56) แล้วถูกทับกลับเป็นค่าเก่า
-//    ค่าที่ถูกต้องจากสำรอง /tawan_backups/2026-11-20 · กันพลาด: ช่องต้องยังเป็นค่าเก่า (was) ทุกช่อง ไม่ตรง = ข้ามแถวนั้น (มีคนแก้ทีหลังแล้ว)
-//    ถาม admin ครั้งเดียวต่อการเปิดแอป · กู้แล้ว/ไม่มีอะไรต้องกู้ = ใส่ 'fix530' ใน deletedIds (union ข้ามเครื่อง) · save() ประทับเวลา _uf ให้เอง → ชนะเครื่องค้างส่ง
-function fix530Data(){return {"palm":[{"id":"pm1785332706904_e8zk","set":{"amount":12225,"bunchKg":1330,"bunchPrice":8.9,"editedAt":"2026-11-19T10:56:05.692Z","editedBy":"เกม","lane":"ธนาปาล์ม","looseKg":40,"loosePrice":9.7,"pricePerKg":8.9234},"was":{"amount":12252,"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":9.1}},{"id":"pm1785332735181_ychq","set":{"bunchKg":980,"bunchPrice":9,"editedAt":"2026-11-19T10:55:07.709Z","editedBy":"เกม","lane":"ธนาปาล์ม","looseKg":40,"loosePrice":10,"pricePerKg":9.0392},"was":{"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":9}},{"id":"pm1785332755705_fv8j","set":{"bunchKg":3155,"bunchPrice":7.2,"editedAt":"2026-11-19T10:52:55.500Z","editedBy":"เกม","lane":"ธนาปาล์ม","looseKg":80,"loosePrice":8.8,"pricePerKg":7.2396,"weightKg":3235},"was":{"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":7.2,"weightKg":3225}},{"id":"pm1785332775137_x2pt","set":{"bunchKg":3300,"bunchPrice":7.5,"editedAt":"2026-11-19T10:50:46.625Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":75,"loosePrice":9,"pricePerKg":7.5333},"was":{"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":7.5}},{"id":"pm1785332868046_x224","set":{"bunchKg":4110,"bunchPrice":8.6,"cutFee":4198,"editedAt":"2026-11-19T10:43:45.755Z","editedBy":"เกม","lane":"ธนาปาล์ม","looseKg":95,"loosePrice":10.5,"note":"","pricePerKg":8.6429},"was":{"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"note":"หักค่าตัด 4198 บาท","pricePerKg":8.6}},{"id":"pm1785332889790_ty32","set":{"bunchKg":1540,"bunchPrice":8.6,"cutFee":1749,"editedAt":"2026-11-19T10:44:32.705Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":75,"loosePrice":9.7,"note":"","pricePerKg":8.6511},"was":{"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"note":"หักค่าตัด 1749","pricePerKg":8.6}},{"id":"pm1785337057226_0edx","set":{"amount":12656,"bunchKg":1540,"bunchPrice":8.1,"editedAt":"2026-11-19T10:47:44.527Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":20,"loosePrice":9.1,"pricePerKg":8.1128,"weightKg":1560},"was":{"amount":27280,"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":8.2,"weightKg":3320}},{"id":"pm1785997912306_3rg2","set":{"bunchKg":3210,"bunchPrice":9,"cutFee":3141,"editedAt":"2026-11-19T10:41:04.190Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":50,"loosePrice":10.1,"note":"","pricePerKg":9.0169},"was":{"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"note":"หักค่าตัดแล้ว 3141","pricePerKg":9}},{"id":"pm1785998083086_n3yh","set":{"bunchKg":1210,"bunchPrice":9,"cutFee":1239,"editedAt":"2026-11-19T10:42:12.053Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":30,"loosePrice":10,"note":"","pricePerKg":9.0242},"was":{"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"note":"หักค่าตัดแล้ว 1239","pricePerKg":9}},{"id":"pm1787026449373_84hb","set":{"amount":5546,"bunchKg":725,"bunchPrice":8.4,"cutFee":544,"editedAt":"2026-11-19T10:39:41.485Z","editedBy":"เกม","lane":"ธนาปาล์ม","note":"","plotId":"pp1790840667531_j3ga"},"was":{"amount":5547,"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"note":"หักค่าตัดแล้ว 544","plotId":"pp1785314051077_lo3a"}},{"id":"pm1787896989148_yy9y","set":{"bunchKg":4180,"bunchPrice":8.6,"cutFee":4257,"date":"2026-08-26","editedAt":"2026-11-19T10:38:48.912Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":100,"loosePrice":9.9,"note":"","pricePerKg":8.6304},"was":{"bunchKg":null,"bunchPrice":null,"cutFee":null,"date":"2026-08-27","editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"note":"หักค่าตัดแล้ว 4157","pricePerKg":8.6}},{"id":"pm1788743450221_1wub","set":{"bunchKg":600,"bunchPrice":8.7,"cutFee":450,"editedAt":"2026-11-19T10:38:35.064Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","note":"","plotId":"pp1790840667531_j3ga"},"was":{"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"note":"หักค่าตัดแล้ว 450","plotId":"pp1785314051077_lo3a"}},{"id":"pm1789536694096_7q01","set":{"amount":25661.5,"bunchKg":3290,"bunchPrice":8.6,"cutFee":3289,"editedAt":"2026-11-19T10:39:26.996Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":65,"loosePrice":10.1,"note":"","pricePerKg":8.6291},"was":{"amount":25661,"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"note":"หักค่าตัดแล้ว 3289","pricePerKg":8.6}},{"id":"pm1790320396544_681h","set":{"amount":4813.5,"bunchKg":655,"bunchPrice":8.1,"cutFee":492,"editedAt":"2026-11-19T10:38:08.938Z","editedBy":"เกม","lane":"ธนาปาล์ม","plotId":"pp1790840667531_j3ga"},"was":{"amount":4815,"bunchKg":null,"bunchPrice":null,"cutFee":null,"editedAt":null,"editedBy":null,"lane":null,"plotId":"pp1785314051077_lo3a"}},{"id":"pm1791263732450_izox","set":{"amount":18653,"bunchKg":2710,"bunchPrice":7.7,"editedAt":"2026-11-19T10:37:55.598Z","editedBy":"เกม","lane":"ลานผู้ใหญ่ทร","looseKg":45,"loosePrice":10,"pricePerKg":7.7376},"was":{"amount":18652,"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":7.7}},{"id":"pm1793764663903_0zg7","set":{"amount":24717,"bunchKg":3200,"bunchPrice":8.5,"editedAt":"2026-11-19T10:37:20.295Z","editedBy":"เกม","lane":"ธนาปาล์ม","looseKg":75,"loosePrice":10.6,"pricePerKg":8.5481},"was":{"amount":24718,"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":8.5}},{"id":"pm1795067091249_vbqm","set":{"amount":18436,"bunchKg":2720,"bunchPrice":7.5,"editedAt":"2026-11-19T10:36:26.344Z","editedBy":"เกม","lane":"ธนาปาล์ม","looseKg":95,"loosePrice":10.2,"pricePerKg":7.5911},"was":{"amount":18437,"bunchKg":null,"bunchPrice":null,"editedAt":null,"editedBy":null,"lane":null,"looseKg":null,"loosePrice":null,"pricePerKg":7.5}}],"inv":[["cat1783083936056_xsot_โซดา","category","chemWater","lime"],["cat1783083936056_s7nv_ไบโอ","name","ไบโอติก (ADVANCE)","ไบโอติก"],["cat1783083936056_s7nv_ไบโอ","category","probioOral","probioWater"],["cat1783083936056_f7ty_เนอร","name","เนอร์ส bac","เนอร์สแบค"],["cat1783083936056_ok2m_อมิโ","name","อมิโน (วังเคมี)","อมิโน"],["sk1784958528613_2wa4","shopPrice",2250,2200],["cat1787820647513_phia_ไลโซ","category","chemWater","chemOral"]]};}
-function fix530Same(a,b){return JSON.stringify(a===undefined?null:a)===JSON.stringify(b===undefined?null:b);}
-function fix530Plan(){
-  const d=fix530Data(),pm={},it={},palm=[],inv=[];
-  (D.palmMoney||[]).forEach(x=>{if(x&&x.id)pm[x.id]=x;});
-  (D.inventoryItems||[]).forEach(x=>{if(x&&x.id)it[x.id]=x;});
-  d.palm.forEach(r=>{const x=pm[r.id];if(x&&Object.keys(r.was).every(k=>fix530Same(x[k],r.was[k])))palm.push([x,r.set]);});
-  d.inv.forEach(([id,k,was,to])=>{const x=it[id];if(x&&fix530Same(x[k],was))inv.push([x,k,to]);});
-  return {palm,inv};
-}
-function fix530Run(){
-  if(!IS_SUPER||!_dReal||unsynced())return;   // #534
-  if((D.deletedIds||[]).includes('fix530'))return;
-  try{if(sessionStorage.getItem('tw_fix530Asked'))return;sessionStorage.setItem('tw_fix530Asked','1');}catch(e){}
-  const pl=fix530Plan();
-  const done=()=>{D.deletedIds=D.deletedIds||[];if(!D.deletedIds.includes('fix530'))D.deletedIds.push('fix530');};
-  if(!pl.palm.length&&!pl.inv.length){done();save();return;}
-  if(!confirm('🛠️ กู้ข้อมูลที่ถูกเครื่องค้างส่งทับ (20 พ.ย.)\n\n• บิลปาล์ม '+pl.palm.length+' ใบ\n• ชื่อ/หมวด/ราคาสินค้า '+pl.inv.length+' ช่อง\n\nกลับเป็นค่าที่พี่แก้ไว้ 19 พ.ย.\nกด OK เพื่อกู้'))return;
-  pl.palm.forEach(([x,set])=>Object.keys(set).forEach(k=>{if(set[k]===null)delete x[k];else x[k]=set[k];}));
-  pl.inv.forEach(([x,k,to])=>{x[k]=to;});
-  done();
-  console.info('#530 กู้คืน',pl.palm.length,'บิล',pl.inv.length,'ช่องสินค้า');
-  save();populateAll();renderOv();
-  try{showToast('✅ กู้คืนแล้ว · บิลปาล์ม '+pl.palm.length+' · สินค้า '+pl.inv.length,'');}catch(e){}
-}
 function fix440DropFeedOrphans(d){
   if(!d||!Array.isArray(d.inventoryLog))return 0;
   const ids=new Set(fix440Ids()),n0=d.inventoryLog.length;
@@ -9438,8 +8962,8 @@ function delPrCo(id){
 //    ห้ามกลับไปเก็บยอดรายปี/รายเดือนแยกไว้อีกชุด ไม่งั้นแก้รายการจับแล้วหน้านี้ไม่ตาม ──
 // ── ปี 60–67 ไม่มีรายการจับในแอปเลย (เริ่มบันทึกปี 68) เก็บ "ยอดรวมทั้งปี" ที่เคยมาจากชีตไว้ให้กราฟดูย้อนหลังเท่านั้น
 //    ปีไหนมีรายการในแอปแล้ว ใช้ของแอปเสมอ ค่าข้างล่างจะไม่ถูกอ่าน ──
-const HV_OLD={60:[76840999,357685],61:[48397512,271471],62:[72485208,324064],63:[89978053,455929],
-  64:[108885590,487083],65:[165677268,615142],66:[180339825,742600],67:[136409243,617719]};
+// #620 ยอดจับรายปี 2560–2567 (ก่อนมีแอป) เก็บที่ D.hvOld [{id:'hvo_<ปี>',y,baht,kg}] นำเข้าจากไฟล์ (Mockup\620) · เดิมฝังในโค้ดสาธารณะ
+function hvOldMap(){const o={};((typeof D!=='undefined'&&D&&D.hvOld)||[]).forEach(r=>{if(r&&r.y)o[r.y]=[+r.baht||0,+r.kg||0];});return o;}
 const HV_MONTHS_S=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const HV_MONTHS_L=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 // ── ช่วงไซส์ (ตัว/กก.) ตามที่พี่ใช้ในชีต — ช่องสุดท้ายคือ 150++ ──
@@ -9496,7 +9020,34 @@ function hsBuyersFromApp(shortYr){
 function hsFmt(n){return Math.round(n||0).toLocaleString('en-US');}
 function hsEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function hsFd(d){const[y,m,dd]=d.split('-');return (+dd)+'/'+(+m)+'/'+String((+y+543)%100).padStart(2,'0');}
-function initHarvestStat(){_hsRenderAll();}
+function initHarvestStat(){hvoImpRender();_hsRenderAll();}
+// ── #620 การ์ดนำเข้ายอดปี 2560–2567 (admin · ใช้ครั้งเดียว ลงแล้วซ่อนเอง) — ไฟล์ Mockup\620\ยอดจับปีเก่า.json
+let _hvoImp=null,_hvoMsg='';
+function hvoImpPick(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{let j=null;try{j=JSON.parse(rd.result);}catch(e){}
+    const ok=j&&j.kind==='twf-hvold'&&Array.isArray(j.rows)&&j.rows.every(r=>r&&r.id&&r.y>0&&r.baht>0&&r.kg>0);
+    _hvoImp=ok?j.rows:null;_hvoMsg=ok?'':'⚠️ ไฟล์นี้ไม่ใช่ไฟล์ยอดจับปีเก่า';hvoImpRender();};
+  rd.readAsText(f);
+}
+function hvoImpGo(){
+  if(APP_ROLE!=='admin'||IS_VIP||!_hvoImp)return;
+  const have=new Set((D.hvOld||[]).map(r=>r&&r.id)),add=_hvoImp.filter(r=>!have.has(r.id));
+  D.hvOld=(D.hvOld||[]).concat(add);_hvoImp=null;_hvoMsg='✅ ลงแล้ว '+add.length+' ปี';
+  save();initHarvestStat();
+}
+function hvoImpRender(){
+  const el=document.getElementById('hs-imp');if(!el)return;
+  const done=(D.hvOld||[]).length>0,show=APP_ROLE==='admin'&&!IS_VIP&&(!done||!!_hvoMsg);
+  if(!show){el.innerHTML='';return;}
+  let h='<div class="card" style="margin-bottom:16px"><div class="card-t">📥 นำเข้ายอดจับปี 2560–2567</div>';
+  if(_hvoMsg)h+='<div style="font-weight:700;margin-bottom:8px">'+_hvoMsg+'</div>';
+  if(_hvoImp)h+='<div>ยอดจับ <b>'+_hvoImp.length+' ปี</b> ('+_hvoImp.map(r=>r.y).join(', ')+')</div>'
+    +'<div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-p" onclick="hvoImpGo()">✅ ลงข้อมูล</button><button class="btn btn-s" onclick="_hvoImp=null;hvoImpRender()">ยกเลิก</button></div>';
+  else if(!done)h+='<label class="btn btn-p" style="cursor:pointer;display:inline-flex">📂 เลือกไฟล์<input type="file" accept=".json,application/json" hidden onchange="hvoImpPick(this)"></label>';
+  el.innerHTML=h+'</div>';
+}
 // ══ #474 ประวัติราคาขายตามไซส์ (พี่สั่ง 14 พ.ย. 69 "ไว้ดูเวลาขอราคาขาย") ══
 //   ข้อมูล: D.harvestLog (ชีตเดิม 2560–ก.ค. 69) ถึงวันสุดท้ายของมัน + hsHarvestRows() (รอบเลี้ยงในแอป) หลังจากนั้น — กันนับซ้ำช่วงที่ทับกัน
 //   ตัดราคา < 20 (ข้อมูลผิด เช่น 1.23) · เฉลี่ยถ่วงน้ำหนักตาม กก. · ช่วงไซส์ตามที่พี่ตกลง (ใช้ไปก่อน รอเก็บว่าต้องเปลี่ยนไหม)
@@ -9578,8 +9129,8 @@ function hsRenderKpi(rs,all,yr){
       const pm=pr.filter(r=>r.m<=lastM);
       pb=pm.reduce((s,r)=>s+r.baht,0);pk=pm.reduce((s,r)=>s+r.kg,0);pn=pm.filter(r=>r.type==='ปิดบ่อ').length;
       suf='จากปี '+py;if(lastM<12)note='% = เทียบปี '+py+' ช่วง ม.ค.–'+HV_MONTHS_S[lastM-1];
-    }else if(lastM===12&&HV_OLD[py]){
-      pb=HV_OLD[py][0];pk=HV_OLD[py][1];suf='จากปี '+py;
+    }else if(lastM===12&&hvOldMap()[py]){
+      const ho=hvOldMap()[py];pb=ho[0];pk=ho[1];suf='จากปี '+py;
     }
   }
   el.innerHTML=`
@@ -9674,8 +9225,8 @@ function hsOpen(pondId,ci){
 function hsRenderAnnual(all,yr){
   const canvas=document.getElementById('hs-chart-annual');if(!canvas||typeof Chart==='undefined')return;
   const app={};all.forEach(r=>{app[r.y]=(app[r.y]||0)+r.baht;});
-  const yrs=[...new Set([...Object.keys(HV_OLD),...Object.keys(app)].map(Number))].sort((a,b)=>a-b);
-  const val=y=>app[y]!=null?app[y]:(HV_OLD[y]?HV_OLD[y][0]:0);
+  const HO=hvOldMap(),yrs=[...new Set([...Object.keys(HO),...Object.keys(app)].map(Number))].sort((a,b)=>a-b);
+  const val=y=>app[y]!=null?app[y]:(HO[y]?HO[y][0]:0);
   const col=y=>app[y]==null?'rgba(120,120,120,.28)':(y===yr?'rgba(224,161,6,.95)':'rgba(224,161,6,.45)');
   if(_hsChartAnnual){_hsChartAnnual.destroy();_hsChartAnnual=null;}
   _hsChartAnnual=new Chart(canvas.getContext('2d'),{
@@ -12686,42 +12237,6 @@ function renderElecHistory(){
     }).join('')
   }</tbody></table>`}`;
 }
-// ===== นำเข้าบิลค่าไฟย้อนหลัง 2563-2569 (ยอดรวม 3 หม้อ ไม่แยกหม้อ) =====
-const ELEC_HISTORY_SEED=[
-  {month:'2020-01',baht:641748},{month:'2020-02',baht:564825},{month:'2020-03',baht:409145},{month:'2020-04',baht:526199},
-  {month:'2020-05',baht:441535},{month:'2020-06',baht:619733},{month:'2020-07',baht:721351},{month:'2020-08',baht:441712},
-  {month:'2020-09',baht:566730},{month:'2020-10',baht:706018},{month:'2020-11',baht:753220},{month:'2020-12',baht:711145},
-  {month:'2021-01',baht:548752},{month:'2021-02',baht:433132},{month:'2021-03',baht:628119},{month:'2021-04',baht:856249},
-  {month:'2021-05',baht:903639},{month:'2021-06',baht:1068354},{month:'2021-07',baht:851853},{month:'2021-08',baht:701686},
-  {month:'2021-09',baht:579643},{month:'2021-10',baht:667517},{month:'2021-11',baht:755785},{month:'2021-12',baht:928831},
-  {month:'2022-01',baht:1127017},{month:'2022-02',baht:763167},{month:'2022-03',baht:723788},{month:'2022-04',baht:802747},
-  {month:'2022-05',baht:739174},{month:'2022-06',baht:616689},{month:'2022-07',baht:810172},{month:'2022-08',baht:1324076},
-  {month:'2022-09',baht:1655367},{month:'2022-10',baht:1360442},{month:'2022-11',baht:1200645},{month:'2022-12',baht:1133037},
-  {month:'2023-01',baht:1333666},{month:'2023-02',baht:1892410},{month:'2023-03',baht:2107973},{month:'2023-04',baht:1957606},
-  {month:'2023-05',baht:1042272},{month:'2023-06',baht:553221},{month:'2023-07',baht:728758},{month:'2023-08',baht:661819},
-  {month:'2023-09',baht:884421},{month:'2023-10',baht:1205599},{month:'2023-11',baht:1439587},{month:'2023-12',baht:862357},
-  {month:'2024-01',baht:862357},{month:'2024-02',baht:1321415},{month:'2024-03',baht:1656476},{month:'2024-04',baht:880738},
-  {month:'2024-05',baht:307942},{month:'2024-06',baht:661116},{month:'2024-07',baht:1019200},{month:'2024-08',baht:1399517},
-  {month:'2024-09',baht:1123323},{month:'2024-10',baht:573751},{month:'2024-11',baht:714013},{month:'2024-12',baht:1239445},
-  {month:'2025-01',baht:1133641},{month:'2025-02',baht:846036},{month:'2025-03',baht:1081373},{month:'2025-04',baht:999214},
-  {month:'2025-05',baht:960152},{month:'2025-06',baht:817218},{month:'2025-07',baht:822528},{month:'2025-08',baht:1245650},
-  {month:'2025-09',baht:1442460},{month:'2025-10',baht:1144690},{month:'2025-11',baht:577124},{month:'2025-12',baht:766279},
-  {month:'2026-01',baht:635907},{month:'2026-02',baht:332534},{month:'2026-03',baht:442270},{month:'2026-04',baht:332619},
-  {month:'2026-05',baht:498563}
-];
-function seedElecHistory(){
-  if(!confirm('นำเข้าบิลค่าไฟย้อนหลัง (พ.ศ. 2563-2569) ทั้งหมด '+ELEC_HISTORY_SEED.length+' เดือน?\nระบบจะข้ามเดือนที่มีข้อมูลอยู่แล้ว ไม่ทับของเดิม'))return;
-  if(!D.electricityBills)D.electricityBills=[];
-  let added=0,skipped=0;
-  ELEC_HISTORY_SEED.forEach(s=>{
-    if(D.electricityBills.some(b=>b.month===s.month)){skipped++;return;}
-    D.electricityBills.push({month:s.month,m1kwh:0,m1baht:s.baht,m2kwh:0,m2baht:0,m3kwh:0,m3baht:0,note:'นำเข้าย้อนหลัง (ยอดรวม 3 หม้อ ไม่แยกหม้อ)',totalKwh:0,totalBaht:s.baht});
-    added++;
-  });
-  save();
-  renderElecKPI();renderElecHistory();renderElecActiveSection();renderElecTrendChart();renderElecCropSummary();
-  showElecMsg('✅ นำเข้าสำเร็จ '+added+' เดือน (ข้าม '+skipped+' เดือนที่มีข้อมูลอยู่แล้ว)','ok');
-}
 /* ===== END ELECTRICITY ===== */
 
 /* ===== INVENTORY / STOCK ===== */
@@ -12740,160 +12255,6 @@ const STOCK_CATEGORIES=[
 const STOCK_CAT_LABEL={seed:'ลูกกุ้ง (เดิม)',chem:'ยา/สารเคมี (เดิม)',feed:'อาหารกุ้ง',chemOral:'ยากิน',chemWater:'ยาลงน้ำ',probioOral:'จุลินทรีย์กิน',probioWater:'จุลินทรีย์ลงน้ำ',lime:'ปูน',equip:'อุปกรณ์',fuel:'น้ำมัน'};
 const STOCK_CAT_CSS={seed:'stock-cat-seed',chem:'stock-cat-chem',feed:'stock-cat-feed',chemOral:'stock-cat-chemOral',chemWater:'stock-cat-chemWater',probioOral:'stock-cat-probioOral',probioWater:'stock-cat-probioWater',lime:'stock-cat-lime',equip:'stock-cat-equip',fuel:'stock-cat-fuel'};
 const STOCK_TX_LABEL={in:'📥 รับเข้า',out:'📤 เบิกออก',adjust:'✏️ ปรับยอด'};
-
-// ===== STOCK CATALOG (ราคาต้นทุน+ขนส่ง จากรายการราคาหน้าร้าน) =====
-// แก้ไขราคาและเพิ่มรายการได้ที่นี่
-const STOCK_CATALOG=[
-  // ── อาหารกุ้ง (บาท/กระสอบ) ──
-  {name:'ไทยยู นานามิ #3L (32%)',            category:'feed',unit:'กระสอบ',unitPrice:983, minQty:0,note:'ไทยยู'},
-  {name:'ไทยยู กุ้งดำแอควาฟีด #3L (37%)',   category:'feed',unit:'กระสอบ',unitPrice:913, minQty:0,note:'ไทยยู'},
-  {name:'TRF คัสโกเอส #3S (38%)',            category:'feed',unit:'กระสอบ',unitPrice:975, minQty:0,note:'TRF'},
-  {name:'TRF คัสโกเอส #4S (38%)',            category:'feed',unit:'กระสอบ',unitPrice:925, minQty:0,note:'TRF'},
-  {name:'โภคา #9074 S (39%)',                 category:'feed',unit:'กระสอบ',unitPrice:971, minQty:0,note:'โภคา'},
-  // ── ยาลงน้ำ (สารเคมีปรับ/บำบัดคุณภาพน้ำ) — ⚠️ นำเข้าจากหมวด "ยา/สารเคมี" เดิมทั้งหมด แนะนำให้ตรวจสอบและย้ายหมวดเองอีกครั้งตามการใช้งานจริง ──
-  // บ.ซิสเคม
-  {name:'WORK (ซิสเคม)',            category:'chemWater',unit:'ขวด', unitPrice:500, minQty:0,note:'ซิสเคม'},
-  {name:'FINE-DOC',                 category:'chemWater',unit:'ขวด', unitPrice:500, minQty:0,note:'ซิสเคม'},
-  {name:'DROP 635',                 category:'chemWater',unit:'ขวด', unitPrice:415, minQty:0,note:'ซิสเคม'},
-  {name:'BE BEST',                  category:'chemWater',unit:'ขวด', unitPrice:320, minQty:0,note:'ซิสเคม'},
-  {name:'สีน้ำเทียม 500g (ซิสเคม)',category:'chemWater',unit:'ถุง',  unitPrice:250, minQty:0,note:'ซิสเคม'},
-  {name:'สีน้ำเทียม 1kg (ซิสเคม)', category:'chemWater',unit:'ถุง',  unitPrice:500, minQty:0,note:'ซิสเคม'},
-  {name:'IN-OUT',                   category:'chemWater',unit:'ขวด', unitPrice:480, minQty:0,note:'ซิสเคม'},
-  {name:'HERBENA',                  category:'chemWater',unit:'ขวด', unitPrice:500, minQty:0,note:'ซิสเคม'},
-  {name:'ไบโอแบค',                 category:'probioWater',unit:'ขวด', unitPrice:120, minQty:0,note:'ซิสเคม'},
-  {name:'ไอแบค',                   category:'probioWater',unit:'ขวด', unitPrice:113, minQty:0,note:'ซิสเคม'},
-  {name:'ไลโซแมก',                 category:'chemWater',unit:'ขวด', unitPrice:240, minQty:0,note:'ซิสเคม'},
-  {name:'แอคตินอล',                category:'chemWater',unit:'ขวด', unitPrice:683, minQty:0,note:'ซิสเคม'},
-  {name:'ทูมอร์',                  category:'chemWater',unit:'ขวด', unitPrice:485, minQty:0,note:'ซิสเคม'},
-  // บ.พาเวล
-  {name:'Pro-M1/M2/M3 (ถัง30L)',   category:'probioWater',unit:'ถัง',  unitPrice:3800,minQty:0,note:'พาเวล'},
-  {name:'Pro-M1/M2/M3 (ขวด)',      category:'probioWater',unit:'ขวด', unitPrice:175, minQty:0,note:'พาเวล'},
-  {name:'Pro-M1/M2/M3 (ลัง)',      category:'probioWater',unit:'ลัง',  unitPrice:2100,minQty:0,note:'พาเวล'},
-  {name:'Pro-M6 (ซอง1kg)',          category:'probioWater',unit:'ซอง',  unitPrice:685, minQty:0,note:'พาเวล'},
-  {name:'Pro-M6 (ลัง)',             category:'probioWater',unit:'ลัง',  unitPrice:8220,minQty:0,note:'พาเวล'},
-  {name:'แอนตี้ไตรท์',             category:'probioWater',unit:'ถัง',  unitPrice:2584,minQty:0,note:'พาเวล จุลินทรีย์ลดไนไตรท์'},
-  {name:'Sodium Thiosulfate',       category:'chemWater',unit:'ถุง',  unitPrice:749, minQty:0,note:'พาเวล ฆ่าคลอรีน'},
-  // บ.วอเตอร์
-  {name:'คลอรีนฟูจิ',              category:'chemWater',unit:'ถุง',  unitPrice:2160, minQty:0,note:'วอเตอร์'},
-  {name:'ไฮโดรเจน',               category:'chemWater',unit:'ขวด', unitPrice:578,  minQty:0,note:'วอเตอร์'},
-  {name:'คอปเปอร์',               category:'chemWater',unit:'ขวด', unitPrice:2450, minQty:0,note:'วอเตอร์'},
-  {name:'โซเดียม-ไบขาบ',          category:'chemWater',unit:'ถุง',  unitPrice:400,  minQty:0,note:'วอเตอร์'},
-  {name:'ด่างทับทิม',              category:'chemWater',unit:'ถุง',  unitPrice:3250, minQty:0,note:'วอเตอร์'},
-  {name:'แมกนีเซียมซัลเฟต',       category:'chemWater',unit:'ถุง',  unitPrice:213,  minQty:0,note:'วอเตอร์'},
-  {name:'BKC ถัง200L',             category:'chemWater',unit:'ถัง',  unitPrice:22000,minQty:0,note:'วอเตอร์'},
-  {name:'โซดาไฟ (วอเตอร์)',       category:'chemWater',unit:'ถุง',  unitPrice:669,  minQty:0,note:'วอเตอร์'},
-  // บ.ซาโกร
-  {name:'คลอรีนสโนไวท์',          category:'chemWater',unit:'ถุง',  unitPrice:2180, minQty:0,note:'ซาโกร'},
-  {name:'โปตัสเซียม คลอไรด์',     category:'chemWater',unit:'ถุง',  unitPrice:1100, minQty:0,note:'ซาโกร'},
-  {name:'อ๊อกซิเจนผง',            category:'chemWater',unit:'ถุง',  unitPrice:830,  minQty:0,note:'ซาโกร โซเดียมเปอร์คาร์บอเนต'},
-  {name:'ดีเกลือ จีน',            category:'chemWater',unit:'ถุง',  unitPrice:175,  minQty:0,note:'ซาโกร แมกนีเซียม คลอไรต์'},
-  {name:'โซดาไฟ (ซาโกร)',         category:'chemWater',unit:'ถุง',  unitPrice:700,  minQty:0,note:'ซาโกร'},
-  {name:'กากชา',                  category:'chemWater',unit:'ถุง',  unitPrice:230,  minQty:0,note:'ซาโกร'},
-  {name:'แคลเซียม คลอไรด์',       category:'chemWater',unit:'ถุง',  unitPrice:175,  minQty:0,note:'ซาโกร'},
-  // ชุดเทส
-  {name:'ชุดเทส PH',              category:'chemWater',unit:'กล่อง',unitPrice:250,  minQty:0,note:'ชุดเทส'},
-  {name:'ชุดเทส อัลคาไลน์',       category:'chemWater',unit:'กล่อง',unitPrice:210,  minQty:0,note:'ชุดเทส'},
-  {name:'ชุดเทส แอมโมเนีย',       category:'chemWater',unit:'กล่อง',unitPrice:500,  minQty:0,note:'ชุดเทส'},
-  {name:'ชุดเทส ไนไตรท์',         category:'chemWater',unit:'กล่อง',unitPrice:250,  minQty:0,note:'ชุดเทส'},
-  {name:'ชุดเทส ไตเตรท T',        category:'chemWater',unit:'กล่อง',unitPrice:115,  minQty:0,note:'ชุดเทส'},
-  {name:'ชุดเทส แมกนีเซียม',       category:'chemWater',unit:'กล่อง',unitPrice:460,  minQty:0,note:'ชุดเทส'},
-  {name:'ชุดเทส คลอรีน',          category:'chemWater',unit:'กล่อง',unitPrice:240,  minQty:0,note:'ชุดเทส'},
-  {name:'ชุดเทส ไนเตรท (กล่องปลา)',category:'chemWater',unit:'กล่อง',unitPrice:384,  minQty:0,note:'ชุดเทส'},
-  // บ.ASP
-  {name:'ฟูมิค (ASP)',             category:'chemOral',unit:'ขวด', unitPrice:900, minQty:0,note:'ASP'},
-  {name:'แอสมิโค',                 category:'chemOral',unit:'ขวด', unitPrice:400, minQty:0,note:'ASP'},
-  {name:'ไคโตซาน',                 category:'chemOral',unit:'ขวด', unitPrice:1160,minQty:0,note:'ASP'},
-  {name:'เอ็กซ์โป',               category:'chemOral',unit:'ขวด', unitPrice:750, minQty:0,note:'ASP'},
-  // บ.ออลเวท
-  {name:'เอ็นโวมิน 10kg',          category:'chemOral',unit:'ถุง',  unitPrice:280, minQty:0,note:'ออลเวท'},
-  {name:'คลินแซ็ค',               category:'chemWater',unit:'ขวด', unitPrice:240, minQty:0,note:'ออลเวท'},
-  // บ.ADVANCE
-  {name:'คลอรีนโลตัส',            category:'chemWater',unit:'ถุง',  unitPrice:2220,minQty:0,note:'ADVANCE'},
-  {name:'D100',                    category:'chemWater',unit:'ขวด', unitPrice:59,  minQty:0,note:'ADVANCE'},
-  {name:'SUPER PS',                category:'chemWater',unit:'ถุง',  unitPrice:1258,minQty:0,note:'ADVANCE'},
-  {name:'HI-POWER',               category:'chemWater',unit:'ขวด', unitPrice:238, minQty:0,note:'ADVANCE'},
-  {name:'คลอรีน-ฮาร์ทคลอ',       category:'chemWater',unit:'ถุง',  unitPrice:2360,minQty:0,note:'ADVANCE'},
-  {name:'ปูนร้อน PHพลัส',         category:'lime',unit:'ถุง',  unitPrice:162, minQty:0,note:'ADVANCE'},
-  {name:'PH Fixer',               category:'chemWater',unit:'ขวด', unitPrice:140, minQty:0,note:'ADVANCE'},
-  {name:'ไบโอติก (ADVANCE)',       category:'probioWater',unit:'ขวด', unitPrice:156, minQty:0,note:'ADVANCE'},
-  {name:'แลคโต Pro biotic',       category:'probioOral',unit:'ขวด', unitPrice:116, minQty:0,note:'ADVANCE'},
-  {name:'เนอร์ส bac',             category:'probioWater',unit:'ขวด', unitPrice:304, minQty:0,note:'ADVANCE'},
-  {name:'บี บลูม',                category:'probioWater',unit:'ขวด', unitPrice:85,  minQty:0,note:'ADVANCE'},
-  // บ.เบน ไมเยอร์
-  {name:'แร่ธาตุ BM',             category:'chemOral',unit:'ถุง',  unitPrice:444, minQty:0,note:'เบน ไมเยอร์'},
-  {name:'แคลดี-3',                category:'chemOral',unit:'ถุง',  unitPrice:357, minQty:0,note:'เบน ไมเยอร์'},
-  {name:'DUO',                    category:'chemWater',unit:'ถัง',  unitPrice:5000,minQty:0,note:'เบน ไมเยอร์'},
-  // บ.ไทยเอ็กตร้า
-  {name:'แร่ธาตุ ไทยเอ็กตร้า',    category:'chemOral',unit:'ถุง',  unitPrice:220, minQty:0,note:'ไทยเอ็กตร้า'},
-  // บ.วังเคมี
-  {name:'อมิโน (วังเคมี)',         category:'chemOral',unit:'กก.',  unitPrice:235, minQty:0,note:'วังเคมี 25kg/ถุง'},
-  // บ.อินเว่
-  {name:'ซาโน โครอล',             category:'chemWater',unit:'ขวด', unitPrice:360, minQty:0,note:'อินเว่'},
-  // บ.กรีนเซเวน
-  {name:'บิ๊กชริม',               category:'chemOral',unit:'ขวด', unitPrice:200, minQty:0,note:'กรีนเซเวน'},
-  {name:'บล็อค&เคลีย',            category:'chemWater',unit:'ขวด', unitPrice:450, minQty:0,note:'กรีนเซเวน'},
-  {name:'ปูนร้อน ชลิต',           category:'lime',unit:'ถุง',  unitPrice:175, minQty:0,note:'กรีนเซเวน'},
-  {name:'ไรซ์อัพ',                category:'chemWater',unit:'ถัง',  unitPrice:3750,minQty:0,note:'กรีนเซเวน'},
-  {name:'สีน้ำเทียม 1kg (กรีนเซเวน)',category:'chemWater',unit:'ถุง',unitPrice:530,minQty:0,note:'กรีนเซเวน'},
-  // บ.TRF
-  {name:'จุลินทรีย์ Power jets',   category:'probioWater',unit:'ขวด', unitPrice:273, minQty:0,note:'TRF'},
-  {name:'ปูนร้อน TRF',            category:'lime',unit:'ถุง',  unitPrice:146, minQty:0,note:'TRF'},
-  {name:'แองจี้เคลียร์',          category:'chemWater',unit:'ขวด', unitPrice:295, minQty:0,note:'TRF'},
-  // บ.มาริโอ้
-  {name:'เอ็มโมลาส (กากน้ำตาล)',  category:'probioWater',unit:'ถัง',  unitPrice:310, minQty:0,note:'มาริโอ้'},
-  // วัสดุปูน
-  {name:'ปูนขาว พีซี',            category:'lime',unit:'ถุง',  unitPrice:23,  minQty:0,note:'วัสดุปูน'},
-  {name:'ปูนขาวช้าง',             category:'lime',unit:'ถุง',  unitPrice:35,  minQty:0,note:'วัสดุปูน'},
-  {name:'โดโลไมท์',               category:'lime',unit:'ถุง',  unitPrice:51,  minQty:0,note:'วัสดุปูน เมืองกาญ'},
-  {name:'ปูนขาวโกวิท',            category:'lime',unit:'ถุง',  unitPrice:43,  minQty:0,note:'วัสดุปูน'},
-  {name:'ปูนจับตะกอนยางไม้ ยูนิตี้',category:'lime',unit:'ถุง',unitPrice:325,minQty:0,note:'ยูนิตี้'},
-  {name:'โฟโต้แบค 20L (จุลน้ำแดง)',category:'probioWater',unit:'ถัง', unitPrice:550, minQty:0,note:'ยูนิตี้'},
-  // ── อุปกรณ์/วัสดุ ──
-  {name:'โฟม',                    category:'equip',unit:'ชิ้น',unitPrice:72,    minQty:0,note:''},
-  {name:'ใยฟู',                   category:'equip',unit:'ม้วน',unitPrice:1400,  minQty:0,note:''},
-  {name:'ข้อต่อตรง',              category:'equip',unit:'ชิ้น',unitPrice:48,    minQty:0,note:''},
-  {name:'ยอยสลัก 1"x1"',          category:'equip',unit:'ชิ้น',unitPrice:195,   minQty:0,note:''},
-  {name:'ยอยสลัก 1"x1/4"',        category:'equip',unit:'ชิ้น',unitPrice:195,   minQty:0,note:''},
-  {name:'ยอยกระโหลก',             category:'equip',unit:'ชิ้น',unitPrice:265,   minQty:0,note:''},
-  {name:'ยอยสั้น ช่างดำ',         category:'equip',unit:'ชิ้น',unitPrice:600,   minQty:0,note:''},
-  {name:'ทุ่นเป่า 7"',            category:'equip',unit:'ชิ้น',unitPrice:225,   minQty:0,note:''},
-  {name:'บ่าทุ่น',                category:'equip',unit:'ชิ้น',unitPrice:55,    minQty:0,note:''},
-  {name:'จุกล็อคทุ่น',            category:'equip',unit:'ห่อ', unitPrice:3,     minQty:0,note:''},
-  {name:'ใบพัด 6แฉกดำ',           category:'equip',unit:'ชิ้น',unitPrice:95,    minQty:0,note:''},
-  {name:'น็อต',                   category:'equip',unit:'ชิ้น',unitPrice:3,     minQty:0,note:''},
-  {name:'บู๊ตเกือกม้า',           category:'equip',unit:'ชิ้น',unitPrice:15,    minQty:0,note:''},
-  {name:'PE 0.15 (6x100m)',        category:'equip',unit:'ม้วน',unitPrice:9050,  minQty:0,note:''},
-  {name:'PE 0.30 (6x100m)',        category:'equip',unit:'ม้วน',unitPrice:17950, minQty:0,note:''},
-  {name:'กาวต่อ PE',              category:'equip',unit:'ขวด', unitPrice:195,   minQty:0,note:''},
-  {name:'HDPE 7.00x280x0.75',      category:'equip',unit:'ผืน', unitPrice:100000,minQty:0,note:''},
-  {name:'ทุ่นเขียว',              category:'equip',unit:'ชิ้น',unitPrice:575,   minQty:0,note:''},
-  {name:'มอเตอร์เกียร์ Blue Ocean',category:'equip',unit:'ตัว', unitPrice:13000, minQty:0,note:'Blue Ocean'},
-];
-
-function seedStockCatalog(){
-  if(!D.inventoryItems)D.inventoryItems=[];
-  const existing=new Set(D.inventoryItems.map(i=>i.name));
-  const toAdd=STOCK_CATALOG.filter(c=>!existing.has(c.name));
-  if(!toAdd.length){
-    alert('รายการสินค้าในคลังมีครบแล้ว ไม่มีรายการใหม่ที่ต้องนำเข้า');
-    return;
-  }
-  toAdd.forEach(c=>{
-    D.inventoryItems.push({
-      id:'cat'+Date.now()+'_'+Math.random().toString(36).slice(2,6)+'_'+c.name.slice(0,4),
-      name:c.name,
-      category:c.category||'equip',
-      unit:c.unit||'',
-      unitPrice:c.unitPrice||0,
-      qty:0,
-      minQty:c.minQty||0,
-      note:c.note||''
-    });
-  });
-  save();
-  renderStockKPI();renderStockWarn();renderStockItems();
-  showStockMsg('item',`✅ นำเข้าสำเร็จ ${toAdd.length} รายการ`,'ok');
-}
 
 // ── ⚠️ แท็บที่มีจำนวนเงิน — staff เปิดไม่ได้ (กันระดับฟังก์ชัน ไม่ใช่แค่ซ่อนปุ่มด้วย CSS
 //    เพราะปุ่มอาจโผล่จาก specificity ที่ชนกัน หรือถูกเรียกผ่าน console/โค้ดอื่น) ──
@@ -19353,7 +18714,7 @@ const AI_TOOLS={
     }
     if(T==='harvest_years'){
       const by={};hsHarvestRows().forEach(r=>{const g=by[r.y]=by[r.y]||{baht:0,kg:0,closed:0,partial:0,m:{}};g.baht+=r.baht;g.kg+=r.kg;g[r.type==='ปิดบ่อ'?'closed':'partial']++;const m=g.m[r.m]=g.m[r.m]||{baht:0,kg:0};m.baht+=r.baht;m.kg+=r.kg;});
-      const ys=[...new Set([...Object.keys(HV_OLD),...Object.keys(by)].map(Number))].sort((p,q)=>p-q),ms=y?y-2500:ys[ys.length-1];
+      const HV_OLD=hvOldMap(),ys=[...new Set([...Object.keys(HV_OLD),...Object.keys(by)].map(Number))].sort((p,q)=>p-q),ms=y?y-2500:ys[ys.length-1];
       return{years:ys.map(k=>{const g=by[k];return g?aiClean({year:2500+k,baht:R(g.baht),kg:R(g.kg),avg_price:aiR(g.baht/g.kg,2),ponds_closed:g.closed,partial_times:g.partial||null}):{year:2500+k,baht:HV_OLD[k][0],kg:HV_OLD[k][1],avg_price:aiR(HV_OLD[k][0]/HV_OLD[k][1],2)};}),
         months_of:2500+ms,months:by[ms]?Object.entries(by[ms].m).map(([m,v])=>({month:+m,baht:R(v.baht),kg:R(v.kg)})):[],buyers:hsBuyersFromApp(ms).map(([n,b,k])=>({buyer:n,baht:b,kg:k}))};
     }
@@ -26271,239 +25632,6 @@ function exportPLCSV(){
 }
 // ─── END P&L ──────────────────────────────────────────────────────────────
 
-// ─── เปลี่ยนชื่อบ่อ B.x → A.x ────────────────────────────────────────────
-async function migratePondNamesB2A(){
-  const msg=document.getElementById('b2a-msg');
-  const changed=[];
-  D.ponds.forEach(p=>{
-    if(p.name&&/^B\.\d+$/.test(p.name.trim())){
-      const newName=p.name.trim().replace(/^B\./,'A.');
-      changed.push({pond:p,oldName:p.name,newName});
-      p.name=newName;
-    }
-  });
-  if(!changed.length){
-    if(msg)msg.textContent='✅ ไม่พบบ่อที่ใช้ชื่อ B.x (อาจแก้ไปแล้ว)';
-    return;
-  }
-  try{
-    await save();
-    const names=changed.map(c=>`${c.oldName}→${c.newName}`).join(', ');
-    if(msg)msg.textContent=`✅ แปลงแล้ว ${changed.length} บ่อ: ${names}`;
-    renderOv();
-    populateAll();
-  }catch(e){
-    // rollback
-    changed.forEach(c=>{c.pond.name=c.oldName;});
-    if(msg)msg.textContent='❌ บันทึกไม่ได้: '+e.message;
-  }
-}
-// ─── END migrate B→A ──────────────────────────────────────────────────────
-// ─── FIX: ลบรอบปีผิด A.18/19/20 ปี 2569 รอบ 1 ────────────────────────────
-async function fixYear2569Round1(){
-  const msg=document.getElementById('fix2569-msg');
-  const wrongIds={
-    'A.18':['hist_A18_20250228'],
-    'A.19':['hist_A19_20250226'],
-    'A.20':['hist_A20_20250226']
-  };
-  let removed=0;
-  D.ponds.forEach(p=>{
-    const ids=wrongIds[(p.name||'').trim()];
-    if(!ids||!p.cropHistory)return;
-    const before=p.cropHistory.length;
-    p.cropHistory=p.cropHistory.filter(c=>!ids.includes(c.id));
-    removed+=before-p.cropHistory.length;
-  });
-  if(removed===0){
-    if(msg)msg.textContent='✅ ไม่พบ entries ผิดปี (อาจลบไปแล้ว หรือยังไม่เคย seed)';
-    return;
-  }
-  try{
-    await save();
-    if(msg)msg.textContent=`✅ ลบแล้ว ${removed} รอบ — กด "seed ประวัติการเลี้ยงย้อนหลัง" เพื่อเพิ่มข้อมูลที่ถูกต้อง`;
-    renderOv();populateAll();
-  }catch(e){
-    if(msg)msg.textContent='❌ บันทึกไม่ได้: '+e.message;
-  }
-}
-// ─── END FIX ──────────────────────────────────────────────────────────────
-// ─── FORCE-INJECT ปี 2569 รอบ 1 สำหรับ A.18/19/20 ──────────────────────
-async function forceInjectYear2569Round1(){
-  const msg=document.getElementById('fi2569-msg');
-  const INJECT=[
-    {pondName:'A.18', entry:{
-      id:'hist_A18_20260228',cropYear:2569,year:2569,cropNum:1,
-      startDate:'2026-02-28',closeDate:'2026-04-03',closed:true,
-      stock:594986,hatchery:'cp ชุมพร1',plType:'',plWeight:null,
-      records:[],feedLog:[],samples:[],waterLog:[],chemLog:[],labResults:[],partialHarvests:[],prepChecklist:{},
-      notes:'นำเข้าจากแผนลงลูกกุ้ง',
-      parchan:[{weightKg:4186,size:103}],
-      totalWeight:4186,
-      harvestResult:{totalWeight:4186,size:103,caught:431158,survivalRate:82.0}
-    }},
-    {pondName:'A.19', entry:{
-      id:'hist_A19_20260226',cropYear:2569,year:2569,cropNum:1,
-      startDate:'2026-02-26',closeDate:'2026-04-04',closed:true,
-      stock:555030,hatchery:'cp ชุมพร1',plType:'',plWeight:null,
-      records:[],feedLog:[],samples:[],waterLog:[],chemLog:[],labResults:[],partialHarvests:[],prepChecklist:{},
-      notes:'นำเข้าจากแผนลงลูกกุ้ง',
-      parchan:[{weightKg:3486,size:118}],
-      totalWeight:3486,
-      harvestResult:{totalWeight:3486,size:118,caught:411348,survivalRate:82.0}
-    }},
-    {pondName:'A.20', entry:{
-      id:'hist_A20_20260226',cropYear:2569,year:2569,cropNum:1,
-      startDate:'2026-02-26',closeDate:'2026-04-07',closed:true,
-      stock:564018,hatchery:'cp ชุมพร1',plType:'',plWeight:null,
-      records:[],feedLog:[],samples:[],waterLog:[],chemLog:[],labResults:[],partialHarvests:[],prepChecklist:{},
-      notes:'นำเข้าจากแผนลงลูกกุ้ง',
-      parchan:[{weightKg:4036,size:102}],
-      totalWeight:4036,
-      harvestResult:{totalWeight:4036,size:102,caught:411672,survivalRate:82.0}
-    }}
-  ];
-  // ลบ ID เก่าและใหม่ทั้งหมด + ลบออกจาก deletedIds ก่อน inject
-  const ALL_IDS=[
-    'hist_A18_20250228','hist_A18_20260228',
-    'hist_A19_20250226','hist_A19_20260226',
-    'hist_A20_20250226','hist_A20_20260226'
-  ];
-  if(D.deletedIds)D.deletedIds=D.deletedIds.filter(id=>!ALL_IDS.includes(id));
-  let injected=0,notFound=[];
-  INJECT.forEach(({pondName,entry})=>{
-    const p=D.ponds.find(x=>(x.name||'').trim()===pondName);
-    if(!p){notFound.push(pondName);return;}
-    if(!p.cropHistory)p.cropHistory=[];
-    p.cropHistory=p.cropHistory.filter(c=>!ALL_IDS.includes(c.id));
-    p.cropHistory.push({...entry});
-    p.cropHistory.sort((a,b)=>(a.startDate||'').localeCompare(b.startDate||''));
-    injected++;
-  });
-  if(injected===0){
-    if(msg)msg.innerHTML=`❌ ไม่พบบ่อ: ${notFound.join(', ')} — ชื่อในระบบอาจต่างกัน<br><small>ชื่อบ่อทั้งหมด: ${D.ponds.map(p=>p.name).join(', ')}</small>`;
-    return;
-  }
-  try{
-    await saveForce();
-    if(msg)msg.textContent=`✅ inject แล้ว ${injected} บ่อ${notFound.length?' | ⚠️ ไม่พบ: '+notFound.join(', '):''}`;
-    renderCrops();populateAll();
-  }catch(e){
-    if(msg)msg.textContent='❌ บันทึกไม่ได้: '+e.message;
-  }
-}
-// ─── END FORCE-INJECT ────────────────────────────────────────────────────
-// ─── เพิ่มรอบที่หาย A.1 รอบ 3 ปี 2568 ────────────────────────────────────
-async function fixA1Round3_2568(){
-  const msg=document.getElementById('fixA1r3-msg');
-  const p=D.ponds.find(x=>(x.name||'').trim()==='A.1');
-  if(!p){if(msg)msg.textContent='❌ ไม่พบบ่อ A.1';return;}
-  if(!p.cropHistory)p.cropHistory=[];
-  let c=p.cropHistory.find(x=>x.cropYear===2568&&x.cropNum===3);
-  if(!c){
-    c={id:'hist_A1_20251124',cropYear:2568,year:2568,cropNum:3,stock:null,hatchery:'',plType:'',plWeight:null,
-       records:[],feedLog:[],samples:[],waterLog:[],chemLog:[],labResults:[],partialHarvests:[],prepChecklist:{},
-       notes:'',parchan:[],totalWeight:null,harvestResult:null};
-    p.cropHistory.push(c);
-  }
-  c.startDate='2025-11-24';
-  c.closeDate='2026-01-20';
-  c.closed=true;
-  if(!c.harvestResult)c.harvestResult={};
-  c.harvestResult.size=55;
-  c.notes=(c.notes?c.notes+' | ':'')+'รอกรอกผลผลิต/ต้นทุนเพิ่มเติม';
-  try{
-    await saveForce();
-    if(msg)msg.textContent='✅ เพิ่ม/แก้ไขรอบ 3 ปี 2568 บ่อ A.1 สำเร็จ — กดดินสอในตารางประวัติเพื่อกรอกข้อมูลที่เหลือ (ผลผลิต, ต้นทุน ฯลฯ)';
-    renderCrops();populateAll();
-  }catch(e){
-    if(msg)msg.textContent='❌ บันทึกไม่ได้: '+e.message;
-  }
-}
-// ─── END เพิ่มรอบที่หาย A.1 ──────────────────────────────────────────────
-
-// ══════ ลบประวัติรอบเลี้ยง (cropHistory) ปีเก่ากว่า 2568 ทิ้งถาวร ══════
-// พี่ขอลบข้อมูลรอบเลี้ยงย้อนหลังปี 2567 ลงไปทั้งหมด เหลือแค่ 2568-2569 ที่อัปเดตล่าสุด — P&L รายบ่อ/รายรอบอ่านจาก cropHistory ตัวเดียวกันโดยตรง (renderPL* ไม่มี store แยก) ลบตรงนี้จุดเดียวเลยครบทั้งประวัติรอบเลี้ยงและ P&L เก่า — ไม่แตะ D.elecBills/ค่าไฟฟ้าเลย (คนละ array กันคนละหน้าที่)
-const CROPHIST_KEEP_MIN_YEAR_BE=2568;
-function previewCropHistoryCleanup(){
-  const removeList=[],keepCount={};
-  D.ponds.forEach(p=>{
-    (p.cropHistory||[]).forEach(c=>{
-      const y=histRecYear(c);
-      if(y<CROPHIST_KEEP_MIN_YEAR_BE)removeList.push({pond:p.name,year:y,id:c.id});
-      else keepCount[y]=(keepCount[y]||0)+1;
-    });
-  });
-  return{removeList,keepCount};
-}
-async function cleanupOldCropHistory(btn){
-  const msg=document.getElementById('crophist-cleanup-msg');
-  const{removeList,keepCount}=previewCropHistoryCleanup();
-  if(!removeList.length){
-    if(msg)msg.textContent='✅ ไม่พบรอบเลี้ยงที่เก่ากว่าปี '+CROPHIST_KEEP_MIN_YEAR_BE+' (อาจลบไปแล้ว)';
-    return;
-  }
-  const keepTxt=Object.keys(keepCount).sort().map(y=>`ปี ${y}: ${keepCount[y]} รอบ`).join(', ')||'ไม่มี';
-  const ok=confirm(`⚠️ จะลบรอบเลี้ยงเก่ากว่าปี ${CROPHIST_KEEP_MIN_YEAR_BE} ทั้งหมด ${removeList.length} รอบ (รวมข้อมูล P&L ของรอบเหล่านั้นไปด้วย เพราะดึงจากที่เดียวกัน)\nจะเหลือ: ${keepTxt}\n\nระบบจะดาวน์โหลดไฟล์สำรองข้อมูลทั้งหมดให้อัตโนมัติก่อนลบ แต่หลังลบแล้ว "กู้คืนไม่ได้" ในแอป\n\nยืนยันลบ?`);
-  if(!ok)return;
-  exportJSON(); // สำรองข้อมูลทั้งหมด (D ทั้งก้อน) ก่อนลบ กันเผื่อต้องกู้คืนภายหลัง
-  let removed=0;
-  D.ponds.forEach(p=>{
-    if(!p.cropHistory)return;
-    const before=p.cropHistory.length;
-    const kept=p.cropHistory.filter(c=>histRecYear(c)>=CROPHIST_KEEP_MIN_YEAR_BE);
-    removed+=before-kept.length;
-    p.cropHistory.filter(c=>histRecYear(c)<CROPHIST_KEEP_MIN_YEAR_BE).forEach(c=>{
-      if(c.id){D.deletedIds=D.deletedIds||[];D.deletedIds.push(c.id);} // tombstone — กันรายการนี้กลับมาจาก merge ทุกเครื่อง
-    });
-    p.cropHistory=kept;
-  });
-  try{
-    await saveForce();
-    if(msg)msg.textContent=`✅ ลบแล้ว ${removed} รอบ (เก่ากว่าปี ${CROPHIST_KEEP_MIN_YEAR_BE}) — เหลือ: ${keepTxt}`;
-    renderCrops();populateAll();renderOv();
-  }catch(e){
-    if(msg)msg.textContent='❌ บันทึกไม่ได้: '+e.message;
-  }
-}
-// ─── END ลบประวัติรอบเลี้ยงเก่า ──────────────────────────────────────────
-
-// ══════ โหลดไฟล์ seed แบบ lazy (เฉพาะตอนกดปุ่ม) ══════
-// เดิม seedHarvestHistory.js (314KB) + seedCropHistory.js (231KB) ถูกโหลดด้วยแท็ก script src ทุกครั้งที่เปิดแอป
-// ทั้งที่ใช้แค่ตอน admin กดปุ่ม seed ครั้งเดียว — เบราว์เซอร์ต้องแกะ 545KB ทิ้งเปล่าทุกครั้ง (มือถือรุ่นกลาง-ล่างช้าชัดเจน)
-function lazyLoadScript(src){
-  return new Promise((res,rej)=>{
-    const s=document.createElement('script');
-    s.src=src;s.onload=()=>res();s.onerror=()=>rej(new Error('โหลดไฟล์ไม่สำเร็จ'));
-    document.head.appendChild(s);
-  });
-}
-async function runSeedHarvestHistory(btn){
-  if(typeof seedHarvestHistory==='function'){seedHarvestHistory();return;}
-  const old=btn.textContent;
-  btn.disabled=true;btn.textContent='⏳ กำลังโหลดข้อมูล...';
-  try{
-    await lazyLoadScript('seedHarvestHistory.js');
-    btn.disabled=false;btn.textContent=old;
-    if(typeof seedHarvestHistory==='function')seedHarvestHistory();
-    else alert('โหลดไฟล์แล้วแต่ไม่พบฟังก์ชัน seedHarvestHistory');
-  }catch(e){
-    btn.disabled=false;btn.textContent=old;
-    alert('โหลดไฟล์ข้อมูลไม่สำเร็จ: '+e.message);
-  }
-}
-// ── seedCropHistory.js ตอนนี้เป็นไฟล์ไม่สมบูรณ์ (ถูกตัดกลางคันที่บรรทัดสุดท้าย) JS จึง parse ไม่ผ่านทั้งไฟล์
-//    ทำให้ทั้ง HISTORICAL_CROPS และ seedHistoricalCrops() ไม่มีอยู่จริง — เดิมกดปุ่มแล้วเงียบ ไม่มีอะไรเกิดขึ้นและไม่มีข้อความบอก
-//    (ตัวข้อมูล HISTORICAL_CROPS ~10,000 บรรทัดยังอยู่ครบ ขาดแค่ท้ายฟังก์ชัน ถ้าจะซ่อมให้ใช้ได้ต้องเติมส่วนที่ขาดกลับ) ──
-async function runSeedHistoricalCrops(btn){
-  if(typeof seedHistoricalCrops==='function'){seedHistoricalCrops();return;}
-  const old=btn.textContent;
-  btn.disabled=true;btn.textContent='⏳ กำลังโหลดข้อมูล...';
-  try{await lazyLoadScript('seedCropHistory.js');}catch(e){}
-  btn.disabled=false;btn.textContent=old;
-  if(typeof seedHistoricalCrops==='function')seedHistoricalCrops();
-  else alert('⚠️ ใช้ปุ่มนี้ไม่ได้ตอนนี้\n\nไฟล์ข้อมูล seedCropHistory.js ไม่สมบูรณ์ (ถูกตัดกลางคัน) ทำให้โหลดเข้าระบบไม่ได้\nต้องซ่อมไฟล์ก่อนถึงจะใช้ปุ่มนี้ได้ — แจ้งผู้ดูแลระบบได้เลย');
-}
 </script>
 </body>
 </html>

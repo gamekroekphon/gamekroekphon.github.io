@@ -338,7 +338,9 @@ exports.nightlyBackup = onSchedule(
 
 exports.aiChat = onRequest(
     {region: "asia-southeast1", timeoutSeconds: 300, memory: "512MiB",
-      cors: ["https://gamekroekphon.github.io", /^http:\/\/localhost(:\d+)?$/]},
+      // #620 ลิงก์ใหม่ Firebase Hosting · ลิงก์ github.io เอาออกหลังทุกเครื่องย้าย
+      cors: ["https://gamekroekphon.github.io", "https://tawanfarm-efd8b.web.app",
+        "https://tawanfarm-efd8b.firebaseapp.com", /^http:\/\/localhost(:\d+)?$/]},
     (req, res) => handleAiChat(req, res, {admin, logger}).catch((e) => {
       logger.error("aiChat", e);
       if (!res.headersSent) res.status(500).json({error: "ระบบผิดพลาด"});
