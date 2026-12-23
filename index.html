@@ -431,6 +431,7 @@ body.role-admin .side-nav .sn-link.admin-only{display:block!important}
 .fcx-chip small{font-weight:600;font-size:calc(12.5px * var(--ui-scale))}
 .fcx-chip.on{background:var(--tx);border-color:var(--tx);color:var(--sf)}
 .fcx-chip.dim{border-style:dashed}
+.kg627{border:1.5px solid var(--p);border-radius:14px;padding:12px 14px;margin-bottom:12px;background:var(--sf);max-width:520px}.kg627 .t{display:block;font-size:calc(16px * var(--ui-scale));margin-bottom:6px}.kg627 .r{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.kg627 .s{margin:6px 0 10px;font-size:calc(13.5px * var(--ui-scale))}.kg627 .btn{width:100%;min-height:46px}
 .fcx-cal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .fcx-cal .date-hint{display:none}   /* ป้าย พ.ศ. อัตโนมัติของช่องวันที่ — ปุ่มนี้โชว์วันที่เองใน #fc-cal-t แล้ว */
 .fcx-lbl{font-size:calc(13px * var(--ui-scale));font-weight:800;margin:2px 2px 4px}
@@ -5505,7 +5506,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
           <button id="sk-zero-toggle" class="btn" style="font-size:calc(12px * var(--ui-scale));padding:4px 10px;white-space:nowrap;background:var(--s1);color:var(--tx2)" onclick="toggleStockZero()">แสดงยอด 0</button>
         </div>
       </div>
-      <div id="sk-net-fill" class="admin-only vip-hide-form"></div>
+      <div id="sk-kg627" class="admin-only vip-hide-form"></div><div id="sk-net-fill" class="admin-only vip-hide-form"></div>
       <div id="sk-item-table"></div>
     </div>
   </div>
@@ -5878,7 +5879,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 622;
+const APP_BUILD = 623;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -13983,7 +13984,7 @@ function stockLastUse(){
 }
 function renderStockItems(){
   const el=document.getElementById('sk-item-table');if(!el)return;
-  netFillRender();   // #582
+  netFillRender();kg627Render();   // #582 #627
   const cat=document.getElementById('sk-filter-cat')?.value||'';
   const search=(document.getElementById('sk-search')?.value||'').trim().toLowerCase();
   // #509 กรองตามบริษัท (พี่สั่ง 20 พ.ย. 69) · ช่องค้นหาก็เจอชื่อบริษัทด้วย
@@ -14035,7 +14036,7 @@ function renderStockItems(){
           :`<button class="btn-sm" onclick="editStockItem('${i.id}')">✏️</button> <button class="btn-sm" onclick="stkRetireToggle('${i.id}')">🚫 เลิกใช้</button> <button class="btn-sm btn-del" onclick="deleteStockItem('${i.id}')">🗑️</button>`)
       :(ret?'':`<button class="btn-sm" onclick="stockTab('tx',document.getElementById('skb-tx'));setTimeout(()=>addStockToCart('${i.id}'),80)">📥 รับเข้า</button>`);
     return '<div class="stk-card'+(ret?' stk-ret-c':unusedIds.has(i.id)?' stk-unused-c':'')+'"><div class="a"><div style="min-width:0"><div class="nm">'+mpEsc(i.name)+(ret?' <span class="stk-ret-tag">เลิกใช้'+(i.retiredAt?' '+fD(i.retiredAt):'')+'</span>':unusedIds.has(i.id)?' <span class="stk-unused-tag">ไม่ได้ใช้</span>':'')+'</div><div class="co"><span class="badge '+(STOCK_CAT_CSS[i.category]||'')+'">'+(STOCK_CAT_LABEL[i.category]||i.category)+'</span>'
-      +(comp[i.companyId]?' '+mpEsc(comp[i.companyId]):'')+(isAdminView&&i.unitPrice?' · '+(+i.unitPrice).toLocaleString()+' ฿':'')+'</div>'+(i.note?'<div class="co">'+mpEsc(i.note)+'</div>':'')+(itemNet(i)?'<div class="stk-net">⚖️ 1 '+mpEsc(i.unit||'หน่วย')+' = '+netTxt(itemNet(i),1)+'</div>':'')+'</div>'+badge+'</div>'
+      +(comp[i.companyId]?' '+mpEsc(comp[i.companyId]):'')+(isAdminView&&i.unitPrice?' · '+(+i.unitPrice).toLocaleString()+' ฿':'')+'</div>'+(i.note?'<div class="co">'+mpEsc(i.note)+'</div>':'')+(i.packQty>0?'<div class="stk-net">⚖️ 1 '+mpEsc(i.packU||'กระสอบ')+' = '+i.packQty+' '+mpEsc(i.unit||'')+'</div>':itemNet(i)?'<div class="stk-net">⚖️ 1 '+mpEsc(i.unit||'หน่วย')+' = '+netTxt(itemNet(i),1)+'</div>':'')+'</div>'+badge+'</div>'
       +'<div class="q"><div><span class="stk-f">🏠 ฟาร์ม</span> <b class="stk-fv">'+stkQ(i.qty)+'</b> '+mpEsc(i.unit||'')+'</div>'
       +'<div><span class="stk-s">🏪 บุญชู</span> <b class="stk-sv">'+(shopKnown?stkQ(x.shop):'—')+'</b> '+(shopKnown?mpEsc(i.unit||''):'')+'</div></div>'
       +'<div class="b">'+days+(i.minQty?'<span class="stk-min">ขั้นต่ำ '+i.minQty+' '+mpEsc(i.unit||'')+'</span>':'')+'<span class="btns">'+btns+'</span></div></div>';
@@ -14068,6 +14069,31 @@ function stkRetireToggle(id){
   renderStockKPI();renderStockWarn();renderStockItems();
 }
 
+// ══ #627 ซิลิเกต: กระสอบ → กก. (พี่สั่ง 23 ธ.ค. 69 เพราะใช้ครั้งละไม่กี่ กก.) ══
+//    กดครั้งเดียว · เปลี่ยนทั้งยอด ราคา และประวัติเบิก/รับเดิม ×25 (ราคา ÷25) = ต้นทุนบ่อเท่าเดิมทุกบาท · แปลงแล้วการ์ดหายเอง
+//    packQty/packU = เก็บว่า 1 กระสอบกี่ กก. ไว้โชว์ + เติมจำนวนให้ตอนรับเข้า
+function kg627Item(){const i=(D.inventoryItems||[]).find(x=>x&&String(x.name||'').trim()==='ซิลิเกต');return i&&i.unit==='กระสอบ'&&i.netU==='กก.'&&parseFloat(i.netQty)===25?i:null;}
+function kg627Render(){
+  const el=document.getElementById('sk-kg627');if(!el)return;
+  const i=APP_ROLE==='admin'&&!IS_VIP?kg627Item():null;if(!i){el.innerHTML='';return;}
+  const n=v=>(Math.round(v*100)/100).toLocaleString(),r=(l,a,b)=>'<div class="r"><span>'+l+'</span><b>'+a+' → '+b+'</b></div>';
+  el.innerHTML='<div class="kg627"><b class="t">⚖️ ซิลิเกต เปลี่ยนเป็น กก.</b>'
+    +r('🏠 ฟาร์ม',n(+i.qty||0)+' กระสอบ',n((+i.qty||0)*25)+' กก.')+r('🏪 บุญชู',n(shopQ(i))+' กระสอบ',n(shopQ(i)*25)+' กก.')
+    +r('💰 ราคา','฿'+n(+i.unitPrice||0)+'/กระสอบ','฿'+n((+i.unitPrice||0)/25)+'/กก.')
+    +'<div class="s">ประวัติเบิกเก่าเปลี่ยนให้ด้วย · ต้นทุนบ่อเท่าเดิม</div><button type="button" class="btn btn-p" onclick="kg627Go()">เปลี่ยนเป็น กก.</button></div>';
+}
+function kg627Go(){
+  const i=kg627Item();if(!i||APP_ROLE!=='admin'||IS_VIP)return;
+  if(!confirm('เปลี่ยนซิลิเกตเป็น กก. ทั้งหมด?'))return;
+  const F=25,up=(o,k)=>{if(o[k]!=null&&o[k]!==''&&!isNaN(+o[k]))o[k]=Math.round(+o[k]*F*100)/100;},dn=(o,k)=>{if(+o[k]>0)o[k]=Math.round(+o[k]/F*10000)/10000;};
+  ['qty','shopQty','minQty'].forEach(k=>up(i,k));['unitPrice','shopPrice','shopBulk','shipCost'].forEach(k=>dn(i,k));
+  i.unit='กก.';i.netQty=1;i.netU='กก.';i.packQty=F;i.packU='กระสอบ';
+  let n=0;[...(D.inventoryLog||[]),...(D.shopLog||[])].forEach(l=>{if(!l||l.itemId!==i.id||l.unit!=='กระสอบ')return;
+    ['qty','cut','balanceAfter'].forEach(k=>up(l,k));['unitCost','sellPrice','refPrice'].forEach(k=>dn(l,k));l.unit='กก.';n++;});
+  _stockCart=_stockCart.filter(c=>c.itemId!==i.id);
+  save();renderStockCart();renderStockKPI();renderStockWarn();renderStockItems();
+  showToast('บันทึกสำเร็จ','ซิลิเกตเป็น กก. แล้ว · ประวัติ '+n+' รายการ');
+}
 function saveStockItem(){
   const name=document.getElementById('sk-name').value.trim();
   if(!name){showStockMsg('item','กรุณากรอกชื่อพัสดุ','err');return;}
@@ -14159,7 +14185,7 @@ function skoBack(){const s=document.getElementById('sk-tx-pond');if(s)s.value=''
 function skoAdd(id,qty){addStockToCart(id,qty,true);}
 function skoStep(id,dir){
   const c=_stockCart.find(x=>x.cartId===id);if(!c)return;
-  const st=c.category==='equip'?1:0.5,v=Math.round(((parseFloat(c.qty)||0)+dir*st)*100)/100;
+  const st=c.category==='equip'||c.unit==='กก.'?1:0.5,v=Math.round(((parseFloat(c.qty)||0)+dir*st)*100)/100;
   c.qty=v>0?v:st;
   const inp=document.getElementById('sk-cart-qty-'+id);if(inp)inp.value=c.qty;
 }
@@ -14328,7 +14354,7 @@ function addStockToCart(itemId,qty,noFocus){   // #456 ของแนะนำ 
   const item=(D.inventoryItems||[]).find(i=>i.id===itemId);if(!item)return;
   if(!_stockCart.some(c=>c.itemId===itemId)){
     // ── ราคาขายเริ่มต้น = ราคาเงินสดจากหน้าราคาสินค้า (entry #291) — ช่องยังแก้ได้ เผื่อให้ราคายกลัง/ราคาพิเศษ ──
-    _stockCart.push({cartId:itemId,itemId,itemName:item.name,unit:item.unit,qty:qty||1,currentQty:(_stockMode==='xfer'&&_xferDir!=='toShop')?shopQ(item):item.qty,sellPrice:(parseFloat(item.shopPrice)>0?parseFloat(item.shopPrice):null),unitCost:item.unitPrice||0,category:item.category||''});
+    _stockCart.push({cartId:itemId,itemId,itemName:item.name,unit:item.unit,qty:qty||((_stockMode==='in'||_stockMode==='xfer')&&+item.packQty>0?+item.packQty:1),currentQty:(_stockMode==='xfer'&&_xferDir!=='toShop')?shopQ(item):item.qty,sellPrice:(parseFloat(item.shopPrice)>0?parseFloat(item.shopPrice):null),unitCost:item.unitPrice||0,category:item.category||''});
   }
   const srch=document.getElementById('sk-tx-search');if(srch)srch.value='';
   hideStockDrop();
@@ -14485,6 +14511,8 @@ function saveStockTxBatch(){
   const custName=mode==='sale'?(document.getElementById('sk-tx-cust')?.value||'').trim():'';
   if(mode==='out'&&!pondId){showStockMsg('tx','กรุณาเลือกบ่อปลายทางก่อนบันทึก (ไม่งั้นจะตามหาต้นทุนย้อนหลังไม่ได้)','err');return;}
   if(mode==='sale'&&!custName){showStockMsg('tx','กรุณากรอกชื่อลูกค้า/ร้านก่อนบันทึก','err');return;}
+  // #627 หน่วยถูกเปลี่ยนระหว่างที่ของค้างในตะกร้า (อีกเครื่องกดเปลี่ยนเป็น กก.) → ให้กรอกใหม่ ห้ามตัดผิดหน่วย
+  for(const c of _stockCart){const it=c.itemId&&(D.inventoryItems||[]).find(x=>x.id===c.itemId);if(it&&(it.unit||'')!==(c.unit||'')){_stockCart=_stockCart.filter(x=>x!==c);renderStockCart();showStockMsg('tx','"'+c.itemName+'" เปลี่ยนหน่วยเป็น '+it.unit+' แล้ว เลือกใหม่อีกครั้ง','err');return;}}
   for(const c of _stockCart){
     if(!c.qty||c.qty<=0){showStockMsg('tx','จำนวน "'+c.itemName+'" ต้องมากกว่า 0','err');return;}
     if(mode==='sale'&&!(c.sellPrice>0)){showStockMsg('tx','กรุณากรอกราคาขาย "'+c.itemName+'" ก่อนบันทึก','err');return;}

@@ -113,9 +113,11 @@ function findStockDrift(b, c) {
   };
   const sb = sum(b), sc = sum(c);
   const qb = new Map(((b && b.inventoryItems) || []).filter((i) => i && i.id).map((i) => [i.id, num(i.qty)]));
+  const ub = new Map(((b && b.inventoryItems) || []).filter((i) => i && i.id).map((i) => [i.id, String(i.unit || "")]));
   const out = [];
   ((c && c.inventoryItems) || []).forEach((i) => {
     if (!i || !qb.has(i.id)) return;
+    if (ub.get(i.id) !== String(i.unit || "")) return;   // #627 คืนที่เปลี่ยนหน่วย (กระสอบ→กก.) เทียบกันไม่ได้
     const d = Math.round((num(i.qty) - qb.get(i.id) - ((sc.get(i.id) || 0) - (sb.get(i.id) || 0))) * 100) / 100;
     if (Math.abs(d) >= 0.1) out.push({n: String(i.name || ""), u: String(i.unit || ""), d});
   });
