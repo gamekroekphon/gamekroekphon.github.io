@@ -5878,7 +5878,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 621;
+const APP_BUILD = 622;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -6634,19 +6634,19 @@ function syncBar(st){
 // ④ แถว "วันนี้" หน้าเข้าสู่ระบบ — เวลาสูบน้ำ (ตารางน้ำในโค้ด) + อากาศ (open-meteo) + วันพระ เท่านั้น · ช่วงสูบวันนี้ผ่านหมดแล้ว = โชว์ของพรุ่งนี้
 function lgToday(){
   const el=document.getElementById('lg-today');if(!el)return;
-  const rows=[];
+  const rows=[];   // #626 ลำดับที่พี่สั่ง: วันพระ/วันโกน → ระดับน้ำ → สูบน้ำ → ฝน
+  try{const w=wanphraInfo(new Date());if(w==='phra'||w==='kon2')rows.push(['วันนี้',w==='phra'?'วันพระ':'วันโกน · พรุ่งนี้วันพระ']);}catch(e){}
   try{
     const td=today(),tm=addDaysStr(td,1),now=Date.now(),has=ds=>!!(_TH[ds]||TIDE_TABLE[ds]);
     let ws=has(td)?tidePumpWindows(td).filter(w=>w.e>now):[],lbl='วันนี้';
     if(!ws.length&&has(tm)){ws=tidePumpWindows(tm);lbl='พรุ่งนี้';}
-    if(ws.length)rows.push(['สูบน้ำ'+lbl,ws.map(w=>tideHM(w.s)+'–'+tideHM(w.e)).join(' · ')]);
-    else lbl='วันนี้';
+    if(!ws.length)lbl='วันนี้';
     const t=TIDE_TABLE[lbl==='วันนี้'?td:tm];   // #623 ระดับน้ำของวันเดียวกับแถวสูบน้ำ · ไม่มีตาราง = ไม่โชว์
     if(t&&t.hiV!=null&&t.loV!=null)rows.push(['น้ำ'+lbl,'สูงสุด '+t.hiV.toFixed(1)+' · ต่ำสุด '+t.loV.toFixed(1)+' ม.']);
+    if(ws.length)rows.push(['สูบน้ำ'+lbl,ws.map(w=>tideHM(w.s)+'–'+tideHM(w.e)).join(' · ')]);
   }catch(e){}
   const d=_wxDaily;
   if(d&&d.time&&d.weathercode)rows.push([wmoDesc(d.weathercode[0]),(/^ฝน/.test(wmoDesc(d.weathercode[0]))?'':'ฝน ')+Math.round(d.precipitation_sum[0])+' มม.']);
-  try{const w=wanphraInfo(new Date());if(w==='phra'||w==='kon2')rows.push([w==='phra'?'วันนี้':'พรุ่งนี้','วันพระ']);}catch(e){}
   el.hidden=!rows.length;
   el.innerHTML=rows.map(r=>'<div class="r"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('');
 }
