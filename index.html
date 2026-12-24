@@ -431,6 +431,9 @@ body.role-admin .side-nav .sn-link.admin-only{display:block!important}
 .fcx-chip small{font-weight:600;font-size:calc(12.5px * var(--ui-scale))}
 .fcx-chip.on{background:var(--tx);border-color:var(--tx);color:var(--sf)}
 .fcx-chip.dim{border-style:dashed}
+.sk-gb{display:inline-flex;align-items:center;gap:5px;flex:none}.sk-gb input.sk-cart-qty{width:92px!important;height:44px;font-size:calc(18px * var(--ui-scale));font-weight:700;-moz-appearance:textfield;appearance:textfield}.sk-gb input::-webkit-inner-spin-button{display:none}.sk-gb i{font-style:normal;font-weight:600;font-size:calc(14px * var(--ui-scale));color:var(--tx);min-width:32px}
+.sk-gs{display:block;font-size:calc(13px * var(--ui-scale));font-weight:600;color:var(--tx)}#skp-tx.sko-on .sk-cart-item:has(.sk-via){flex-wrap:wrap}
+.sk-via{order:9;flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}.sk-via button{min-height:44px;border-radius:10px;border:1.5px solid var(--bd);background:var(--sf);font:inherit;font-size:calc(14.5px * var(--ui-scale));font-weight:600;color:var(--tx);cursor:pointer}.sk-via button.on{background:var(--pl);border-color:var(--p);box-shadow:0 0 0 1px var(--p);font-weight:700}
 .kg627{border:1.5px solid var(--p);border-radius:14px;padding:12px 14px;margin-bottom:12px;background:var(--sf);max-width:520px}.kg627 .t{display:block;font-size:calc(16px * var(--ui-scale));margin-bottom:6px}.kg627 .r{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.kg627 .s{margin:6px 0 10px;font-size:calc(13.5px * var(--ui-scale))}.kg627 .btn{width:100%;min-height:46px}
 .fcx-cal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .fcx-cal .date-hint{display:none}   /* ป้าย พ.ศ. อัตโนมัติของช่องวันที่ — ปุ่มนี้โชว์วันที่เองใน #fc-cal-t แล้ว */
@@ -5944,7 +5947,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 624;
+const APP_BUILD = 625;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -13765,12 +13768,12 @@ const LU_MET=[['hepatoYellow','ตับ เหลือง',1],['hepatoGreen','
 function luVal(r,k){const v=r&&r[k];if(v===''||v==null)return null;const n=parseFloat(v);return isFinite(n)?n:null;}
 function luIntervals(pondFilter){
   const items=Object.fromEntries((D.inventoryItems||[]).map(i=>[i.id,i]));
-  const use={};(D.inventoryLog||[]).forEach(l=>{if(!l||l.type!=='out'||!l.pondId)return;const it=items[l.itemId];if(!it||!LU_CATS.includes(it.category))return;(use[l.pondId]=use[l.pondId]||[]).push({l,cat:it.category});});
+  const use={};(D.inventoryLog||[]).forEach(l=>{if(!l||l.type!=='out'||!l.pondId)return;const it=items[l.itemId];if(!it||!LU_CATS.includes(it.category))return;(use[l.pondId]=use[l.pondId]||[]).push({l,cat:mxCat(l,it),n:mxNm(l,it,l.itemName||'-')});});
   const out=[];
   (D.ponds||[]).forEach(p=>{if(pondFilter&&p.id!==pondFilter)return;
     const labs=labMainOnly((p.labResults||[]).concat(...(p.cropHistory||[]).map(c=>c&&c.labResults||[]))).filter(r=>r&&r.date).sort((a,b)=>a.date.localeCompare(b.date));
     for(let i=1;i<labs.length;i++){const a=labs[i-1],b=labs[i],g=dDiff(a.date,b.date);if(!(g>0&&g<=LU_MAX_GAP))continue;
-      const q={};(use[p.id]||[]).forEach(({l,cat})=>{if(l.date>=a.date&&l.date<b.date){const k=l.itemName||'-';const x=q[k]=q[k]||{name:k,cat,qty:0,unit:l.unit||''};x.qty+=parseFloat(l.qty)||0;}});
+      const q={};(use[p.id]||[]).forEach(({l,cat,n})=>{if(l.date>=a.date&&l.date<b.date){const k=n;const x=q[k]=q[k]||{name:k,cat,qty:0,unit:l.unit||''};x.qty+=parseFloat(l.qty)||0;}});
       out.push({pond:p.name,pondId:p.id,a,b,gap:g,use:Object.values(q).sort((x,y)=>y.qty-x.qty)});}
   });
   return out;
@@ -14247,7 +14250,50 @@ function skoShort(d){return fD(d).replace(/\s\d{2}$/,'');}
 function skoSetDate(d){const e=document.getElementById('sk-tx-date');if(e&&d)e.value=d;renderSko();}
 function skoPick(id){const s=document.getElementById('sk-tx-pond');if(s)s.value=id;renderSko();window.scrollTo(0,0);}
 function skoBack(){const s=document.getElementById('sk-tx-pond');if(s)s.value='';renderSko();}
-function skoAdd(id,qty){addStockToCart(id,qty,true);}
+// ══ #628 เบิกเป็นกรัม (พี่สั่ง 23 ธ.ค. 69) ══
+//    ของผสมอาหาร (probioOral/chemOral ที่มีน้ำหนักต่อหน่วย) + ไบโอทริม = พิมพ์กรัมที่ชั่ง แอปหารเป็นหน่วยสต็อกให้ (ทศนิยม 2 ตำแหน่ง) · ของอื่นเบิกเป็นถุงเหมือนเดิม
+//    ไบโอติก = ใช้ได้ 2 แบบ ต้องเลือก: via 'feed' ผสมกิน (กรัม) · 'water' ลงน้ำ (ถุง) · log เก็บ g (กรัมที่พิมพ์) + via
+const SK_G_ALSO=/^ไบโอทริม/,SK_DUAL=/^ไบโอติก/;
+function skDual(it){return !!it&&it.category==='probioWater'&&SK_DUAL.test(it.name||'')&&!!itemNet(it);}
+function skGram(it,via){return !!it&&!!itemNet(it)&&(via==='feed'||it.category==='probioOral'||it.category==='chemOral'||SK_G_ALSO.test(it.name||''));}
+function skGT(g,n){return(Math.round(g*10)/10).toLocaleString('en-US')+(n&&n.liq?' มล.':' ก.');}
+function mxCat(l,it){const c=(it&&it.category)||'';return l&&l.via==='feed'&&c==='probioWater'?'probioOral':c;}
+function mxNm(l,it,n){return l&&l.via==='feed'&&it&&it.category==='probioWater'?n+' (ผสมกิน)':n;}
+function skQT(x,it){return skGram(it,x.via)?skGT(x.g,itemNet(it)):''+Math.round(x.q*100)/100;}   // ข้อความจำนวนบนปุ่ม/แถบเขียว
+function skVN(x,n){return n+(x.via==='feed'?' ผสมกิน':x.via==='water'?' ลงน้ำ':'');}
+function skItem(c){return c&&c.itemId?eqItemMap()[c.itemId]:null;}
+function skCartG(c){return _stockMode==='out'&&skGram(skItem(c),c.via);}
+function skSetG(cartId,v){
+  const c=_stockCart.find(x=>x.cartId===cartId),n=itemNet(skItem(c));if(!c||!n)return;
+  c.g=Math.max(0,parseFloat(v)||0);c.qty=Math.round(c.g/n.v*100)/100;
+  const e=document.getElementById('sk-g-'+cartId);if(e)e.textContent=skGSub(c);
+}
+function skGSub(c){
+  if(c.g>0)return'= '+c.qty+' '+c.unit;
+  const d=skoDate(),p=skoPond(),it=skItem(c),L=skoOuts().filter(l=>l.pondId===p&&l.itemId===c.itemId&&l.date<d&&(l.via||'')===(c.via||'')),x=L.map(l=>l.date).sort().pop();
+  return x?'รอบก่อน '+skGT(skoSum(L.filter(l=>l.date===x))[0].g,itemNet(it)):'ใส่กรัมที่ชั่ง';
+}
+function skVia(cartId,via){
+  const c=_stockCart.find(x=>x.cartId===cartId);if(!c||c.via===via)return;
+  if(_stockCart.some(x=>x!==c&&x.itemId===c.itemId&&x.via===via)){showToast('มีอยู่แล้ว',skVN({via},c.itemName));return;}
+  c.via=via;c.g=0;c.qty=via==='feed'?0:1;renderStockCart();
+}
+function skViaBtns(c){
+  if(_stockMode!=='out'||!skDual(skItem(c)))return'';
+  const b=(v,t)=>'<button type="button" class="'+(c.via===v?'on':'')+'" aria-pressed="'+(c.via===v)+'" onclick="skVia(\''+c.cartId+'\',\''+v+'\')">'+t+'</button>';
+  return'<div class="sk-via">'+b('feed','🥣 ผสมกิน')+b('water','💧 ลงน้ำ')+'</div>';
+}
+function skGramBox(c){
+  return'<span class="sk-gb"><input type="number" id="sk-cart-qty-'+c.cartId+'" class="fi sk-cart-qty" min="0" step="any" value="'+(c.g||'')+'" inputmode="decimal" aria-label="กรัม '+mpEsc(c.itemName)+'" oninput="skSetG(\''+c.cartId+'\',this.value)"><i>'+(itemNet(skItem(c)).liq?'มล.':'กรัม')+'</i></span>';
+}
+function skCartBad(c){   // เช็กก่อนบันทึก · คืนข้อความ = ห้ามบันทึก
+  if(_stockMode!=='out')return'';
+  if(skDual(skItem(c))&&!c.via)return'เลือก ผสมกิน หรือ ลงน้ำ ของ "'+c.itemName+'" ก่อน';
+  if(skCartG(c)&&c.g>0&&c.g<10)return c.itemName+' '+skGT(c.g,itemNet(skItem(c)))+' น้อยไป ใส่เป็นกรัมที่ชั่ง';   // เผลอพิมพ์เป็นถุง
+  if(skCartG(c)&&!(c.qty>0))return'ใส่กรัมของ "'+c.itemName+'" ก่อน';
+  return'';
+}
+function skoAdd(id,qty,via){addStockToCart(id,qty,true,via);}
 function skoStep(id,dir){
   const c=_stockCart.find(x=>x.cartId===id);if(!c)return;
   const st=c.category==='equip'||c.unit==='กก.'?1:0.5,v=Math.round(((parseFloat(c.qty)||0)+dir*st)*100)/100;
@@ -14255,7 +14301,7 @@ function skoStep(id,dir){
   const inp=document.getElementById('sk-cart-qty-'+id);if(inp)inp.value=c.qty;
 }
 function skoShr(){return _stockMode==='shared'&&_extTab==='stock';}   // #459 อุปกรณ์นอก › จากสต็อก ใช้หน้าตาเดียวกับเบิกลงบ่อ
-function skoSum(ls){const m={};ls.forEach(l=>{const o=m[l.itemId]=m[l.itemId]||{id:l.itemId,name:l.itemName,unit:l.unit||'',q:0};o.q+=parseFloat(l.qty)||0;});return Object.values(m);}
+function skoSum(ls){const m={},I=eqItemMap();ls.forEach(l=>{const k=l.itemId+(l.via||''),o=m[k]=m[k]||{id:l.itemId,name:l.itemName,unit:l.unit||'',q:0,g:0,via:l.via||''},q=parseFloat(l.qty)||0,n=itemNet(I[l.itemId]);o.q+=q;o.g+=l.g>0?l.g:n?q*n.v:0;});return Object.values(m);}
 // #462 คอม (เมาส์): คลิกช่องวันที่ Chrome/Edge เปิดปฏิทินแค่ตอนกดไอคอน ซึ่งเราซ่อนไว้ → เรียก showPicker เอง · จอสัมผัสใช้ของเครื่องเหมือนเดิม
 function skoOpenDate(e){const i=e&&e.currentTarget;if(!i||!i.showPicker||!matchMedia('(pointer:fine)').matches)return;e.preventDefault();try{i.showPicker();}catch(x){}}
 function skoDays(d,lbl){
@@ -14304,7 +14350,7 @@ function renderSko(){
       +(rest.length?'<details class="sko-rest"'+(restDone?' open':'')+'><summary>บ่อว่าง / เตรียมบ่อ '+rest.length+' บ่อ</summary><div class="sko-ps">'+rest.map(pb).join('')+'</div></details>':'');
     return;
   }
-  const p=pond(pid),items=eqItemMap(),inCart=new Set(_stockCart.map(c=>c.itemId));
+  const p=pond(pid),items=eqItemMap(),inCart=new Set(_stockCart.map(c=>skDual(items[c.itemId])?'':c.itemId)),inV=(id,v)=>_stockCart.some(c=>c.itemId===id&&c.via===v);
   const can=id=>{const i=items[id];return i&&!stkRetired(i)&&(i.qty||0)>0&&!inCart.has(id);};
   const mine=outs.filter(l=>l.pondId===pid);
   const lastD=mine.filter(l=>l.date<d).map(l=>l.date).sort().pop();
@@ -14312,14 +14358,15 @@ function renderSko(){
   const q2=v=>Math.round(v*100)/100;
   const already=sumBy(mine.filter(l=>l.date===d));
   const prev=lastD?sumBy(mine.filter(l=>l.date===lastD)):[];
-  const prevShow=prev.filter(x=>can(x.id)).slice(0,10),seen=new Set(prev.map(x=>x.id));
+  const prevShow=prev.filter(x=>can(x.id)&&!(skDual(items[x.id])&&!x.via)&&!(x.via?inV(x.id,x.via):_stockCart.some(c=>c.itemId===x.id))).slice(0,10),seen=new Set(prev.map(x=>x.id));
   // ใช้บ่อยของ "บ่อนี้" 30 วันล่าสุด (พี่สั่ง — แต่ละบ่อไม่เหมือนกัน) · ไม่พอ 8 ตัว (บ่อใหม่) เติมจากทั้งฟาร์ม
   const from=addDaysStr(td,-30),count=ls=>{const m={};ls.forEach(l=>{if(l.date>=from&&can(l.itemId)&&!seen.has(l.itemId))m[l.itemId]=(m[l.itemId]||0)+1;});return Object.keys(m).sort((x,y)=>m[y]-m[x]);};
-  const mineTop=count(mine),top=mineTop.concat(count(outs).filter(id=>!mineTop.includes(id))).slice(0,8);
+  const mineTop=count(mine),top=mineTop.concat(count(outs).filter(id=>!mineTop.includes(id))).filter(id=>!skDual(items[id])).slice(0,8);
+  const dual=[...new Set(outs.filter(l=>l.date>=from&&skDual(items[l.itemId])).map(l=>l.itemId))].filter(can).flatMap(id=>['feed','water'].map(via=>({id,via}))).filter(x=>!inV(x.id,x.via)&&!prevShow.some(y=>y.id===x.id&&y.via===x.via));   // #628 ไบโอติก = 2 ปุ่ม
   el.innerHTML='<div class="sko-sel"><div><b>'+mpEsc(p?p.name:'')+'</b>'+(p&&clsNoShrimp(pondStatusOv(p))?' · เตรียมบ่อ':'')+' · '+mpEsc(fD(d))+'</div><button type="button" onclick="skoBack()">เปลี่ยนบ่อ</button></div>'
-    +(already.length?'<div class="sko-done">✓ '+mpEsc(skoShort(d))+' บ่อนี้เบิกแล้ว: '+already.map(x=>mpEsc(x.name)+' '+q2(x.q)).join(' · ')+'</div>':'')
-    +(prevShow.length?'<div class="sko-l">รอบก่อนบ่อนี้ใช้<span>'+mpEsc(skoShort(lastD))+' · แตะเพื่อเพิ่ม</span></div><div class="sko-cs y">'+prevShow.map(x=>'<button type="button" onclick="skoAdd('+Q+x.id+Q+','+q2(x.q)+')">'+mpEsc(x.name)+' '+q2(x.q)+'</button>').join('')+'</div>':'')
-    +(top.length?'<div class="sko-l">ใช้บ่อย</div><div class="sko-cs">'+top.map(id=>'<button type="button" onclick="skoAdd('+Q+id+Q+')">'+mpEsc(items[id].name)+'</button>').join('')+'</div>':'');
+    +(already.length?'<div class="sko-done">✓ '+mpEsc(skoShort(d))+' บ่อนี้เบิกแล้ว: '+already.map(x=>mpEsc(skVN(x,x.name))+' '+skQT(x,items[x.id])).join(' · ')+'</div>':'')
+    +(prevShow.length?'<div class="sko-l">รอบก่อนบ่อนี้ใช้<span>'+mpEsc(skoShort(lastD))+' · แตะเพื่อเพิ่ม</span></div><div class="sko-cs y">'+prevShow.map(x=>'<button type="button" onclick="skoAdd('+Q+x.id+Q+','+q2(x.q)+','+Q+x.via+Q+')">'+mpEsc(skVN(x,x.name))+' '+skQT(x,items[x.id])+'</button>').join('')+'</div>':'')
+    +(top.length||dual.length?'<div class="sko-l">ใช้บ่อย</div><div class="sko-cs">'+dual.map(x=>'<button type="button" onclick="skoAdd('+Q+x.id+Q+',0,'+Q+x.via+Q+')">'+mpEsc(skVN(x,items[x.id].name))+'</button>').join('')+top.map(id=>'<button type="button" onclick="skoAdd('+Q+id+Q+')">'+mpEsc(items[id].name)+'</button>').join('')+'</div>':'');
 }
 // ป้ายใกล้หมด (staff) — ตัวเลขชุดเดียวกับ renderStockWarn · กดกางรายละเอียด
 function skLowToggle(){document.getElementById('sec-stock')?.classList.toggle('sk-low-open');}
@@ -14415,11 +14462,13 @@ function filterStockSearch(){
 }
 
 // ── cartId: ตัวระบุแถวในตะกร้าที่ไม่ซ้ำเสมอ (สินค้าจากแคตตาล็อกใช้ itemId ตรงๆ, สินค้าที่พิมพ์เอง/ไม่มีในสต็อกไม่มี itemId เลยต้องมีตัวระบุแยกให้แก้ไข/ลบแถวได้ถูกต้อง) ──
-function addStockToCart(itemId,qty,noFocus){   // #456 ของแนะนำ = ไม่เด้งแป้น · ใส่จำนวนรอบก่อนให้
+function addStockToCart(itemId,qty,noFocus,via){   // #456 ของแนะนำ = ไม่เด้งแป้น · ใส่จำนวนรอบก่อนให้
   const item=(D.inventoryItems||[]).find(i=>i.id===itemId);if(!item)return;
-  if(!_stockCart.some(c=>c.itemId===itemId)){
+  const dual=_stockMode==='out'&&skDual(item),cid=dual&&via?itemId+'_'+via:itemId;   // #628
+  if(!_stockCart.some(c=>dual?c.itemId===itemId&&(c.via||'')===(via||''):c.itemId===itemId)){
     // ── ราคาขายเริ่มต้น = ราคาเงินสดจากหน้าราคาสินค้า (entry #291) — ช่องยังแก้ได้ เผื่อให้ราคายกลัง/ราคาพิเศษ ──
-    _stockCart.push({cartId:itemId,itemId,itemName:item.name,unit:item.unit,qty:qty||((_stockMode==='in'||_stockMode==='xfer')&&+item.packQty>0?+item.packQty:1),currentQty:(_stockMode==='xfer'&&_xferDir!=='toShop')?shopQ(item):item.qty,sellPrice:(parseFloat(item.shopPrice)>0?parseFloat(item.shopPrice):null),unitCost:item.unitPrice||0,category:item.category||''});
+    _stockCart.push({cartId:_stockCart.some(c=>c.cartId===cid)?cid+'_'+Date.now():cid,...(dual&&via?{via}:{}),itemId,itemName:item.name,unit:item.unit,qty:qty||((_stockMode==='in'||_stockMode==='xfer')&&+item.packQty>0?+item.packQty:1),currentQty:(_stockMode==='xfer'&&_xferDir!=='toShop')?shopQ(item):item.qty,sellPrice:(parseFloat(item.shopPrice)>0?parseFloat(item.shopPrice):null),unitCost:item.unitPrice||0,category:item.category||''});
+    const nc=_stockCart[_stockCart.length-1];if(skCartG(nc)){nc.g=0;nc.qty=0;}   // กรัม = ชั่งใหม่ทุกครั้ง ไม่ใส่เลขรอบก่อนให้
   }
   const srch=document.getElementById('sk-tx-search');if(srch)srch.value='';
   hideStockDrop();
@@ -14558,8 +14607,8 @@ function renderStockCart(){
   list.innerHTML=skLimeWarn()+_stockCart.map(c=>`
     <div class="sk-cart-item">
       ${isShared?`<span class="ceo-cat-dot" style="background:${CEO_CAT_DOT[c.category]||'var(--tx3)'}"></span>`:''}
-      <span class="sk-cart-name">${c.itemName}${(_stockMode==='xfer'&&_xferDir!=='toShop'&&APP_ROLE==='admin'&&itemUseOnArrival((D.inventoryItems||[]).find(x=>x.id===c.itemId)))?' <span class="sk-useon-tag">🧪 ใช้เลย ไม่เข้าสต็อก</span>':''}${c.manual?' <span style="font-size:var(--fs10);font-weight:700;color:var(--p)">(ซื้อข้างนอก)</span>':''}${(()=>{const it=(D.inventoryItems||[]).find(x=>x.id===c.itemId);const pl=itemPropsLine(it,70);return pl?`<div style="font-size:var(--fs10);color:var(--tx3);font-weight:400;line-height:1.5;margin-top:1px">${pl}</div>`:'';})()}</span>
-      ${c.manual?`<span class="sk-cart-price-lbl" style="font-weight:700;color:var(--tx)">฿${(c.unitCost||0).toLocaleString()}</span>`:isOut?`<span class="sko-q"><button type="button" aria-label="ลด" onclick="skoStep('${c.cartId}',-1)">−</button><input type="number" id="sk-cart-qty-${c.cartId}" class="fi sk-cart-qty" min="0.01" step="any" value="${c.qty}" inputmode="decimal" aria-label="จำนวน ${c.itemName}" onchange="updateCartQty('${c.cartId}',this.value)"><button type="button" aria-label="เพิ่ม" onclick="skoStep('${c.cartId}',1)">+</button></span><span class="sk-cart-unit">${c.unit}</span>`:`<span class="sk-cart-unit">${c.unit}</span>
+      <span class="sk-cart-name">${c.itemName}${(_stockMode==='xfer'&&_xferDir!=='toShop'&&APP_ROLE==='admin'&&itemUseOnArrival((D.inventoryItems||[]).find(x=>x.id===c.itemId)))?' <span class="sk-useon-tag">🧪 ใช้เลย ไม่เข้าสต็อก</span>':''}${c.manual?' <span style="font-size:var(--fs10);font-weight:700;color:var(--p)">(ซื้อข้างนอก)</span>':''}${(()=>{const it=(D.inventoryItems||[]).find(x=>x.id===c.itemId);const pl=itemPropsLine(it,70);return pl?`<div style="font-size:var(--fs10);color:var(--tx3);font-weight:400;line-height:1.5;margin-top:1px">${pl}</div>`:'';})()}${skCartG(c)?`<b class="sk-gs" id="sk-g-${c.cartId}">${skGSub(c)}</b>`:''}</span>${skViaBtns(c)}
+      ${_stockMode==='out'&&skDual(skItem(c))&&!c.via?'':skCartG(c)?skGramBox(c):c.manual?`<span class="sk-cart-price-lbl" style="font-weight:700;color:var(--tx)">฿${(c.unitCost||0).toLocaleString()}</span>`:isOut?`<span class="sko-q"><button type="button" aria-label="ลด" onclick="skoStep('${c.cartId}',-1)">−</button><input type="number" id="sk-cart-qty-${c.cartId}" class="fi sk-cart-qty" min="0.01" step="any" value="${c.qty}" inputmode="decimal" aria-label="จำนวน ${c.itemName}" onchange="updateCartQty('${c.cartId}',this.value)"><button type="button" aria-label="เพิ่ม" onclick="skoStep('${c.cartId}',1)">+</button></span><span class="sk-cart-unit">${c.unit}</span>`:`<span class="sk-cart-unit">${c.unit}</span>
       <input type="number" id="sk-cart-qty-${c.cartId}" class="fi sk-cart-qty" min="0.01" step="any" value="${c.qty}" inputmode="decimal" onchange="updateCartQty('${c.cartId}',this.value)">`}
       ${isSale?`<input type="number" id="sk-cart-price-${c.cartId}" class="fi sk-cart-price" min="0" step="any" value="${c.sellPrice!=null?c.sellPrice:''}" placeholder="ราคา" inputmode="decimal" title="ราคาขาย/หน่วย" onchange="updateCartPrice('${c.cartId}',this.value)"><span class="sk-cart-price-lbl">฿/${c.unit}</span>`:''}
       ${isShared&&!c.manual&&APP_ROLE==='admin'?`<span class="sk-cart-price-lbl">฿${c.unitCost.toLocaleString()}/${c.unit}</span>`:''}
@@ -14579,6 +14628,8 @@ function saveStockTxBatch(){
   // #627 หน่วยถูกเปลี่ยนระหว่างที่ของค้างในตะกร้า (อีกเครื่องกดเปลี่ยนเป็น กก.) → ให้กรอกใหม่ ห้ามตัดผิดหน่วย
   for(const c of _stockCart){const it=c.itemId&&(D.inventoryItems||[]).find(x=>x.id===c.itemId);if(it&&(it.unit||'')!==(c.unit||'')){_stockCart=_stockCart.filter(x=>x!==c);renderStockCart();showStockMsg('tx','"'+c.itemName+'" เปลี่ยนหน่วยเป็น '+it.unit+' แล้ว เลือกใหม่อีกครั้ง','err');return;}}
   for(const c of _stockCart){
+    const bad=skCartBad(c);if(bad){showStockMsg('tx',bad,'err');return;}   // #628
+    if(skCartG(c)&&(c.g<50||c.g>5000)&&!confirm(c.itemName+' '+skGT(c.g,itemNet(skItem(c)))+' ใช่ไหม?'))return;
     if(!c.qty||c.qty<=0){showStockMsg('tx','จำนวน "'+c.itemName+'" ต้องมากกว่า 0','err');return;}
     if(mode==='sale'&&!(c.sellPrice>0)){showStockMsg('tx','กรุณากรอกราคาขาย "'+c.itemName+'" ก่อนบันทึก','err');return;}
     if(mode==='shared'&&!(c.unitCost>0)){showStockMsg('tx','กรุณากรอกราคาต่อหน่วยของ "'+c.itemName+'" ก่อนบันทึก','err');return;}
@@ -14659,6 +14710,7 @@ function saveStockTxBatch(){
     }
     // ── เบิกเข้าบ่อ: ล็อกราคาต่อหน่วย ณ ตอนกดบันทึก (entry #298) — แก้ราคาสินค้าทีหลัง ต้นทุนบ่อไม่เปลี่ยนย้อนหลัง ──
     if(mode==='out'&&parseFloat(item.unitPrice)>0)entry.unitCost=parseFloat(item.unitPrice);
+    if(mode==='out'){if(skCartG(c))entry.g=c.g;if(c.via)entry.via=c.via;}   // #628
     D.inventoryLog.push(entry);
     saved.push(c.itemName);
   }
@@ -14819,7 +14871,7 @@ function renderStockOutLog(resetLimit){
     if(pp){cropFrom=pondCostStartDate(pp,pp.startDate||today());cropSel.options[0].text='รอบนี้'+(cropFrom?' · ตั้งแต่ '+fD(cropFrom):'');}
     if(!pp||cropSel.value!=='cur')cropFrom=null;}
   if(cropFrom)logs=logs.filter(l=>l.date&&l.date>=cropFrom);
-  if(cat)logs=logs.filter(l=>{const it=itemMap[l.itemId];return it&&it.category===cat;});
+  if(cat)logs=logs.filter(l=>{const it=itemMap[l.itemId];return it&&mxCat(l,it)===cat;});
   const month=histMonthFill(document.getElementById('skl-out-month'),logs.map(l=>l.date));
   if(month)logs=logs.filter(l=>l.date&&l.date.startsWith(month));
   logs=logs.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
@@ -14829,14 +14881,14 @@ function renderStockOutLog(resetLimit){
   tbl.innerHTML=`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>วันที่</th><th>บ่อ</th><th>หมวด</th><th>รายการ</th><th style="text-align:right">จำนวน</th><th>หมายเหตุ</th><th>ผู้บันทึก</th><th></th></tr></thead><tbody>${
     shown.map(l=>{
       const it=itemMap[l.itemId];
-      const catLbl=STOCK_CAT_LABEL[it?.category]||'-';
-      const catCss=STOCK_CAT_CSS[it?.category]||'';
+      const catLbl=STOCK_CAT_LABEL[mxCat(l,it)]||'-';
+      const catCss=STOCK_CAT_CSS[mxCat(l,it)]||'';
       return `<tr>
         <td>${fD(l.date)}</td>
         <td><span class="badge b-info">${pondMap[l.pondId]||l.pondId||'-'}</span></td>
         <td><span class="badge ${catCss}">${catLbl}</span></td>
-        <td>${l.itemName||'-'}</td>
-        <td style="text-align:right">${l.qty} ${l.unit||''}</td>
+        <td>${mxNm(l,it,l.itemName||'-')}</td>
+        <td style="text-align:right">${l.g>0?'<b>'+skGT(l.g,itemNet(it))+'</b><br>= ':''}${l.qty} ${l.unit||''}</td>
         <td style="font-size:calc(12px * var(--ui-scale));color:var(--tx2)">${mpEsc(l.note||'')}</td>
         <td style="font-size:calc(12px * var(--ui-scale));color:var(--tx2)">${mpEsc(l.by||'-')}</td>
         <td><button class="btn-sm btn-del" onclick="deleteStockLog('${l.id}')">🗑️</button></td>
@@ -18298,7 +18350,7 @@ function pondStockRows(p,from,to){
   const items=eqItemMap(),fdRef=new Set();
   [p,...(p.cropHistory||[])].forEach(c=>((c&&c.feedLog)||[]).forEach(r=>{if(r&&r.stockLogId)fdRef.add(r.stockLogId);feedMixLogIds(r).forEach(x=>fdRef.add(x));}));
   return(D.inventoryLog||[]).filter(l=>l&&l.type==='out'&&l.pondId===p.id&&l.date>=from&&l.date<=to&&!(String(l.id).startsWith('sl_fd_')&&!fdRef.has(l.id)))
-    .map(l=>{const it=items[l.itemId];return{net:it&&it.category!=='feed'?netOfLog(l,it):null,date:l.date,name:l.itemName||(it&&it.name)||'-',unit:l.unit||(it&&it.unit)||'',qty:parseFloat(l.qty)||0,cat:(it&&it.category)||''};});
+    .map(l=>{const it=items[l.itemId];return{net:it&&it.category!=='feed'?netOfLog(l,it):null,date:l.date,name:mxNm(l,it,l.itemName||(it&&it.name)||'-'),unit:l.unit||(it&&it.unit)||'',qty:parseFloat(l.qty)||0,cat:mxCat(l,it)};});
 }
 function openPondStock(pid){_pstPond=pid;_pstView='day';_pstPer='crop';_pstCat='';renderPondStock();document.getElementById('pondStockModal').classList.add('on');}
 function closePondStock(){document.getElementById('pondStockModal').classList.remove('on');}
@@ -24982,7 +25034,7 @@ function getStockItemsForPond(pondId,startDate,endDate){
       const ch=item?.category==='equip'?equipLogCharge(l):null;   // #447 หลัง 1 พ.ย. = คิดเฉพาะส่วนที่เกินของเก่า
       const nc=ch!=null?ch<=0:(item?.category==='equip'&&equipNoCost(pondId,l.date));   // อุปกรณ์ = 0 บาท (#362)
       const pr=locked>0?locked:(item?.unitPrice||0),q0=parseFloat(l.qty)||0;
-      const row=(q,free)=>({itemId:l.itemId,net:netOfLog(l,item),name:l.itemName||item?.name||'-',curName:item?.name||'',category:item?.category||'',date:l.date,qty:q,unit:l.unit||item?.unit||'',unitPrice:free?0:pr,refPrice:pr,locked:locked>0,noCost:free});
+      const row=(q,free)=>({itemId:l.itemId,net:netOfLog(l,item),name:mxNm(l,item,l.itemName||item?.name||'-'),curName:mxNm(l,item,item?.name||''),category:mxCat(l,item),date:l.date,qty:q,unit:l.unit||item?.unit||'',unitPrice:free?0:pr,refPrice:pr,locked:locked>0,noCost:free});
       if(ch!=null&&ch>0&&ch<q0)return[row(Math.round((q0-ch)*100)/100,true),row(ch,false)];   // #447 เบิกคาบเกี่ยว = แถวของเก่า (ฟรี) + แถวของใหม่ (คิดเงิน)
       return[row(l.qty||0,nc)];
     })
