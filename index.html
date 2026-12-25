@@ -5947,7 +5947,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 625;
+const APP_BUILD = 626;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -21124,14 +21124,14 @@ function deleteMortality(pid,id){
   save();renderMtRows();renderMtSummary();populateMtFilter();renderMtTable();
 }
 // ===== LAB RESULTS =====
-// ══════ ผลล่าสุดทุกบ่อ (entry #389 พี่สั่ง 8 ต.ค. 69) — บ่อที่มีกุ้งบ่อละแถว · เรียงตรวจนานสุดก่อน · เกิน LAB_DUE_DAYS = ถึงคิว
+// ══════ ผลล่าสุดทุกบ่อ (entry #389 พี่สั่ง 8 ต.ค. 69) — บ่อที่มีกุ้งบ่อละแถว · เรียงตรวจล่าสุดก่อน (#633) · เกิน LAB_DUE_DAYS = ถึงคิว
 //    เชื้อเขียว/เหลือง ทั้งในน้ำและในตับ (พี่บอก "ที่ทำมาไม่ครบ") · ค่าเชื้อแสดงแบบยกกำลัง (sciNum ตัวเดียวกับประวัติ) · สีตาม classifyOv · ลูกศร EHP ตัวอ่อน = เทียบครั้งก่อน · กดแถว = เปิดประวัติบ่อนั้น
 const LAB_DUE_DAYS=7;
 function renderLabAll(){
   const el=document.getElementById('lb-all');if(!el)return;
   const t=today();
   const rows=wqfeedActivePonds().map(p=>{const L=sortLogArr('labResults',labMainOnly(p.labResults));const l=L[L.length-1]||null,pv=L[L.length-2]||null;return{p,l,pv,ago:l?dDiff(l.date,t):null};})
-    .sort((a,b)=>(b.ago==null?1e9:b.ago)-(a.ago==null?1e9:a.ago)||String(a.p.name).localeCompare(String(b.p.name),'th',{numeric:true}));
+    .sort((a,b)=>(a.ago==null?1e9:a.ago)-(b.ago==null?1e9:b.ago)||String(a.p.name).localeCompare(String(b.p.name),'th',{numeric:true}));   // #633 พี่สั่ง 25 ธ.ค. 69: ตรวจล่าสุดอยู่บนสุด · ยังไม่เคยตรวจ = ล่างสุด (บ่อที่ถึงกำหนดดูจากป้ายหัวตาราง)
   if(!rows.length){el.innerHTML='';el.style.display='none';return;}el.style.display='';
   const late=rows.filter(r=>r.ago==null||r.ago>LAB_DUE_DAYS).length,now=rows.filter(r=>r.ago===LAB_DUE_DAYS).length;
   const C={ok:'lb-c ok',warn:'lb-c w',danger:'lb-c d'};
