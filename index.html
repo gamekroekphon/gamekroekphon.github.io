@@ -3390,6 +3390,8 @@ table.hat-tbl tbody tr.hat-few td{color:var(--tx3)}
 .mt-pc{flex-wrap:wrap}
 .mt-sym{display:none;flex:1 1 100%;grid-template-columns:repeat(4,1fr);gap:6px}
 .mt-pc.nz .mt-sym{display:grid}
+.mt-note{display:none;flex:1 1 100%;width:100%;box-sizing:border-box;min-height:46px;field-sizing:content;resize:vertical;border:1.5px solid #C8CED7;border-radius:10px;background:#fff;color:var(--tx);font-family:inherit;font-size:max(16px,calc(15px * var(--ui-scale)));line-height:1.4;padding:10px 12px}   /* #634 */
+.mt-pc.nz .mt-note,.mt-note.has{display:block}.mt-note::placeholder{color:#4B5563;opacity:1}.tbl td.mt-nt{white-space:pre-line;min-width:140px;overflow-wrap:anywhere;color:var(--tx)}
 .mt-sym button{min-height:46px;border:1.5px solid #C8CED7;border-radius:10px;background:#fff;color:var(--tx);font-family:inherit;font-size:calc(14px * var(--ui-scale));font-weight:600;line-height:1.2;padding:3px 2px;cursor:pointer}
 .mt-sym button.on{background:var(--w);border-color:var(--w);color:#fff}
 .mt-sym button.on.red{background:var(--d);border-color:var(--d)}
@@ -5947,7 +5949,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 626;
+const APP_BUILD = 627;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -8166,7 +8168,7 @@ function dzIn(p){const z=dzCur();return !z||dzOf(p)===z;}   // ยังไม�
 function dzLabel(z){return z===DZ_NONE?'ไม่ระบุโซน':'Zone '+z;}
 function dzPick(z){
   _dz=z;try{localStorage.setItem('tf_dailyZone',z);}catch(e){}
-  _mtVals={};_mtCause={};_wlSel.clear();
+  _mtVals={};_mtCause={};_mtNote={};_wlSel.clear();
   if(document.getElementById('sec-mortality')?.classList.contains('on')){renderMtRows();renderMtSummary();populateMtFilter();renderMtTable(true);}
   if(document.getElementById('sec-overview')?.classList.contains('on'))renderOv();
   if(document.getElementById('sec-watlog')?.classList.contains('on')){populateWlFilter();renderWlPonds();renderWaterSummary();renderWaterTable();}
@@ -20822,6 +20824,7 @@ const MT_RED_DAYS=3;
 // บ่อที่รับน้ำจากบ่อพัก T3 ลูกเดียวกัน (ผังที่พี่ส่ง 30 พ.ย. 69)
 const MT_T3=[['A.9','A.10','A.11'],['A.7','A.8','A.26'],['A.12','A.13'],['A.14','A.15'],['A.16','A.17'],['A.18','A.19','A.20'],['A.21','A.22','A.23'],['A.1','A.2'],['A.3','A.6'],['A.27','A.4','A.24'],['A.5','A.25']];
 let _mtCause={};          // {pondId: อาการ} ที่แตะไว้ ยังไม่กดบันทึก
+let _mtNote={};           // {pondId: หมายเหตุ} ที่พิมพ์ไว้ ยังไม่กดบันทึก (#634)
 function mtT3Mates(p){   // เฉพาะบ่อที่มีกุ้งอยู่วันนี้
   const g=MT_T3.find(x=>x.includes(p&&p.name));
   return g?mtPondsAllOn(today()).map(x=>x.p.name).filter(n=>n!==p.name&&g.includes(n)):[];
@@ -20839,17 +20842,23 @@ function mtCauseOf(pid,d){
   if(_mtCause[pid]!==undefined)return _mtCause[pid];
   const r=mtRecOn(pond(pid),d);return(r&&r.cause)||'';
 }
+// #634 หมายเหตุใต้ปุ่มอาการ (พี่สั่ง 26 ธ.ค. 69) — เก็บใน rec.notes ช่องเดิม · ไม่บังคับ · ขึ้นเมื่อตาย > 0 หรือมีข้อความอยู่แล้ว (สิ่งที่บันทึก = สิ่งที่เห็น)
+function mtNoteOf(pid,d){
+  if(_mtNote[pid]!==undefined)return _mtNote[pid];
+  const r=mtRecOn(pond(pid),d);return(r&&r.notes)||'';
+}
+function mtNote(pid,el){_mtNote[pid]=el.value;el.classList.toggle('has',!!el.value.trim());}   // ไม่วาดใหม่ — เคอร์เซอร์จะหลุด
 function mtSym(pid,k){_mtCause[pid]=mtCauseOf(pid,_mtDate||today())===k?'':k;renderMtRows();}   // แตะซ้ำ = ยกเลิก
 function initMortality(){
   populateAll();
-  _mtDate=today();_mtVals={};_mtCause={};
+  _mtDate=today();_mtVals={};_mtCause={};_mtNote={};
   const d=document.getElementById('mt-date');if(d){d.value=_mtDate;syncDateHint(d);}
   renderMtRows();renderMtSummary();populateMtFilter();renderMtTable(true);
 }
-function mtSetDate(v){if(!v)return;_mtDate=v;_mtVals={};_mtCause={};renderMtRows();}
+function mtSetDate(v){if(!v)return;_mtDate=v;_mtVals={};_mtCause={};_mtNote={};renderMtRows();}
 function mtQuickDate(back){
   const d=addDaysStr(today(),-back);
-  _mtDate=d;_mtVals={};_mtCause={};
+  _mtDate=d;_mtVals={};_mtCause={};_mtNote={};
   const el=document.getElementById('mt-date');if(el){el.value=d;syncDateHint(el);}
   renderMtRows();
 }
@@ -20886,7 +20895,7 @@ function mtRowHtml(x,d){
   const p=x.p,v=mtValOf(p.id,d),saved=!!mtRecOn(p,d);
   const avg=mtAvg7(p);
   const alarm=v>0&&avg>0&&v>=avg*2&&v>=3;
-  const cz=mtCauseOf(p.id,d),red=v>0&&cz==='red';
+  const cz=mtCauseOf(p.id,d),red=v>0&&cz==='red',nt=mtNoteOf(p.id,d);
   const cls=(alarm||red?'alarm':(saved?'saved':(v>0?'has':'')))+(v>0?' nz':'');
   return '<div class="mt-pc '+cls+'" data-pid="'+p.id+'">'
     +'<div class="info"><span class="nm">'+mpEsc(p.name||'-')+'<span class="ag">'+x.age+' วัน</span></span>'
@@ -20896,6 +20905,7 @@ function mtRowHtml(x,d){
     +'<input type="number" inputmode="numeric" min="0" value="'+v+'" oninput="mtType(\''+p.id+'\',this.value)">'
     +'<button type="button" onclick="mtStep(\''+p.id+'\',1)">+</button></div>'
     +'<div class="mt-sym">'+MT_SYM.map(([k,l])=>'<button type="button" class="'+k+(cz===k?' on':'')+'" aria-pressed="'+(cz===k)+'" onclick="mtSym(\''+p.id+'\',\''+k+'\')">'+l.replace('/','/<br>').replace('ไม่มี','ไม่มี<br>')+'</button>').join('')+'</div>'
+    +'<textarea class="mt-note'+(nt.trim()?' has':'')+'" rows="1" maxlength="300" placeholder="📝 หมายเหตุ (ถ้ามี)" aria-label="หมายเหตุ '+mpEsc(p.name||'')+'" oninput="mtNote(\''+p.id+'\',this)">'+mpEsc(nt)+'</textarea>'
     +(red?'<div class="mt-symal">🔴 แจ้งพี่เกมทันที + เก็บกุ้งสดตรวจ WSSV'+(mtT3Txt(p)?'<br>'+mpEsc(mtT3Txt(p)):'')+'</div>':'')
     +'</div>';
 }
@@ -21011,11 +21021,11 @@ function saveMortality(){
     dead+=count;
     const old=p.mortalityLog.find(r=>r&&(r.id==='mt_'+p.id+'_'+d||r.date===d));
     const rec={id:old&&old.id?old.id:liveId('mt_'+p.id+'_'+d),date:d,age:x.age,count,
-      cause:count>0?mtCauseOf(p.id,d):'',notes:(old&&old.notes)||'',by:curUserLabel()};
+      cause:count>0?mtCauseOf(p.id,d):'',notes:mtNoteOf(p.id,d).trim(),by:curUserLabel()};
     if(old){Object.assign(old,rec);upd++;}
     else{p.mortalityLog.push(rec);p.mortalityLog.sort((a,b)=>new Date(a.date)-new Date(b.date));add++;}
   });
-  _mtVals={};_mtCause={};
+  _mtVals={};_mtCause={};_mtNote={};
   save();
   renderMtRows();renderMtSummary();populateMtFilter();renderMtTable(true);
   showMsg('mt-msg','ok','บันทึก '+fD(d)+' · '+(dzList().length>1?dzLabel(dzCur())+' ':'')+list.length+' บ่อ · ตายรวม '+dead.toLocaleString()+' ตัว'
@@ -21024,7 +21034,7 @@ function saveMortality(){
   flashSaveBtn(document.getElementById('mt-save-btn'));
 }
 function clearMortality(){
-  _mtVals={};_mtCause={};
+  _mtVals={};_mtCause={};_mtNote={};
   document.getElementById('mt-msg').innerHTML='';
   renderMtRows();mtSyncWarn();
 }
@@ -21086,7 +21096,7 @@ function renderMtTable(reset){
     ||String(a.p.name||'').localeCompare(String(b.p.name||''),'th',{numeric:true}));
   if(!all.length){wrap.innerHTML='<p style="color:var(--tx3);text-align:center;padding:20px;font-style:italic">ยังไม่มีบันทึกกุ้งตาย — บันทึกได้จากฟอร์มด้านบน</p>';return;}
   const rows=_mtTblAll?all:all.slice(0,MT_TBL_MAX);
-  wrap.innerHTML='<table class="tbl"><thead><tr><th></th><th>วันที่</th><th>บ่อ</th><th>อายุ</th><th>จำนวนตาย</th><th>เทียบเฉลี่ย</th><th>ผู้บันทึก</th><th>อาการ</th></tr></thead><tbody>'
+  wrap.innerHTML='<table class="tbl"><thead><tr><th></th><th>วันที่</th><th>บ่อ</th><th>อายุ</th><th>จำนวนตาย</th><th>เทียบเฉลี่ย</th><th>ผู้บันทึก</th><th>อาการ</th><th>หมายเหตุ</th></tr></thead><tbody>'
     +rows.map(({p,r})=>{
       const a=recAge(p,r)??r.age;
       const avg=mtAvg7(p);
@@ -21098,7 +21108,7 @@ function renderMtTable(reset){
         +'<td style="font-weight:700'+(r.count>0?';color:var(--w)':';color:var(--tx3)')+'">'+(r.count||0)+' ตัว</td>'
         +'<td>'+(hot?'<span class="badge b-danger">สูงกว่าเฉลี่ย</span>':(r.count>0?'<span class="badge b-ok">ปกติ</span>':'<span style="color:var(--tx3)">ไม่มีตาย</span>'))+'</td>'
         +'<td>'+mpEsc(r.by||'-')+'</td>'
-        +'<td style="color:var(--tx2)">'+(r.cause?mtCauseBadge(r.cause)+' ':'')+mpEsc(r.notes||'')+'</td></tr>';
+        +'<td>'+(r.cause?mtCauseBadge(r.cause):'-')+'</td><td class="mt-nt">'+mpEsc(r.notes||'-')+'</td></tr>';
     }).join('')
     +'</tbody></table>'
     +(rows.length<all.length?'<div style="text-align:center;padding:10px"><button class="btn btn-s" onclick="mtTableShowAll()">แสดงทั้งหมด '+all.length.toLocaleString()+' รายการ</button></div>':'');
@@ -21107,7 +21117,7 @@ function renderMtTable(reset){
 function editMortality(pid,id){
   const p=pond(pid);const rec=((p&&p.mortalityLog)||[]).find(r=>r.id===id);if(!rec)return;
   dzFollow(p);
-  _mtDate=rec.date;_mtVals={};_mtCause={};
+  _mtDate=rec.date;_mtVals={};_mtCause={};_mtNote={};
   const el=document.getElementById('mt-date');if(el){el.value=rec.date;syncDateHint(el);}
   renderMtRows();
   const row=document.querySelector('#mt-rows .mt-pc[data-pid="'+pid+'"]');
@@ -23602,7 +23612,7 @@ function renderChMortTable(c){
     +rows.map(r=>'<tr><td>'+fD(r.date)+'</td><td>'+(()=>{const g=docAge(c.startDate,r.date);return g>0?g+' วัน':(r.age>0?r.age+' วัน':'-');})()+'</td>'
       +'<td style="text-align:right;font-weight:700'+((r.count||0)>=3?';color:var(--w)':'')+'">'+(r.count||0).toLocaleString()+' ตัว</td>'
       +'<td>'+(r.cause?mtCauseBadge(r.cause):'<span style="color:var(--tx3)">-</span>')+'</td>'
-      +'<td style="color:var(--tx2)">'+(r.notes||'-')+'</td></tr>').join('')
+      +'<td class="mt-nt">'+mpEsc(r.notes||'-')+'</td></tr>').join('')
     +'<tr style="font-weight:800"><td>รวม '+rows.length+' วัน</td><td></td><td style="text-align:right">'+totC.toLocaleString()+' ตัว</td><td></td><td></td></tr>'
     +'</tbody></table>';
 }
