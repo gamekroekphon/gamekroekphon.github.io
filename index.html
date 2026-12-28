@@ -3350,7 +3350,7 @@ table.hat-tbl tbody tr.hat-few td{color:var(--tx3)}
   font-family:inherit;font-size:calc(20px * var(--ui-scale));font-weight:700;color:var(--tx2);cursor:pointer;line-height:1;padding:0}
 .sp-sv input{flex:1;min-width:0;text-align:center;border:1.5px solid var(--bd);border-radius:10px;background:var(--sf);
   font-family:inherit;font-size:calc(17px * var(--ui-scale));font-weight:800;min-height:46px;padding:0 4px;color:var(--tx)}
-.sp-sv .lb{align-self:center;font-size:var(--fs10);color:var(--tx3);white-space:nowrap;padding-right:3px}
+.sp-sv .lb{align-self:center;font-size:var(--fs11);line-height:1.35;color:var(--tx);white-space:nowrap;padding-right:3px}
 .sp-out{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;font-size:var(--fs11);align-items:center}
 .sp-pill{border-radius:8px;padding:3px 9px;font-weight:700}
 .sp-pill.a{background:var(--pl);color:#7A5403}
@@ -3916,8 +3916,8 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     <summary><span>⚙️ ค่าที่ใช้คิด<small id="fc-asm-s"></small></span><span class="fcx-arr">›</span></summary>
     <div class="fgrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:10px">
       <div class="fg"><label class="fl" for="fc-abw">ABW ตอนนี้ (ก./ตัว)</label><input type="number" step="any" class="fi fc-auto" id="fc-abw" oninput="fcCalc()"><span class="hint" id="fc-abw-hint"></span></div>
-      <div class="fg"><label class="fl" for="fc-surv">อัตรารอดตอนนี้ (%)</label><input type="number" step="any" class="fi fc-auto" id="fc-surv" oninput="fcCalc()"><span class="hint" id="fc-surv-hint"></span></div>
-      <div class="fg"><label class="fl" for="fc-rel">ยอดปล่อย (ตัว)</label><input type="number" step="any" class="fi fc-auto" id="fc-rel" oninput="fcCalc()"></div>
+      <div class="fg"><label class="fl" for="fc-surv">อัตรารอดตอนนี้ (% ของยอดซื้อ)</label><input type="number" step="any" class="fi fc-auto" id="fc-surv" oninput="fcCalc()"><span class="hint" id="fc-surv-hint"></span></div>
+      <div class="fg"><label class="fl" for="fc-rel">ยอดปล่อย ซื้อ+แถม (ตัว)</label><input type="number" step="any" class="fi fc-auto" id="fc-rel" oninput="fcCalc()"></div>
       <div class="fg"><label class="fl" for="fc-rai">ขนาดบ่อ (ไร่)</label><input type="number" step="any" class="fi fc-auto" id="fc-rai" oninput="fcCalc()"></div>
       <div style="grid-column:1/-1;font-size:calc(12.5px * var(--ui-scale));font-weight:800;color:var(--pd);margin:6px 0 -2px;padding-bottom:5px;border-bottom:1px solid var(--bd)">🔮 สมมติฐานที่ใช้ทำนาย <span style="font-weight:400;color:var(--tx3)">— ลองปรับดูได้ ไม่กระทบข้อมูลจริง</span></div>
       <div class="fg"><label class="fl" for="fc-decl">อัตรารอดลดลง (%/10 วัน)</label><input type="number" step="any" class="fi" id="fc-decl" value="1" oninput="fcCalc()"><span class="hint">เผื่อกุ้งทยอยตาย — ใส่ 0 ถ้าไม่ต้องการเผื่อ</span></div>
@@ -5949,7 +5949,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 627;
+const APP_BUILD = 628;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -8564,6 +8564,11 @@ function sortedSamples(p){
   return (((p&&p.samples)||[])).slice().sort((a,b)=>String(a&&a.date||'').localeCompare(String(b&&b.date||'')));
 }
 function latestSample(p){const s=sortedSamples(p);return s.length?s[s.length-1]:null;}
+// ══ #635 อัตรารอดบนจอ = % ของ "ยอดสั่งซื้อ" (พี่สั่ง 28 ธ.ค. 69) ══
+//    ⚠️ ที่เก็บใน samples[].survivalRate ยังเป็น % ของ ซื้อ+แถม เหมือนเดิม — จำนวนตัว/Biomass/FCR/ข้อมูลเก่าไม่ขยับ · แปลงตอนกรอกและตอนโชว์เท่านั้น
+//    ทุกที่ที่โชว์ survivalRate ของการสุ่มต้องผ่าน survBuy() ห้ามพิมพ์ค่าดิบ · รอบที่ปิดใช้ survMainOf()
+function survBuyK(c){const b=parseFloat(c&&c.stock)||0,r=b+(parseFloat(c&&c.stockBonus)||0);return b>0?r/b:1;}
+function survBuy(c,v){const n=parseFloat(v);return isNaN(n)?null:Math.round(n*survBuyK(c)*10)/10;}
 function pondShrimpCount(p){
   const s=sortedSamples(p);if(!s.length)return null;
   const lat=s[s.length-1];if(!lat.abw||!lat.survivalRate)return null;
@@ -10127,8 +10132,8 @@ function renderPondDetail(id){
     </div>
     <div style="background:#f0fdf4;border:0.5px solid #bbf7d0;border-radius:10px;padding:10px 12px" title="${pdSC&&pdSC.hasPartial?'อัตรารอดสะสม — นับกุ้งที่จับพาเชียลไปแล้วเป็นตัวที่รอดด้วย (ไม่ได้ตาย แค่ขายออกไป) · บรรทัดล่างคือที่ยังอยู่ในบ่อจริง':'จากสุ่มตัวอย่างล่าสุด — กรอกเอง'}">
       <div style="font-size:var(--fs10);color:#16a34a;margin-bottom:4px">อัตรารอด${pdSC&&pdSC.hasPartial?' (สะสม)':''}</div>
-      <div style="font-size:calc(22px * var(--ui-scale));font-weight:500;color:${lat&&lat.survivalRate!=null?survRingColor(lat.survivalRate):'#15803d'};line-height:1">${lat&&lat.survivalRate!=null?lat.survivalRate+'%':'—'}</div>
-      <div style="font-size:var(--fs10);color:#16a34a;margin-top:3px">${pdSC&&pdSC.hasPartial?`ในบ่อ ${pdSC.inPondPct.toFixed(1)}% · จับไป ${Math.round(pdSC.phCount).toLocaleString()} ตัว`:'ล่าสุด'+(lat&&lat.date?' '+fD(lat.date):'')}</div>
+      <div style="font-size:calc(22px * var(--ui-scale));font-weight:500;color:${lat&&lat.survivalRate!=null?survRingColor(survBuy(p,lat.survivalRate)):'#15803d'};line-height:1">${lat&&lat.survivalRate!=null?survBuy(p,lat.survivalRate)+'%':'—'}</div>
+      <div style="font-size:var(--fs10);color:#16a34a;margin-top:3px">${pdSC&&pdSC.hasPartial?`ในบ่อ ${(pdSC.inPondPct*survBuyK(p)).toFixed(1)}% · จับไป ${Math.round(pdSC.phCount).toLocaleString()} ตัว`:'ล่าสุด'+(lat&&lat.date?' '+fD(lat.date):'')}</div>
     </div>
     <div style="background:${pdOverRel?'var(--wb)':'#f0fdf4'};border:${pdOverRel?'1.5px solid #F5C978':'0.5px solid #bbf7d0'};border-radius:10px;padding:10px 12px" title="ประเมินจาก ยอดปล่อย × อัตรารอดที่สุ่มได้ล่าสุด${pdSC&&pdSC.hasPartial?' แล้วหักจำนวนตัวที่จับพาเชียลไปแล้วออก':''} — เป็นค่าประเมิน ไม่ใช่การนับจริง">
       <div style="font-size:var(--fs10);color:#16a34a;margin-bottom:4px">กุ้งคงเหลือในบ่อ</div>
@@ -10294,8 +10299,8 @@ function renderPondDetail(id){
       <div class="s">${prevSizeCount?'จาก '+prevSizeCount:''}${pdFgLast&&pdFgLast.adg>0?(prevSizeCount?' · ':'')+'โต <b class="'+(pdFgLast.adgCh!=null&&pdFgLast.adgCh<0?'dn':'up')+'">'+pdFgLast.adg.toFixed(2)+' G/วัน '+(pdFgLast.adgCh!=null&&pdFgLast.adgCh<0?'▼':'▲')+'</b>':''}${lat&&lat.date?' · สุ่ม '+fD(lat.date).replace(/\s\d{2}$/,''):''}</div></div>
     <div class="pd-k${pdYrHit?' good':''}"><div class="l">น้ำหนักกุ้งปัจจุบัน</div><div class="v">${biomass?pdT(biomass):'—'}</div>
       <div class="s">${(()=>{const ph=partialTotals(p.partialHarvests).kg||0,tx=v=>v>=1000?(Math.round(v/100)/10).toLocaleString()+' ตัน':Math.round(v).toLocaleString()+' กก.';return [pdYr!=null?'<span class="nw">'+Math.round(pdYr).toLocaleString()+' กก./ไร่</span>':'',ph>0?'<span class="nw">พาเชียลไปแล้ว '+tx(ph)+'</span>':''].filter(Boolean).join(' · ');})()}</div></div>
-    <div class="pd-k pd-k-tap${pdOverRel?' warn':''}" onclick="pdToggleCard('surv')"><div class="l">อัตรารอดยอดแถม<span class="ceo-cat-caret${_pdOpenCards.has('surv')?' open':''}" id="pdc-caret-surv">▾</span></div><div class="v">${lat&&lat.survivalRate!=null?lat.survivalRate+'<small>%</small>':'—'}</div>
-      <div class="s">${pdOverRel?'<b>⚠️ เกินยอดปล่อย</b> · ':''}${(()=>{const st=parseFloat(p.stock)||0,rel=pRelease(p),sv=lat&&lat.survivalRate!=null?+lat.survivalRate:null;return sv!=null&&st>0&&rel>st?'<span class="nw">อัตรารอดยอดซื้อ <b>'+(Math.round(sv*rel/st*10)/10)+'%</b></span>':'';})()}</div></div>
+    <div class="pd-k pd-k-tap${pdOverRel?' warn':''}" onclick="pdToggleCard('surv')"><div class="l">อัตรารอดยอดซื้อ<span class="ceo-cat-caret${_pdOpenCards.has('surv')?' open':''}" id="pdc-caret-surv">▾</span></div><div class="v">${lat&&lat.survivalRate!=null?survBuy(p,lat.survivalRate)+'<small>%</small>':'—'}</div>
+      <div class="s">${pdOverRel?'<b>⚠️ เกินยอดปล่อย</b> · ':''}${(()=>{const st=parseFloat(p.stock)||0,rel=pRelease(p),sv=lat&&lat.survivalRate!=null?+lat.survivalRate:null;return sv!=null&&st>0&&rel>st?'<span class="nw">รวมแถม <b>'+(Math.round(sv*10)/10)+'%</b></span>':'';})()}</div></div>
     <div class="pd-k"><div class="l">อาหารรวม</div><div class="v">${(()=>{const t=pdFeedTotal(p);return t>0?pdT(t):'—';})()}</div>
       <div class="s">${latFeed&&latFeed.totalFeed!=null?(latFeed.date?fD(latFeed.date).replace(/\s\d{2}$/,'')+' ':'')+'<span class="nw">กิน '+latFeed.totalFeed.toLocaleString()+' กก.</span>':''}${per100k!=null?' · <span class="nw">'+per100k.toFixed(1)+' กก./แสน'+(FEED_BASE_BUY?'ซื้อ':'')+'</span>':''}${fcr!=null?' · FCR <b class="'+(pdFcrT!=null&&parseFloat(fcr)>pdFcrT+0.005?'dn':'')+'">'+fcr+'</b>':''}</div></div>
   </div>`;
@@ -10333,7 +10338,7 @@ function renderPondDetail(id){
   const pdWds=[...new Set((p.waterLog||[]).filter(r=>r&&r.date&&(!p.startDate||r.date>=p.startDate)).map(r=>r.date))].sort();
   const pdPhN=(p.partialHarvests||[]).length;
   const pdHvSum=pdPhN?pdS(pdPhN+' ครั้ง',Math.round(partialTotals(p.partialHarvests).kg).toLocaleString()+' กก.'):(pdYrHit?pdS('ถึงเกณฑ์แล้ว','ยังไม่ได้จับ','good'):pdS('ยังไม่ได้จับ',''));
-  const pdSvSum=lat&&lat.survivalRate!=null?pdS(lat.survivalRate+'%',lat.date?'สุ่ม '+pdDs(lat.date):'',pdOverRel?'amb':''):'';
+  const pdSvSum=lat&&lat.survivalRate!=null?pdS(survBuy(p,lat.survivalRate)+'%',lat.date?'สุ่ม '+pdDs(lat.date):'',pdOverRel?'amb':''):'';
   const pdRkBad=pdRisks.filter(r=>r.res.level==='danger').length,pdRkWarn=pdRisks.length-pdRkBad;
   const pdRkSum=pdRisks.length?pdS(pdRkBad?pdRkBad+' ต้องดู':pdRkWarn+' เฝ้าระวัง',pdRkBad&&pdRkWarn?pdRkWarn+' เฝ้าระวัง':'',pdRkBad?'bad':'amb'):pdS('✓ ปกติ','','good');
   const pdWqhSum=(p.records||[]).length?pdS(pdDs(p.records[p.records.length-1].date),''):'';
@@ -10520,7 +10525,7 @@ function pdVipKpi(p,o){
     // #521 ให้ตรงกับหน้า admin/staff: ไซส์ (โต G/วัน) · น้ำหนักกุ้งปัจจุบัน (+พาเชียลไปแล้ว) · อัตรารอดยอดแถม (+ยอดซื้อ)
     +(()=>{const g=o.pdFgLast,dn=g&&g.adgCh!=null&&g.adgCh<0;return '<div class="pd-k"><div class="l">ไซส์</div><div class="v">'+(o.sizeCount??'—')+(o.sizeCount?' <small>ตัว/กก.</small>':'')+'</div><div class="s">'+[o.prevSizeCount?'จาก '+o.prevSizeCount:'',g&&g.adg>0?'โต <b class="'+(dn?'dn':'up')+'">'+g.adg.toFixed(2)+' G/วัน '+(dn?'▼':'▲')+'</b>':'',o.lat&&o.lat.date?'สุ่ม '+ds(o.lat.date):''].filter(Boolean).join(' · ')+'</div></div>';})()
     +'<div class="pd-k"><div class="l">น้ำหนักกุ้งปัจจุบัน</div><div class="v">'+(o.biomass?T(o.biomass):'—')+'</div><div class="s">'+[o.pdYr!=null?'<span class="nw">'+Math.round(o.pdYr).toLocaleString()+' กก./ไร่</span>':'',pt.kg>0?'<span class="nw">พาเชียลไปแล้ว '+(pt.kg>=1000?(Math.round(pt.kg/100)/10).toLocaleString()+' ตัน':Math.round(pt.kg).toLocaleString()+' กก.')+'</span>':''].filter(Boolean).join(' · ')+'</div></div>'
-    +(()=>{const sv=o.lat&&o.lat.survivalRate!=null?+o.lat.survivalRate:null;return '<div class="pd-k"><div class="l">อัตรารอดยอดแถม</div><div class="v">'+(sv!=null?sv+'<small>%</small>':'—')+'</div><div class="s">'+(sv!=null&&st>0&&rel>st?'<span class="nw">อัตรารอดยอดซื้อ <b>'+(Math.round(sv*rel/st*10)/10)+'%</b></span>':'')+'</div></div>';})()
+    +(()=>{const sv=o.lat&&o.lat.survivalRate!=null?+o.lat.survivalRate:null;return '<div class="pd-k"><div class="l">อัตรารอดยอดซื้อ</div><div class="v">'+(sv!=null?survBuy(p,sv)+'<small>%</small>':'—')+'</div><div class="s">'+(sv!=null&&st>0&&rel>st?'<span class="nw">รวมแถม <b>'+(Math.round(sv*10)/10)+'%</b></span>':'')+'</div></div>';})()
     +(()=>{const t=pdFeedTotal(p);return '<div class="pd-k"><div class="l">อาหารรวม</div><div class="v">'+(t>0?T(t):'—')+'</div><div class="s">'+[o.latFeed&&o.latFeed.totalFeed!=null?(o.latFeed.date?ds(o.latFeed.date)+' ':'')+'กิน '+o.latFeed.totalFeed.toLocaleString()+' กก.':'',o.fcr!=null?'FCR '+o.fcr:''].filter(Boolean).join(' · ')+'</div></div>';})()
     +'</div>';
 }
@@ -10565,16 +10570,16 @@ function renderSurvivalCard(p){
   }
   const lat=samples[samples.length-1];
   const prev=samples.length>1?samples[samples.length-2]:null;
-  const pct=parseFloat(lat.survivalRate);
+  const sK=survBuyK(p),pct=survBuy(p,lat.survivalRate);   // #635 การ์ดนี้ทั้งใบ = % ของยอดซื้อ
   const r=30,circ=2*Math.PI*r;
   const offset=circ*(1-Math.min(100,Math.max(0,pct))/100);
   const ringColor=survRingColor(pct);
   const age=docAge(p.startDate,lat.date)??lat.age??null;
   let trendHtml='';
   if(prev){
-    const diff=Math.round((pct-parseFloat(prev.survivalRate))*10)/10;
+    const diff=Math.round((pct-survBuy(p,prev.survivalRate))*10)/10;
     if(Math.abs(diff)>=0.1){
-      trendHtml=`<div class="pd-surv-trend ${diff<0?'down':'up'}">${diff<0?'▼':'▲'} ${diff<0?'ลดลง':'เพิ่มขึ้น'} ${Math.abs(diff)}% จากครั้งก่อน (${prev.survivalRate}%)</div>`;
+      trendHtml=`<div class="pd-surv-trend ${diff<0?'down':'up'}">${diff<0?'▼':'▲'} ${diff<0?'ลดลง':'เพิ่มขึ้น'} ${Math.abs(diff)}% จากครั้งก่อน (${survBuy(p,prev.survivalRate)}%)</div>`;
     }
   }
   // ── กระจายจำนวนตัว: รอดสะสม → จับพาเชียลไปแล้ว → คงเหลือในบ่อ (ผ่าน pondShrimpCount จุดเดียว) ──
@@ -10583,7 +10588,7 @@ function renderSurvivalCard(p){
   if(sc&&sc.hasPartial){
     phHtml=`
     <div class="pd-surv-cmp-row">
-      <div class="pd-surv-cmp-lbl"><b>🦐 รอดสะสมทั้งรอบ</b><span class="sub">${pct}% ของยอดปล่อย ${sc.release.toLocaleString()} ตัว — รวมตัวที่จับพาเชียลไปแล้ว</span></div>
+      <div class="pd-surv-cmp-lbl"><b>🦐 รอดสะสมทั้งรอบ</b><span class="sub">${pct}% ของยอดซื้อ ${((+p.stock)||sc.release).toLocaleString()} ตัว — รวมตัวที่จับพาเชียลไปแล้ว</span></div>
       <div class="pd-surv-cmp-val">${Math.round(sc.aliveAll).toLocaleString()} ตัว</div>
     </div>
     <div class="pd-surv-cmp-row">
@@ -10591,15 +10596,15 @@ function renderSurvivalCard(p){
       <div class="pd-surv-cmp-val" style="color:var(--in)">− ${Math.round(sc.phCount).toLocaleString()} ตัว</div>
     </div>
     <div class="pd-surv-cmp-row" style="background:var(--pl);margin:0 -6px;padding:9px 6px;border-radius:8px">
-      <div class="pd-surv-cmp-lbl"><b>🏊 คงเหลือในบ่อตอนนี้</b><span class="sub">= ${sc.inPondPct.toFixed(1)}% ของยอดปล่อย · ใช้คิดอาหาร/Feed Rate/ความหนาแน่น</span></div>
+      <div class="pd-surv-cmp-lbl"><b>🏊 คงเหลือในบ่อตอนนี้</b><span class="sub">= ${(sc.inPondPct*sK).toFixed(1)}% ของยอดซื้อ · ใช้คิดอาหาร/Feed Rate/ความหนาแน่น</span></div>
       <div style="text-align:right">
         <span class="pd-surv-cmp-val" style="color:var(--pd)">${Math.round(sc.inPond).toLocaleString()} ตัว</span>
         <div style="font-size:calc(11.5px * var(--ui-scale));color:var(--tx2);margin-top:2px">${Math.round(sc.biomass).toLocaleString()} กก.</div>
       </div>
     </div>
-    ${sc.phCount>sc.aliveAll?`<div class="ai danger" style="margin-top:10px"><span>🔴</span><div><b>จับไปแล้วมากกว่าที่ประเมินว่ามีในบ่อ</b> — จับสะสม ${Math.round(sc.phCount).toLocaleString()} ตัว แต่อัตรารอด ${sc.survAll}% คิดเป็นแค่ ${Math.round(sc.aliveAll).toLocaleString()} ตัว<br>แปลว่า<b>อัตรารอดที่กรอกไว้ต่ำกว่าความจริง</b> — ตอนนี้ Biomass / กก.ไร่ / กุ้งคงเหลือ จะขึ้น 0 ทั้งที่ยังมีกุ้งอยู่ ควรสุ่มตัวอย่างใหม่แล้วแก้อัตรารอดให้ตรง</div></div>`:''}`;
+    ${sc.phCount>sc.aliveAll?`<div class="ai danger" style="margin-top:10px"><span>🔴</span><div><b>จับไปแล้วมากกว่าที่ประเมินว่ามีในบ่อ</b> — จับสะสม ${Math.round(sc.phCount).toLocaleString()} ตัว แต่อัตรารอด ${pct}% คิดเป็นแค่ ${Math.round(sc.aliveAll).toLocaleString()} ตัว<br>แปลว่า<b>อัตรารอดที่กรอกไว้ต่ำกว่าความจริง</b> — ตอนนี้ Biomass / กก.ไร่ / กุ้งคงเหลือ จะขึ้น 0 ทั้งที่ยังมีกุ้งอยู่ ควรสุ่มตัวอย่างใหม่แล้วแก้อัตรารอดให้ตรง</div></div>`:''}`;
   }
-  const fsL=lat.abw?spFeedSurv(p,lat.date,parseFloat(lat.abw)):null;
+  const fsB=x=>{const f=x.abw?spFeedSurv(p,x.date,parseFloat(x.abw)):null;return f?{...f,surv:f.surv*sK}:null;},fsL=fsB(lat);
   let cmpHtml='';
   if(fsL){
     const df=Math.abs(pct-fsL.surv),cls=df>5?'w':'ok',tag=df<=1?'✓ ตรงกัน':df<=5?'ใกล้เคียง':'ต่าง '+Math.round(df);
@@ -10609,7 +10614,7 @@ function renderSurvivalCard(p){
   if(sc&&!sc.hasPartial)cmpHtml+='<div class="pd-surv-cmp-row pd-surv-bio"><div class="pd-surv-cmp-lbl"><b>Biomass ในบ่อ</b></div><div class="pd-surv-cmp-val">'+Math.round(sc.biomass).toLocaleString()+' กก.</div></div>';
   const chartSamples=samples.slice(-5);
   const chartHtml=chartSamples.length>1?'<table class="pd-surv-tb"><thead><tr><th>อายุ</th><th>กรอก</th><th>จากอาหาร</th><th>FCR</th></tr></thead><tbody>'
-    +chartSamples.map(s=>{const a=docAge(p.startDate,s.date)??s.age??null,v=parseFloat(s.survivalRate),f=s.abw?spFeedSurv(p,s.date,parseFloat(s.abw)):null,bad=f&&Math.abs(v-f.surv)>5;
+    +chartSamples.map(s=>{const a=docAge(p.startDate,s.date)??s.age??null,v=survBuy(p,s.survivalRate),f=fsB(s),bad=f&&Math.abs(v-f.surv)>5;
       return '<tr'+(s===lat?' class="cur"':'')+'><td>'+(a!=null?a+' วัน':'-')+'</td><td>'+v+'%</td><td'+(bad?' class="w"':'')+'>'+(f?f.surv.toFixed(1)+'%':'-')+'</td><td>'+(f?f.f.toFixed(1):'-')+'</td></tr>';}).join('')
     +'</tbody></table>':'';
   card.innerHTML=`
@@ -10629,7 +10634,7 @@ function renderSurvivalCard(p){
     </div>
     <div class="pd-surv-ph">${phHtml}</div>
     ${cmpHtml}
-    ${chartHtml?`<div class="card-sub" style="margin-top:14px">อัตรารอด ${chartSamples.length} ครั้งล่าสุด</div>${chartHtml}`:''}
+    ${chartHtml?`<div class="card-sub" style="margin-top:14px">อัตรารอด (ยอดซื้อ) ${chartSamples.length} ครั้งล่าสุด</div>${chartHtml}`:''}
   `;
 }
 // (การ์ด "เทียบกับรอบก่อน" + หัวข้อช่วย bm* ถูกลบออกตามที่พี่สั่ง — ซ้ำกับการ์ด "ประวัติรอบเลี้ยงบ่อนี้")
@@ -10662,7 +10667,8 @@ function fcrStdCrops(){
       return{k:i+1,age:docAge(c.startDate,x.date),abw:+x.abw,survIn:+x.survivalRate,rule:fcrFarmAt(i+1),fcr:prod>0?feedTo/prod:null};
     }).filter(r=>r.fcr!=null&&r.fcr>0&&r.fcr<4);
     const last=rows.slice(-4).filter(r=>r.survIn>0);
-    out.push({...base,rows,surv,fcrAct:feedAll/(+hr.totalWeight+phKg),survIn:last.length?last.reduce((a,r)=>a+r.survIn,0)/last.length:null,
+    const sK=survBuyK(c);   // #635 โชว์เป็น % ของยอดซื้อ · เกณฑ์ตัดออกยังคิดจากซื้อ+แถม
+    out.push({...base,rows,surv:survBuy(c,surv),fcrAct:feedAll/(+hr.totalWeight+phKg),survIn:last.length?last.reduce((a,r)=>a+r.survIn,0)/last.length*sK:null,
       skip:surv!=null&&surv<FS_MIN_SURV?'lowsurv':''});
   }));
   return out;
@@ -10776,7 +10782,7 @@ function renderFcrStd(){
     +'<div class="fs-lg"><span><i style="border-top:2.5px dashed var(--p);height:0"></i>เกณฑ์ที่ใช้อยู่</span><span><i style="background:var(--ok);height:4px"></i>ของจริงเฉลี่ย</span><span><i style="background:var(--in);opacity:.5"></i>แต่ละรอบ</span>'+(low.length?'<span><i style="background:var(--d);opacity:.4"></i>ตัดออก</span>':'')+'</div></div>'
     +'<div class="fs-two"><div class="fs-card"><div class="fs-ct">📐 เกณฑ์แนะนำ ทีละครั้งที่สุ่ม <span>เฉลี่ย '+use.length+' รอบ</span></div><div class="fs-tb"><table><tr><th>สุ่มครั้งที่</th><th>อายุ</th><th>แนะนำ</th><th>ใช้อยู่</th><th>จริง</th><th>ต่าง</th><th>ช่วง</th><th>ไซส์</th></tr>'+rowK+'</table></div>'
     +'<div class="fs-nx" style="margin-top:6px">แนะนำ = ค่าจริงเฉลี่ย ปัดทีละ 0.05 · ไซส์ = ตัว/กก. (เฉลี่ย ณ ครั้งที่สุ่มนั้น)</div></div>'
-    +'<div><div class="fs-card"><div class="fs-ct">อัตรารอด: กรอก vs จับจริง <span>เฉลี่ย 4 ครั้งท้าย</span></div><div class="fs-tb"><table><tr><th>บ่อ</th><th>ไซส์วันปล่อย</th><th>กรอก</th><th>จริง</th><th>ต่าง</th><th>FCR จริง</th></tr>'+rowS+'</table></div></div>'
+    +'<div><div class="fs-card"><div class="fs-ct">อัตรารอด: กรอก vs จับจริง <span>% ของยอดซื้อ · เฉลี่ย 4 ครั้งท้าย</span></div><div class="fs-tb"><table><tr><th>บ่อ</th><th>ไซส์วันปล่อย</th><th>กรอก</th><th>จริง</th><th>ต่าง</th><th>FCR จริง</th></tr>'+rowS+'</table></div></div>'
     +'<div class="fs-card fs-nx"><div class="fs-ct">รอบที่จะเข้ามาเพิ่ม</div>'+(wait.length?'<span class="fs-chip wt">รอปิด</span> '+mpEsc(wait.join(' · '))+'<br>':'')+'</div></div></div>'
     +'<details class="fs-card fs-nx"><summary style="font-weight:800;cursor:pointer">วิธีคิด</summary>ณ วันสุ่ม น้ำหนักกุ้งจริง ≈ จำนวนตัวที่จับได้ทั้งหมด × ABW วันสุ่ม (หักตัวที่พาเชียลไปก่อน + บวก กก. พาเชียลก่อนวันนั้น) · FCR จริง = อาหารสะสมก่อนวันสุ่ม ÷ น้ำหนักนั้น · ไม่รู้ว่าตายหลังวันสุ่มกี่ตัว ตัวเลขจึงสูงนิดหน่อย รอบที่รอดจริงต่ำกว่า '+FS_MIN_SURV+'% จึงตัดออก · หน้านี้เป็นไกด์ไลน์ ยังไม่เปลี่ยนเกณฑ์ที่แอปใช้คิดอัตรารอด · รอบที่จะเข้ามาเพิ่ม: ปิดบ่อแล้วแอปคิดให้เอง (ต้องมีสุ่ม ≥ '+FS_MIN_SAMPLES+' ครั้ง + กรอกอาหาร + ผลจับ)</details>';
 }
@@ -15707,7 +15713,8 @@ function fcLoadPond(){
   _fcAuto={
     abw:lat&&lat.abw?+lat.abw:0,
     pdg:pdgRaw>0?pdgRaw:0,
-    surv:lat&&lat.survivalRate!=null?+lat.survivalRate:0,
+    surv:lat&&lat.survivalRate!=null?survBuy(p,lat.survivalRate):0,
+    surv0:lat&&lat.survivalRate!=null?+lat.survivalRate:0,survK:survBuyK(p),   // #635 ค่าที่เก็บ (ซื้อ+แถม) + ตัวแปลง
     rel:pRelease(p),
     rai:p.size||0,
     fcr:fcrNow>0?fcrNow:1.5,
@@ -15747,9 +15754,11 @@ function fcResetField(k){
 // ── สภาพบ่อ ณ วัน d ข้างหน้า (off = ส่วนต่างอัตรารอดที่ลองสมมติ เช่น ±5) ──
 //    ABW ไม่ขึ้นกับอัตรารอด เปลี่ยนแค่จำนวนตัวที่เหลือ
 let _fcPhCount=0,_fcBuyRatio=1;   // #539 _fcBuyRatio = ยอดซื้อ ÷ ซื้อ+แถม (ฐาน กก./แสน ยอดซื้อ)   // จำนวนตัวที่พาเชียลไปแล้วของบ่อที่เลือก (หักออกจากคาดการณ์)
+// #635 ช่องรอด = % ของยอดซื้อ → แปลงเป็นฐานซื้อ+แถมก่อนคูณยอดปล่อย (ไม่ได้แก้ช่อง = ใช้ค่าเดิมเป๊ะ)
+function fcSurvRel(){const v=_fcG('fc-surv');return v===+_fcAuto.surv?(+_fcAuto.surv0||0):v/(_fcAuto.survK||1);}
 function fcSnap(d,off){
   const abw=_fcG('fc-abw')+_fcG('fc-pdg')*d;
-  const surv=Math.max(0,_fcG('fc-surv')+(off||0)-_fcG('fc-decl')*(d/10));
+  const surv=Math.max(0,fcSurvRel()+(off||0)-_fcG('fc-decl')*(d/10));
   const rel=_fcG('fc-rel');
   // ── ⚠️ ต้องหักกุ้งที่พาเชียลไปแล้วออก ไม่งั้นคาดการณ์เหมือนกุ้งที่ขายไปแล้วยังอยู่ในบ่อและโตต่อ
   //    (หลักเดียวกับ getLatestBiomass() entry #176) — บ่อที่พาเชียลไปแล้วจะประเมินผลผลิต/รายได้สูงเกินจริงมาก ──
@@ -15775,7 +15784,7 @@ function fcSnap(d,off){
   if(userFd>0&&rel>0){
     const grow=document.getElementById('fc-fdgrow')?.checked!==false;
     if(grow){
-      const abw0=_fcG('fc-abw'),surv0=_fcG('fc-surv');
+      const abw0=_fcG('fc-abw'),surv0=fcSurvRel();
       // biomass ณ วันนี้ ใช้อัตรารอด (เป็นน้ำหนักจริง) แต่ตัวหาร กก./แสนตัว ใช้ fdBase ให้ตรงกับด้านบน
       const alive0=Math.max(0,rel*(surv0/100)-_fcPhCount);
       const bio0=alive0*abw0/1000;
@@ -18426,7 +18435,7 @@ function renderPdHarvestCard(p){
     // ⚠️ จับไปแล้วมากกว่าที่อัตรารอดประเมินไว้ → inPond ถูก clamp เป็น 0
     //    โชว์ "0 กก." เฉยๆ จะเข้าใจว่าบ่อหมดแล้ว ทั้งที่จริงๆ คืออัตรารอดที่กรอกไว้ต่ำกว่าความจริง (พี่สั่ง entry #244)
     if(over)sumHtml+=`<div style="background:var(--wb);border:1px solid var(--w);border-radius:8px;padding:9px 12px;margin-top:8px;font-size:calc(11.5px * var(--ui-scale));color:#7c4a06;line-height:1.5">
-      ⚠️ จับพาเชียลไปแล้ว <b>${Math.round(sc.phCount).toLocaleString()} ตัว</b> มากกว่าที่ประเมินว่ามีในบ่อ (<b>${Math.round(sc.aliveAll).toLocaleString()} ตัว</b> จากอัตรารอด ${sc.survAll}%)<br>
+      ⚠️ จับพาเชียลไปแล้ว <b>${Math.round(sc.phCount).toLocaleString()} ตัว</b> มากกว่าที่ประเมินว่ามีในบ่อ (<b>${Math.round(sc.aliveAll).toLocaleString()} ตัว</b> จากอัตรารอด ${survBuy(p,sc.survAll)}%)<br>
       แปลว่าอัตรารอดที่กรอกไว้<b>ต่ำกว่าความจริง</b> — ควรสุ่มใหม่แล้วแก้อัตรารอดให้ตรง ไม่งั้นตัวเลขนี้จะขึ้น 0 ตลอด
     </div>`;
   }
@@ -18606,7 +18615,7 @@ const AI_TOOLS={
       const last=(p.records||[])[(p.records||[]).length-1],cls=pondStatusOv(p),rc=adm?pondRunningCost(p):null;
       const bio=(c.biomass||0)+(c.phKg||0);
       return aiClean({pond:p.name,zone:pondZone(p),age,start:p.startDate,hatchery:p.hatchery,stock_order:p.stock,release:pRelease(p),rai:p.size,
-        sample_date:lat&&lat.date,size_per_kg:lat&&lat.abw?aiR(1000/lat.abw,0):null,abw_g:lat&&aiR(lat.abw,2),survival_pct:lat&&lat.survivalRate,
+        sample_date:lat&&lat.date,size_per_kg:lat&&lat.abw?aiR(1000/lat.abw,0):null,abw_g:lat&&aiR(lat.abw,2),survival_pct:lat&&survBuy(p,lat.survivalRate),
         pdg_g_day:s.length>=2?aiR(getPDG(s),2):null,biomass_kg:c.biomass?Math.round(c.biomass):null,partial_kg:c.phKg?Math.round(c.phKg):null,
         kg_per_rai:c.biomass&&p.size?Math.round(c.biomass/p.size):null,fcr:f.fcr!=null?aiR(f.fcr,2):null,fcr_target:f.target,
         feed_yesterday_kg:(p.feedLog||[]).filter(r=>r.date===yd).reduce((t,r)=>t+(parseFloat(r.totalFeed)||0),0),
@@ -18624,7 +18633,7 @@ const AI_TOOLS={
     const rc=APP_ROLE==='admin'?pondRunningCost(p):null;
     const used={};getStockItemsForPond(p.id,pondCostStartDate(p),td).forEach(i=>{const k=i.name;used[k]=used[k]||{item:k,qty:0,unit:i.unit,value:0};used[k].qty+=i.qty||0;used[k].value+=(i.qty||0)*(i.unitPrice||0);});
     return{pond:p.name,zone:pondZone(p),age:pondCurAge(p),start:p.startDate,hatchery:p.hatchery,stock_order:p.stock,release:pRelease(p),rai:p.size,
-      samples:sortedSamples(p).map(s=>aiClean({date:s.date,age:recAge(p,s),size_per_kg:s.abw?aiR(1000/s.abw,0):null,abw_g:aiR(s.abw,2),survival_pct:s.survivalRate,pdg:typeof samplePdg==='function'?samplePdg(p.samples,s):null})),
+      samples:sortedSamples(p).map(s=>aiClean({date:s.date,age:recAge(p,s),size_per_kg:s.abw?aiR(1000/s.abw,0):null,abw_g:aiR(s.abw,2),survival_pct:survBuy(p,s.survivalRate),pdg:typeof samplePdg==='function'?samplePdg(p.samples,s):null})),
       feed:sortLogArr('feedLog',(p.feedLog||[]).slice()).filter(inR).map(r=>aiClean({date:r.date,kg:aiR(r.totalFeed,1),brand:feedRecLabel(r),kg_per_100k:aiR(feedPer100k(r.totalFeed,feedBaseOnDate(p,r.date)),1)})),
       water:(p.records||[]).filter(inR).slice().sort((x,y)=>x.date.localeCompare(y.date)).map(r=>{const o={date:r.date};W.forEach(k=>{if(r[k]!=null&&r[k]!=='')o[k==='mg_'?'mg':k]=r[k];});const wc=wqcParse(r.notes);if(wc.cols.length)o.color=wc.cols.join('+');if(wc.rest)o.note=wc.rest;return o;}),
       mortality:(p.mortalityLog||[]).filter(inR).map(r=>aiClean({date:r.date,dead:r.count,cause:MT_CAUSE_LBL[r.cause]||r.cause})),
@@ -18648,7 +18657,7 @@ const AI_TOOLS={
     (p.waterLog||[]).filter(inR).forEach(r=>{const o=at(r.date);o.water_action=(o.water_action?o.water_action+' · ':'')+(WL_ACT[r.action]||r.action||'เติมน้ำ')+(r.vol?' '+r.vol+' ซม.':'')+(r.notes?' ('+r.notes+')':'');});
     (D.inventoryLog||[]).forEach(l=>{if(!l||l.pondId!==p.id||l.type!=='out'||!inR(l))return;const it=items[l.itemId];if(it&&it.category==='feed')return;if(String(l.id||'').startsWith('sl_fd_'))return;
       const o=at(l.date);(o.used=o.used||[]).push((l.itemName||(it&&it.name)||'-')+' '+l.qty+' '+(l.unit||(it&&it.unit)||''));});
-    (p.samples||[]).filter(inR).forEach(s=>{at(s.date).sample=aiClean({size_per_kg:s.abw?aiR(1000/s.abw,0):null,abw_g:aiR(s.abw,2),survival_pct:s.survivalRate});});
+    (p.samples||[]).filter(inR).forEach(s=>{at(s.date).sample=aiClean({size_per_kg:s.abw?aiR(1000/s.abw,0):null,abw_g:aiR(s.abw,2),survival_pct:survBuy(p,s.survivalRate)});});
     (p.labResults||[]).filter(inR).forEach(r=>{at(r.date).lab=aiClean({tcbs_green:r.tcbsGreen,tcbs_yellow:r.tcbsYellow,hepato_green:r.hepatoGreen,hepato_yellow:r.hepatoYellow,ehp:r.ehp,ehp_larva:r.ehpLarva,sheet:labXAi(r)});});
     (p.partialHarvests||[]).filter(inR).forEach(r=>{at(r.date).harvest_kg=aiR(harvestRowKg(r),0);});
     const c=pondShrimpCount(p)||{};
@@ -18682,13 +18691,13 @@ const AI_TOOLS={
           Object.values(rows).forEach(o=>{if(o.feed_kg)o.feed_per_100k=aiR(feedPer100k(o.feed_kg,feedBaseOnDate(X,o.date)),1);});}
         if(has('dead'))(X.mortalityLog||[]).filter(r=>inR(r)&&r.date>=st).forEach(r=>{const o=row(r.date);o.dead=(o.dead||0)+(parseFloat(r.count)||0);if(r.cause)o.dead_cause=MT_CAUSE_LBL[r.cause]||r.cause;});
         if(has('fill'))(X.waterLog||[]).filter(inR).forEach(r=>{const o=row(r.date);o.water_action=(o.water_action?o.water_action+' · ':'')+(WL_ACT[r.action]||r.action||'เติมน้ำ')+(r.notes?' ('+r.notes+')':'');});
-        if(has('sample'))(X.samples||[]).filter(inR).forEach(s=>{row(s.date).sample=aiClean({size_per_kg:s.abw?aiR(1000/s.abw,0):null,abw_g:aiR(s.abw,2),survival_pct:s.survivalRate,pdg:aiR(samplePdg(X.samples,s),2)});});
+        if(has('sample'))(X.samples||[]).filter(inR).forEach(s=>{row(s.date).sample=aiClean({size_per_kg:s.abw?aiR(1000/s.abw,0):null,abw_g:aiR(s.abw,2),survival_pct:survBuy(X,s.survivalRate),pdg:aiR(samplePdg(X.samples,s),2)});});
         if(has('lab'))(X.labResults||[]).filter(inR).forEach(r=>{row(r.date).lab=aiClean({tcbs_green:r.tcbsGreen,tcbs_yellow:r.tcbsYellow,hepato_green:r.hepatoGreen,hepato_yellow:r.hepatoYellow,ehp:r.ehp,ehp_larva:r.ehpLarva,gut_inflam:r.gutInflam,sheet:labXAi(r)});});
         if(has('harvest'))(X.partialHarvests||[]).filter(inR).forEach(r=>{const o=row(r.date);o.harvest_kg=aiR((o.harvest_kg||0)+harvestRowKg(r),0);if(r.size)o.harvest_size=r.size;});
         if(has('used'))(usedBy[p.id]||[]).filter(inR).forEach(l=>{const it=items[l.itemId];(row(l.date).used=row(l.date).used||[]).push((l.itemName||(it&&it.name)||'-')+' '+l.qty+' '+(l.unit||(it&&it.unit)||''));});
         const h=aiClean({pond:p.name,zone:pondZone(p),label:k.lbl,current:k.cur||null,start:st,hatchery:X.hatchery,hatch_pond:X.hatchPond,stock_order:X.stock,release:pRelease(X)||null,from,to});
         if(k.cur)h.age_now=pondCurAge(p);
-        else{const s=getCloseSummary(p,k.ci)||{};Object.assign(h,aiClean({close:X.closeDate,days_raised:s.ageDays,close_kg:aiR(s.totalWeight,0),close_size:s.closeSize,survival_pct:aiR(s.survivalRate,1),fcr:aiR(s.fcr,2),close_reason:closeReason(X)}));}
+        else{const s=getCloseSummary(p,k.ci)||{};Object.assign(h,aiClean({close:X.closeDate,days_raised:s.ageDays,close_kg:aiR(s.totalWeight,0),close_size:s.closeSize,survival_pct:aiR(survMainOf(s),1),fcr:aiR(s.fcr,2),close_reason:closeReason(X)}));}
         h.days=Object.values(rows).sort((x,y)=>x.date.localeCompare(y.date));crops.push(h);});
     });
     crops.sort((x,y)=>x.pond.localeCompare(y.pond,undefined,{numeric:true})||String(x.start).localeCompare(String(y.start)));
@@ -18708,7 +18717,7 @@ const AI_TOOLS={
         const s=getCloseSummary(p,ci)||{};
         out.push(aiClean({pond:p.name,label:cropLbl(p,c),start:c.startDate,close:c.closeDate,days:s.ageDays,hatchery:s.hatchery,hatch_pond:c.hatchPond,stock_order:c.stock||null,stock_bonus:c.stockBonus||null,release:s.stock,   // #592 s.stock = ซื้อ+แถม (เดิมส่งเป็นยอดสั่ง AI เลยบวกแถมรวมยอดซื้อ)
          
-          kg:aiR(s.totalWeight,0),size:s.closeSize,survival_pct:aiR(s.survivalRate,1),fcr:aiR(s.fcr,2),revenue:s.revenue!=null?Math.round(s.revenue):null,
+          kg:aiR(s.totalWeight,0),size:s.closeSize,survival_pct:aiR(survMainOf(s),1),fcr:aiR(s.fcr,2),revenue:s.revenue!=null?Math.round(s.revenue):null,
           cost:s.totalCost?Math.round(s.totalCost):null,profit:s.netProfit!=null?Math.round(s.netProfit):null,cost_per_kg:s.costPerKg?Math.round(s.costPerKg):null,
           reason:typeof closeReason==='function'?closeReason(c):null}));});});
     out.sort((x,y)=>(y.close||'').localeCompare(x.close||''));
@@ -19921,11 +19930,12 @@ function spPrev(p,d){
 function spVals(p,d){
   if(_spVals[p.id])return _spVals[p.id];
   const cur=spRecOn(p,d),prev=spPrev(p,d);
-  return _spVals[p.id]={
+  const sv0=cur&&cur.survivalRate!=null?cur.survivalRate:(prev&&prev.survivalRate!=null?prev.survivalRate:null),s0=sv0!=null?String(survBuy(p,sv0)??''):'';
+  return _spVals[p.id]={sv0,s0,   // #635 s0 = ที่โชว์ (ยอดซื้อ) · sv0 = ที่เก็บ (ซื้อ+แถม) — ไม่ได้แก้ช่อง = เก็บค่าเดิมเป๊ะ
     count:cur&&cur.sampleCount!=null?String(cur.sampleCount):'',
     weight:cur&&cur.sampleWeight!=null?String(cur.sampleWeight):'',
     // อัตรารอด: ของวันนี้ถ้ามี → ของครั้งก่อน → ว่าง
-    surv:cur&&cur.survivalRate!=null?String(cur.survivalRate):(prev&&prev.survivalRate!=null?String(prev.survivalRate):''),
+    surv:s0,
     notes:cur?(cur.notes||''):''
   };
 }
@@ -19935,7 +19945,9 @@ function spPartialsOn(p,d){return(p.partialHarvests||[]).filter(x=>x&&(!d||!x.da
 //    ⚠️ อัตรารอดที่กรอก = อัตรารอดสะสมทั้งรอบ (นับรวมตัวที่จับพาเชียลไปแล้ว) — ข้อมูลจริง A.1/A.2 รอบ 1 กรอกแบบนี้ (ก่อน/หลังพาเชียลใกล้กัน 93→96, 103→105)
 //    หักพาเชียลเฉพาะที่เกิดก่อน/วันเดียวกับวันที่สุ่ม (entry #321) — เดิมหักทั้งหมด ย้อนไปกรอกวันก่อนพาเชียลแล้ว biomass ถูกหักเกิน
 function spCalc(p,v,d){
-  const cnt=parseFloat(v.count)||0, kg=parseFloat(v.weight)||0, surv=parseFloat(v.surv)||0;
+  const cnt=parseFloat(v.count)||0, kg=parseFloat(v.weight)||0;
+  // #635 v.surv = % ของยอดซื้อ (ที่กรอก) → surv = % ของซื้อ+แถม (ที่เก็บและใช้คิด)
+  const surv=v.s0&&v.surv===v.s0?(parseFloat(v.sv0)||0):Math.round((parseFloat(v.surv)||0)/survBuyK(p)*100)/100;
   const abw=cnt>0?(kg*1000)/cnt:0;
   const size=abw>0?Math.round(1000/abw):0;   // เลขเต็มที่เก็บลง plCount — บนจอใช้ spSz() 2 ตำแหน่งไม่ปัด
   let bio=null,inPond=null,ph=null;
@@ -19962,13 +19974,14 @@ function spFeedSurv(p,d,abw){
 function spSurvWarn(p,d,v){
   const c=spCalc(p,v,d),fs=c.abw>0?spFeedSurv(p,d,c.abw):null,s=parseFloat(v.surv);
   if(!(s>0))return '';
-  if(fs&&Math.abs(s-fs.surv)>5)return '⚠️ ต่าง '+Math.round(Math.abs(s-fs.surv));
-  return s>100?'⚠️ เกิน 100%':'';
+  const fb=fs?fs.surv*survBuyK(p):null;
+  if(fb!=null&&Math.abs(s-fb)>5)return '⚠️ ต่าง '+Math.round(Math.abs(s-fb));
+  return c.surv>100?'⚠️ เกินยอดปล่อย':'';   // #635 เกิน 100% ของยอดซื้อเป็นเรื่องปกติ (มีแถม) เตือนเมื่อเกินซื้อ+แถม
 }
 function spUseFeed(pid){
   const p=pond(pid);if(!p)return;
   const d=_spDate||today(),v=spVals(p,d),c=spCalc(p,v,d),fs=spFeedSurv(p,d,c.abw);if(!fs)return;
-  v.surv=String(Math.round(fs.surv));
+  v.surv=String(Math.round(fs.surv*survBuyK(p)));
   const card=document.querySelector('.sp-pc[data-pid="'+p.id+'"]');
   const inp=card?card.querySelector('.sp-sv input'):null;if(inp)inp.value=v.surv;
   spRefreshRow(p,d);
@@ -19979,7 +19992,7 @@ function spOutHtml(p,d,v){
   const c=spCalc(p,v,d);
   if(!(c.abw>0))return'';
   const fs=spFeedSurv(p,d,c.abw),wn=spSurvWarn(p,d,v),q=String.fromCharCode(39);
-  const fdLine=fs?'<div class="sp-fd">จากอาหาร <b>'+fs.surv.toFixed(1)+'%</b><button type="button" onclick="spUseFeed('+q+p.id+q+')">ใช้</button>'+(wn?'<span class="tg">'+wn+'</span>':'')+'</div>'
+  const fdLine=fs?'<div class="sp-fd">จากอาหาร <b>'+(fs.surv*survBuyK(p)).toFixed(1)+'%</b><button type="button" onclick="spUseFeed('+q+p.id+q+')">ใช้</button>'+(wn?'<span class="tg">'+wn+'</span>':'')+'</div>'
     :(wn?'<div class="sp-fd"><span class="tg">'+wn+'</span></div>':'');
   const prev=spPrev(p,d);
   let grow='';
@@ -20045,7 +20058,7 @@ function spRowHtml(x,d){
       +'<div><label>จำนวนตัวที่ชั่ง</label><input type="number" inputmode="numeric" min="0" value="'+mpEsc(v.count)+'" placeholder="—" oninput="spType('+q+p.id+q+','+q+'count'+q+',this.value)"></div>'
       +'<div><label>น้ำหนักรวม (กก.)</label><input type="number" inputmode="decimal" step="0.001" min="0" value="'+mpEsc(v.weight)+'" placeholder="—" oninput="spType('+q+p.id+q+','+q+'weight'+q+',this.value)"></div>'
     +'</div>'
-    +'<div class="sp-sv"><span class="lb">อัตรารอด %</span>'
+    +'<div class="sp-sv"><span class="lb">รอด %<br>จากยอดซื้อ</span>'
       +'<button type="button" onclick="spStep('+q+p.id+q+',-1)">−</button>'
       +'<input type="number" inputmode="numeric" min="0" value="'+mpEsc(v.surv)+'" placeholder="—"'+(spSurvWarn(p,d,v)?' class="wn"':'')+' oninput="spType('+q+p.id+q+','+q+'surv'+q+',this.value)">'
       +'<button type="button" onclick="spStep('+q+p.id+q+',1)">+</button></div>'
@@ -20223,7 +20236,7 @@ function renderSampleTable(reset){
   if(!all.length){wrap.innerHTML='<p style="color:var(--tx3);text-align:center;padding:20px;font-style:italic">ยังไม่มีข้อมูลสุ่มตัวอย่าง — บันทึกได้จากฟอร์มด้านบน</p>';return;}
   const rows=_spTblAll?all:all.slice(0,SP_TBL_MAX);
   const q=String.fromCharCode(39);
-  wrap.innerHTML='<table class="tbl"><thead><tr><th></th><th>วันที่</th><th>บ่อ</th><th>อายุ</th><th>ตัวอย่าง</th><th>น้ำหนักรวม (กก.)</th><th>ABW (g)</th><th>ไซส์ (ตัว/กก.)</th><th>Survival%</th><th>Biomass ในบ่อ (kg)</th><th>อาหารรวม (กก.)</th><th>FCR</th><th>PDG (g/วัน)</th><th>หมายเหตุ</th></tr></thead><tbody>'
+  wrap.innerHTML='<table class="tbl"><thead><tr><th></th><th>วันที่</th><th>บ่อ</th><th>อายุ</th><th>ตัวอย่าง</th><th>น้ำหนักรวม (กก.)</th><th>ABW (g)</th><th>ไซส์ (ตัว/กก.)</th><th>รอด % (ซื้อ)</th><th>Biomass ในบ่อ (kg)</th><th>อาหารรวม (กก.)</th><th>FCR</th><th>PDG (g/วัน)</th><th>หมายเหตุ</th></tr></thead><tbody>'
     +rows.map(({p,r})=>{
       const b=sampleInPondBiomass(p,r);
       const sf=sampleFeedFcr(p,r,b);
@@ -20237,7 +20250,7 @@ function renderSampleTable(reset){
         +'<td>'+(r.sampleCount||'-')+'</td><td>'+(r.sampleWeight!=null?r.sampleWeight+' กก.':'-')+'</td>'
         +'<td><strong style="color:var(--p)">'+(r.abw!=null?Number(r.abw).toFixed(2):'-')+'</strong></td>'
         +'<td><strong style="color:var(--in)">'+(spSz(r.abw)||r.plCount||'-')+'</strong></td>'
-        +'<td>'+(r.survivalRate?r.survivalRate+'%':'-')+'</td>'
+        +'<td>'+(r.survivalRate?survBuy(p,r.survivalRate)+'%':'-')+'</td>'
         +'<td>'+(b!=null?Math.round(b).toLocaleString():'-')+'</td>'
         +'<td>'+(sf.feed>0?Math.round(sf.feed).toLocaleString():'-')+'</td>'
         +'<td'+(over?' style="color:var(--d);font-weight:700" title="เกินเกณฑ์ตามอายุ ('+tg+')"':'')+'>'+(sf.fcr!=null?sf.fcr.toFixed(2):'-')+'</td>'
@@ -21589,7 +21602,7 @@ function renderCmpSum(){
   const R=ps.map(p=>{
     const s=sortedSamples(p),l=s[s.length-1],pv=s[s.length-2],sc=pondShrimpCount(p);
     const g=l&&pv&&l.abw&&pv.abw&&l.date&&pv.date?(l.abw-pv.abw)/Math.max(1,dDiff(pv.date,l.date)):null;
-    return{p,l,age:l?(recAge(p,l)??l.age):null,abw:l&&l.abw?+l.abw:null,pdg:g,surv:l&&l.survivalRate!=null&&l.survivalRate!==''?+l.survivalRate:null,yr:sc&&p.size>0?sc.biomass/p.size:null};
+    return{p,l,age:l?(recAge(p,l)??l.age):null,abw:l&&l.abw?+l.abw:null,pdg:g,surv:l?survBuy(p,l.survivalRate):null,yr:sc&&p.size>0?sc.biomass/p.size:null};
   });
   const has=R.filter(r=>r.abw!=null),no=R.filter(r=>r.abw==null);
   if(!has.length){el.style.display='none';el.innerHTML='';return;}
@@ -21602,7 +21615,7 @@ function renderCmpSum(){
   el.style.display='';
   el.innerHTML='<div class="card-t" style="justify-content:space-between"><span>📊 สรุปเทียบ</span><small class="cmp-sd">'+(dates.length===1?'สุ่ม '+fD(dates[0]):'ผลสุ่มล่าสุด')+'</small></div>'
     +'<div class="cmp-sort">'+Object.entries(K).map(([k,l])=>'<button type="button" class="'+(k===_cmpSort?'on':'')+'" onclick="cmpSetSort('+q+k+q+')">'+l+'</button>').join('')+'</div>'
-    +'<div style="overflow-x:auto"><table class="cmp-sum"><thead><tr><th>บ่อ</th><th>อายุ</th><th>ABW ก.</th><th>โต/วัน</th><th>รอด %</th><th>กก./ไร่</th></tr></thead><tbody>'
+    +'<div style="overflow-x:auto"><table class="cmp-sum"><thead><tr><th>บ่อ</th><th>อายุ</th><th>ABW ก.</th><th>โต/วัน</th><th>รอด % ซื้อ</th><th>กก./ไร่</th></tr></thead><tbody>'
     +has.map(r=>'<tr><td><span class="nm"><i class="cmp-dot" style="background:'+cmpStyle(r.p,ps).col+'"></i>'+mpEsc(r.p.name)+'</span><span class="hn">'+mpEsc(cmpHName(r.p))+'</span></td><td>'+(r.age??'-')+'</td>'
       +cell(r,'abw',r.abw!=null?r.abw.toFixed(2):'')+cell(r,'pdg',r.pdg!=null?r.pdg.toFixed(2):'')+cell(r,'surv',r.surv!=null?String(Math.round(r.surv)):'')+cell(r,'yr',r.yr!=null?Math.round(r.yr).toLocaleString():'')+'</tr>').join('')
     +'</tbody></table></div>'
@@ -21914,7 +21927,7 @@ function exYearRows(y){
     if(!c||!c.harvestResult||!c.closeDate||(y&&!c.closeDate.startsWith(y)))return;
     const r=cropHarvestResult(c)||{};
     const cost=['costFry','costTransport','costFeed','costMed','costLime','costLabor','costElec','costFuel','costEquip','costEquipOut','costCatch','amtCaretaker','amtManager','costChem','costOther'].reduce((s,k)=>s+(r[k]||0),0);
-    out.push({p,c,i,kg:r.totalWeightAll||r.totalWeight||0,rev:r.revenue||0,cost,pf:r.netProfit||0,age:docAge(c.startDate,c.closeDate),reason:closeReason(c),m:+c.closeDate.slice(5,7),surv:(parseFloat(c.stock)||0)>0&&r.survivalRate!=null?parseFloat(r.survivalRate):null});
+    out.push({p,c,i,kg:r.totalWeightAll||r.totalWeight||0,rev:r.revenue||0,cost,pf:r.netProfit||0,age:docAge(c.startDate,c.closeDate),reason:closeReason(c),m:+c.closeDate.slice(5,7),surv:(parseFloat(c.stock)||0)>0?survMainOf(r):null});
   }));
   return out;
 }
@@ -21942,7 +21955,7 @@ function closeInsights(p,s){
       out.push(['r','🍚','<b>FCR '+fcr+' สูงกว่าเกณฑ์ '+tgt+'</b> ที่อายุ '+age+' วัน'+(overKg>0?' → อาหารเกินราว '+Math.round(overKg).toLocaleString()+' กก.'+(perKg?' ≈ '+EX_B(overKg*perKg):''):'')]);
     }else out.push(['g','🍚','FCR '+fcr+' ตามเกณฑ์ '+tgt+(why!=='ปกติ / ครบรอบ'&&pf<0?' — ไม่ใช่ปัญหาอาหาร':'')]);
   }
-  const sv=parseFloat(s.survivalRate);
+  const sv=survMainOf(s);
   if(sv>0&&(parseFloat(c.stock)||0)>0){
     const ys=exYearRows(c.closeDate?c.closeDate.slice(0,4):'').map(r=>r.surv).filter(v=>v!=null).sort((a,b)=>a-b);
     const med=ys.length>=5?ys[Math.floor(ys.length/2)]:null;
@@ -22306,7 +22319,7 @@ function renderExChart(p){
   wrap.style.display='';
   const labels=hist.map(c=>'รอบ '+cropLbl(p,c));
   const fcrData=hist.map(c=>{const h=cropHarvestResult(c);return h&&h.fcr!=null?h.fcr:null;});
-  const survData=hist.map(c=>{const h=cropHarvestResult(c);return h&&h.survivalRate!=null?h.survivalRate:null;});
+  const survData=hist.map(c=>{const h=cropHarvestResult(c);return survMainOf(h);});
   const yieldData=hist.map(c=>{
     const tw=cropTotalKg(c)||null;   // รวมพาเชียล
     return(tw&&p.size)?+(tw/p.size).toFixed(1):null;
@@ -22324,7 +22337,7 @@ function renderExChart(p){
       plugins:{legend:{position:'bottom',labels:{font:{family:'Kanit'}}}},
       scales:{
         y1:{type:'linear',position:'left',title:{display:true,text:'FCR'}},
-        y2:{type:'linear',position:'right',title:{display:true,text:'อัตรารอด (%)'},min:0,max:100,grid:{drawOnChartArea:false}},
+        y2:{type:'linear',position:'right',title:{display:true,text:'อัตรารอด (%)'},min:0,suggestedMax:100,grid:{drawOnChartArea:false}},
         y3:{type:'linear',display:false},
       }
     }
@@ -23206,7 +23219,7 @@ function chTimelineHtml(p,c){
   if(c.startDate)ev.push({d:c.startDate,ic:'🐣',t:'ลงลูกกุ้ง '+((parseFloat(c.stock)||0)+(parseFloat(c.stockBonus)||0)).toLocaleString()+' ตัว'+(c.hatchery?' · '+mpEsc(c.hatchery):''),lv:'in'});
   (c.samples||[]).forEach(r=>{if(!r||!r.date)return;
     const abw=parseFloat(r.abw)||0;
-    ev.push({d:r.date,ic:'📏',t:'สุ่มกุ้ง'+(abw?' ABW '+abw+' ก. (ไซส์ '+Math.round(1000/abw)+')':'')+(r.survivalRate?' · รอด '+r.survivalRate+'%':''),lv:''});
+    ev.push({d:r.date,ic:'📏',t:'สุ่มกุ้ง'+(abw?' ABW '+abw+' ก. (ไซส์ '+Math.round(1000/abw)+')':'')+(r.survivalRate?' · รอด '+survBuy(c,r.survivalRate)+'%':''),lv:''});
   });
   // ── ผลแล็บ: ขึ้น "ทุกครั้งที่ตรวจ" พร้อมเม็ดไขมันรวม (พี่สั่ง) — ค่าที่ผิดเกณฑ์ต่อท้ายให้เห็นว่าผิดตัวไหน
   //    ⚠️ เกณฑ์เม็ดไขมันรวม >70 ดี · 50–70 เฝ้าระวัง · <50 อันตราย (classifyOv('lipidDroplet') ชุดเดียวกับหน้าแล็บ) ──
@@ -23549,7 +23562,7 @@ function renderChCompareChart(){
   const items=_chCompareSel.map(sl=>{
     const p=pond(sl.pondId);const c=p&&p.cropHistory?p.cropHistory[sl.idx]:null;if(!c)return null;
     const hr=cropHarvestResult(c)||{};   // นับพาเชียลรวมแล้ว
-    return{label:`บ่อ${p.name} รอบ${cropLbl(p,c)}`,fcr:hr.fcr!=null?hr.fcr:null,surv:hr.survivalRate!=null?hr.survivalRate:null,size:hr.size!=null?hr.size:null};
+    return{label:`บ่อ${p.name} รอบ${cropLbl(p,c)}`,fcr:hr.fcr!=null?hr.fcr:null,surv:survMainOf(hr),size:hr.size!=null?hr.size:null};
   }).filter(Boolean);
   if(_chCompareChart){_chCompareChart.destroy();_chCompareChart=null;}
   if(!items.length)return;
@@ -23561,7 +23574,7 @@ function renderChCompareChart(){
       {label:'ไซส์ (ตัว/กก.)',data:items.map(i=>i.size),backgroundColor:'#f59e0b',yAxisID:'y3',hidden:true},
     ]},
     options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{family:'Kanit'}}}},
-      scales:{y1:{type:'linear',position:'left',title:{display:true,text:'FCR'}},y2:{type:'linear',position:'right',title:{display:true,text:'%'},min:0,max:100,grid:{drawOnChartArea:false}},y3:{display:false}}}
+      scales:{y1:{type:'linear',position:'left',title:{display:true,text:'FCR'}},y2:{type:'linear',position:'right',title:{display:true,text:'%'},min:0,suggestedMax:100,grid:{drawOnChartArea:false}},y3:{display:false}}}
   });
 }
 function renderChGrowthChart(s){
@@ -23626,8 +23639,8 @@ function renderChFeedTable(c){
 function renderChSampleTable(c){
   const rows=(c.samples||[]).slice().sort((a,b)=>(a.age||0)-(b.age||0));
   if(!rows.length)return '<p style="color:var(--tx3);text-align:center;padding:14px;font-style:italic">ไม่มีข้อมูล</p>';
-  return `<table class="tbl"><thead><tr><th>วันที่</th><th>อายุ</th><th>ABW (ก.)</th><th>ไซส์</th><th>อัตรารอด(%)</th><th>Biomass ในบ่อ</th><th>PDG</th><th>หมายเหตุ</th></tr></thead><tbody>${
-    rows.map(r=>`<tr><td>${fD(r.date)}</td><td>${r.age}</td><td>${r.abw||'-'}</td><td>${r.plCount||'-'}</td><td>${r.survivalRate||'-'}</td><td>${(()=>{const b=sampleInPondBiomass(c,r);return b!=null?Math.round(b).toLocaleString():'-';})()}</td><td>${(()=>{const g=samplePdg(c.samples,r);return g!=null?g.toFixed(2):'-';})()}</td><td>${mpEsc(r.notes||'-')}</td></tr>`).join('')
+  return `<table class="tbl"><thead><tr><th>วันที่</th><th>อายุ</th><th>ABW (ก.)</th><th>ไซส์</th><th>รอด % (ซื้อ)</th><th>Biomass ในบ่อ</th><th>PDG</th><th>หมายเหตุ</th></tr></thead><tbody>${
+    rows.map(r=>`<tr><td>${fD(r.date)}</td><td>${r.age}</td><td>${r.abw||'-'}</td><td>${r.plCount||'-'}</td><td>${r.survivalRate?survBuy(c,r.survivalRate):'-'}</td><td>${(()=>{const b=sampleInPondBiomass(c,r);return b!=null?Math.round(b).toLocaleString():'-';})()}</td><td>${(()=>{const g=samplePdg(c.samples,r);return g!=null?g.toFixed(2):'-';})()}</td><td>${mpEsc(r.notes||'-')}</td></tr>`).join('')
   }</tbody></table>`;
 }
 function renderChWqTable(c){
@@ -24641,7 +24654,7 @@ function savePartialHarvest(){
     const newTotal=otherCount+rowCount;
     if(newTotal>_sc.aliveAll){
       const over=Math.round(newTotal-_sc.aliveAll);
-      const overWarn='⚠️ จับรวมทั้งรอบ '+Math.round(newTotal).toLocaleString()+' ตัว — มากกว่าที่ประเมินว่ามีอยู่ในบ่อ ('+Math.round(_sc.aliveAll).toLocaleString()+' ตัว) อยู่ '+over.toLocaleString()+' ตัว\n\nแปลว่าอัตรารอด '+_sc.survAll+'% ที่กรอกไว้จากการสุ่มน่าจะต่ำกว่าความจริง\n\nบันทึกได้ (การจับเกิดขึ้นจริง) แต่ควรสุ่มตัวอย่างใหม่แล้วแก้อัตรารอดให้ตรง ไม่งั้น Biomass / กก.ไร่ / กุ้งคงเหลือ จะขึ้น 0\n\nยืนยันบันทึก?';
+      const overWarn='⚠️ จับรวมทั้งรอบ '+Math.round(newTotal).toLocaleString()+' ตัว — มากกว่าที่ประเมินว่ามีอยู่ในบ่อ ('+Math.round(_sc.aliveAll).toLocaleString()+' ตัว) อยู่ '+over.toLocaleString()+' ตัว\n\nแปลว่าอัตรารอด '+survBuy(p,_sc.survAll)+'% ที่กรอกไว้จากการสุ่มน่าจะต่ำกว่าความจริง\n\nบันทึกได้ (การจับเกิดขึ้นจริง) แต่ควรสุ่มตัวอย่างใหม่แล้วแก้อัตรารอดให้ตรง ไม่งั้น Biomass / กก.ไร่ / กุ้งคงเหลือ จะขึ้น 0\n\nยืนยันบันทึก?';
       if(!confirm(overWarn))return;
     }
   }
