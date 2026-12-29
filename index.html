@@ -6000,7 +6000,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 629;
+const APP_BUILD = 630;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -6758,7 +6758,10 @@ function syncBar(st){
 function lgToday(){
   const el=document.getElementById('lg-today');if(!el)return;
   const rows=[];   // #626 ลำดับที่พี่สั่ง: วันพระ/วันโกน → ระดับน้ำ → สูบน้ำ → ฝน
-  try{const w=wanphraInfo(new Date());if(w==='phra'||w==='kon2')rows.push(['วันนี้',w==='phra'?'วันพระ':'วันโกน · พรุ่งนี้วันพระ']);}catch(e){}
+  try{const d0=new Date(),n=wpNextDays(d0);   // #642 วันอื่นบอกว่าอีกกี่วัน
+    if(n===0||n===1)rows.push(['วันนี้',n?'วันโกน · พรุ่งนี้วันพระ':'วันพระ']);
+    else if(n!=null)rows.push(['วันพระ','อีก '+n+' วัน · '+addDaysLocal(d0,n).toLocaleDateString('th-TH',{day:'numeric',month:'short'})]);
+  }catch(e){}
   try{
     const td=today(),tm=addDaysStr(td,1),now=Date.now(),has=ds=>!!(_TH[ds]||TIDE_TABLE[ds]);
     let ws=has(td)?tidePumpWindows(td).filter(w=>w.e>now):[],lbl='วันนี้';
