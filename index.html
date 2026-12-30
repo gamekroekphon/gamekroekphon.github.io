@@ -3399,7 +3399,8 @@ table.hat-tbl tbody tr.hat-few td{color:var(--tx3)}
   font-family:inherit;font-size:calc(20px * var(--ui-scale));font-weight:700;color:var(--tx2);cursor:pointer;line-height:1;padding:0}
 .sp-sv input{flex:1;min-width:0;text-align:center;border:1.5px solid var(--bd);border-radius:10px;background:var(--sf);
   font-family:inherit;font-size:calc(17px * var(--ui-scale));font-weight:800;min-height:46px;padding:0 4px;color:var(--tx)}
-.sp-sv .lb{align-self:center;font-size:var(--fs11);line-height:1.35;color:var(--tx);white-space:nowrap;padding-right:3px}
+.sp-sv output{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(18px * var(--ui-scale));color:var(--tx);font-variant-numeric:tabular-nums}
+.sp-sv .lb{min-width:calc(78px * var(--ui-scale));align-self:center;font-size:var(--fs11);line-height:1.35;color:var(--tx);white-space:nowrap;padding-right:3px}
 .sp-out{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;font-size:var(--fs11);align-items:center}
 .sp-pill{border-radius:8px;padding:3px 9px;font-weight:700}
 .sp-pill.a{background:var(--pl);color:#7A5403}
@@ -6000,7 +6001,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 631;
+const APP_BUILD = 632;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -8676,16 +8677,23 @@ const FCR_BASE=1.0, FCR_STEP=0.1, FCR_MAX=1.7, FCR_ANCHOR_MAX=40;
 //    เดิมนับวันจากสุ่มแรก (1.1 ตอนสุ่มแรก +0.1 ทุก 14 วัน) → เร็วกว่าฟาร์ม 1 ขั้นทุกครั้งที่สุ่มเลขคี่ (A.3 แอป 1.5 ฟาร์ม 1.4)
 //    อายุที่เลยครั้งสุ่มล่าสุด (หรือรอบที่ไม่เคยสุ่ม) → นับเหมือนสุ่มทุก 7 วัน (ฟาร์มสุ่มทุกวันจันทร์) · รอบไม่เคยสุ่มเริ่มนับที่ FCR_ANCHOR_MAX วัน
 function fcrFarmAt(k){return k>0?Math.min(FCR_MAX,+(FCR_BASE+FCR_STEP*(k-1)).toFixed(2)):FCR_BASE;}   // #478 สุ่ม k = 1.0+0.1(k−1) (1.0, 1.1, 1.2 …) เพดาน 1.7
+// ══ #644 (30 ธ.ค. 69 พี่สั่ง): FCR ปรับเองได้รายบ่อรายครั้งที่สุ่ม → เก็บที่ samples[].fcr
+//    ครั้งไหนไม่ได้เก็บ = ครั้งก่อน + 0.1 (ค้าง 1.7) → รอบเก่าที่ไม่มีค่า ได้เลขเดิมทุกตัว · ครั้งถัดไปนับต่อจากค่าที่ปรับ ไม่ใช่จากจำนวนครั้ง
+function fcrUp(f){return f>=FCR_MAX?f:Math.min(FCR_MAX,+(f+FCR_STEP).toFixed(2));}
+function fcrSeq(list){return list.reduce((f,r)=>+r.fcr>0?+r.fcr:(f==null?FCR_BASE:fcrUp(f)),null);}   // list = ผลสุ่มเรียงเก่า→ใหม่ · คืนค่าของครั้งสุดท้าย
+function fcrForSample(p,d){   // FCR ของการสุ่มวันที่ d: ที่เก็บไว้ → ไม่มีก็ต่อจากครั้งก่อน
+  const L=sortedSamples(p).filter(r=>r&&r.date&&r.date<d),c=(p.samples||[]).find(r=>r&&r.date===d);
+  return fcrSeq(L.concat(c||{}));
+}
 function fcrTargetFor(p,ageOverride){
   if(!p||!p.startDate)return null;
   const age=ageOverride!=null?ageOverride:pondCurAge(p);
   if(!(age>0))return null;
-  const ages=(p.samples||[]).filter(x=>x&&(x.date||x.age)).map(x=>x.date?docAge(p.startDate,x.date):x.age).filter(a=>a>0&&a<=age).sort((a,b)=>a-b);
-  let k=ages.length;
-  const last=k?ages[k-1]:null;
-  if(last!=null)k+=Math.floor((age-last)/7);
-  else if(age>=FCR_ANCHOR_MAX)k=1+Math.floor((age-FCR_ANCHOR_MAX)/7);
-  return fcrFarmAt(k);
+  const L=(p.samples||[]).filter(x=>x&&(x.date||x.age)).map(x=>({a:x.date?docAge(p.startDate,x.date):x.age,fcr:x.fcr})).filter(x=>x.a>0&&x.a<=age).sort((a,b)=>a.a-b.a);
+  if(!L.length)return fcrFarmAt(age>=FCR_ANCHOR_MAX?1+Math.floor((age-FCR_ANCHOR_MAX)/7):0);
+  let f=fcrSeq(L);
+  for(let n=Math.floor((age-L[L.length-1].a)/7);n>0;n--)f=fcrUp(f);   // เลยครั้งสุ่มล่าสุด = เหมือนสุ่มทุก 7 วัน
+  return f;
 }
 // ── FCR เกินเกณฑ์ = อาหารที่ใช้เกิน แปลงเป็นเงินด้วยราคาอาหารจริงของบ่อนี้ ──
 //    ⚠️ ราคาต่อ กก. คิดจาก ต้นทุนอาหารจริง ÷ อาหารที่ให้จริง — ไม่ได้ตั้งราคาตายตัวไว้ในโค้ด
@@ -20010,7 +20018,7 @@ function spVals(p,d){
   if(_spVals[p.id])return _spVals[p.id];
   const cur=spRecOn(p,d),prev=spPrev(p,d);
   const sv0=cur&&cur.survivalRate!=null?cur.survivalRate:(prev&&prev.survivalRate!=null?prev.survivalRate:null),s0=sv0!=null?String(survBuy(p,sv0)??''):'';
-  return _spVals[p.id]={sv0,s0,   // #635 s0 = ที่โชว์ (ยอดซื้อ) · sv0 = ที่เก็บ (ซื้อ+แถม) — ไม่ได้แก้ช่อง = เก็บค่าเดิมเป๊ะ
+  return _spVals[p.id]={fcr:fcrForSample(p,d),sv0,s0,   // #635 s0 = ที่โชว์ (ยอดซื้อ) · sv0 = ที่เก็บ (ซื้อ+แถม) — ไม่ได้แก้ช่อง = เก็บค่าเดิมเป๊ะ
     count:cur&&cur.sampleCount!=null?String(cur.sampleCount):'',
     weight:cur&&cur.sampleWeight!=null?String(cur.sampleWeight):'',
     // อัตรารอด: ของวันนี้ถ้ามี → ของครั้งก่อน → ว่าง
@@ -20041,17 +20049,16 @@ function spCalc(p,v,d){
 // ── อัตรารอดจากอาหาร (entry #402) = วิธีที่ฟาร์มคิดเอง: อาหารรวมถึงเมื่อวาน ÷ FCR ฟาร์ม (ตามครั้งที่สุ่ม) = น้ำหนักกุ้งที่ผลิตได้
 //    หักกุ้งพาเชียลที่จับไปแล้ว (กก.) → ÷ ABW = ตัวในบ่อ · + ตัวที่จับไปแล้ว → ÷ ลูกกุ้งที่ปล่อย (ซื้อ+แถม) = อัตรารอดสะสมทั้งรอบ
 //    ข้อความบนจอสั้นที่สุด (พี่สั่ง): "จากอาหาร X% [ใช้] ⚠️" — ไม่บังคับ แค่เตือนเมื่อ >100 หรือต่างเกิน 5
-function spFeedSurv(p,d,abw){
+function spFeedSurv(p,d,abw,fUse){   // fUse = FCR ที่กำลังปรับในฟอร์ม (#644)
   const rel=pRelease(p);if(!(abw>0)||!rel)return null;
   const feed=(p.feedLog||[]).filter(r=>r&&r.date&&r.date<d).reduce((s,r)=>s+(parseFloat(r.totalFeed)||0),0);
   if(!(feed>0))return null;
-  const k=(p.samples||[]).filter(r=>r&&r.date&&r.date<d).length+1;
-  const f=fcrFarmAt(k),ph=partialTotals(spPartialsOn(p,d));
+  const f=fUse>0?fUse:fcrForSample(p,d),ph=partialTotals(spPartialsOn(p,d));
   const surv=((feed/f-ph.kg)*1000/abw+ph.count)/rel*100;
   return surv>0&&isFinite(surv)?{surv,f,feed}:null;
 }
 function spSurvWarn(p,d,v){
-  const c=spCalc(p,v,d),fs=c.abw>0?spFeedSurv(p,d,c.abw):null,s=parseFloat(v.surv);
+  const c=spCalc(p,v,d),fs=c.abw>0?spFeedSurv(p,d,c.abw,v.fcr):null,s=parseFloat(v.surv);
   if(!(s>0))return '';
   const fb=fs?fs.surv*survBuyK(p):null;
   if(fb!=null&&Math.abs(s-fb)>5)return '⚠️ ต่าง '+Math.round(Math.abs(s-fb));
@@ -20059,7 +20066,7 @@ function spSurvWarn(p,d,v){
 }
 function spUseFeed(pid){
   const p=pond(pid);if(!p)return;
-  const d=_spDate||today(),v=spVals(p,d),c=spCalc(p,v,d),fs=spFeedSurv(p,d,c.abw);if(!fs)return;
+  const d=_spDate||today(),v=spVals(p,d),c=spCalc(p,v,d),fs=spFeedSurv(p,d,c.abw,v.fcr);if(!fs)return;
   v.surv=String(Math.round(fs.surv*survBuyK(p)));
   const card=document.querySelector('.sp-pc[data-pid="'+p.id+'"]');
   const inp=card?card.querySelector('.sp-sv input'):null;if(inp)inp.value=v.surv;
@@ -20070,7 +20077,7 @@ function spSz(abw){const a=parseFloat(abw);if(!(a>0))return null;return(Math.flo
 function spOutHtml(p,d,v){
   const c=spCalc(p,v,d);
   if(!(c.abw>0))return'';
-  const fs=spFeedSurv(p,d,c.abw),wn=spSurvWarn(p,d,v),q=String.fromCharCode(39);
+  const fs=spFeedSurv(p,d,c.abw,v.fcr),wn=spSurvWarn(p,d,v),q=String.fromCharCode(39);
   const fdLine=fs?'<div class="sp-fd">จากอาหาร <b>'+(fs.surv*survBuyK(p)).toFixed(1)+'%</b><button type="button" onclick="spUseFeed('+q+p.id+q+')">ใช้</button>'+(wn?'<span class="tg">'+wn+'</span>':'')+'</div>'
     :(wn?'<div class="sp-fd"><span class="tg">'+wn+'</span></div>':'');
   const prev=spPrev(p,d);
@@ -20137,6 +20144,10 @@ function spRowHtml(x,d){
       +'<div><label>จำนวนตัวที่ชั่ง</label><input type="number" inputmode="numeric" min="0" value="'+mpEsc(v.count)+'" placeholder="—" oninput="spType('+q+p.id+q+','+q+'count'+q+',this.value)"></div>'
       +'<div><label>น้ำหนักรวม (กก.)</label><input type="number" inputmode="decimal" step="0.001" min="0" value="'+mpEsc(v.weight)+'" placeholder="—" oninput="spType('+q+p.id+q+','+q+'weight'+q+',this.value)"></div>'
     +'</div>'
+    +'<div class="sp-sv sp-fc"><span class="lb">FCR<br>ที่ใช้คิดรอด</span>'
+      +'<button type="button" aria-label="ลด FCR" onclick="spFcrStep('+q+p.id+q+',-1)">−</button>'
+      +'<output>'+v.fcr.toFixed(1)+'</output>'
+      +'<button type="button" aria-label="เพิ่ม FCR" onclick="spFcrStep('+q+p.id+q+',1)">+</button></div>'
     +'<div class="sp-sv"><span class="lb">รอด %<br>จากยอดซื้อ</span>'
       +'<button type="button" onclick="spStep('+q+p.id+q+',-1)">−</button>'
       +'<input type="number" inputmode="numeric" min="0" value="'+mpEsc(v.surv)+'" placeholder="—"'+(spSurvWarn(p,d,v)?' class="wn"':'')+' oninput="spType('+q+p.id+q+','+q+'surv'+q+',this.value)">'
@@ -20172,6 +20183,14 @@ function spStep(pid,n){
   if(inp)inp.value=v.surv;
   spRefreshRow(p,d);
 }
+// #644 ปรับ FCR ทีละ 0.1 → รอดคิดใหม่ให้ทันที (ถ้ากรอกจำนวน+น้ำหนักแล้ว) · แก้รอดเองต่อได้
+function spFcrStep(pid,n){
+  const p=pond(pid);if(!p)return;
+  const v=spVals(p,_spDate||today());
+  v.fcr=Math.min(3,Math.max(0.5,+(v.fcr+n*FCR_STEP).toFixed(1)));
+  const el=document.querySelector('.sp-pc[data-pid="'+p.id+'"] .sp-fc output');if(el)el.textContent=v.fcr.toFixed(1);
+  spRefreshRow(p,_spDate||today());spUseFeed(pid);
+}
 function spFilled(d){
   return spPondsOn(d).filter(x=>{const v=spVals(x.p,d);return (parseFloat(v.count)||0)>0&&(parseFloat(v.weight)||0)>0;});
 }
@@ -20195,7 +20214,7 @@ function saveSample(){
       sampleCount:c.cnt||null,sampleWeight:c.kg||null,
       abw,plCount:c.size||null,
       survivalRate:c.surv||null,biomass:c.bio!=null?Math.round(c.bio):null,
-      pdg,notes:v.notes||''};
+      pdg,fcr:v.fcr,notes:v.notes||''};
     const idx=p.samples.findIndex(r=>r.id===rec.id||r.date===d);
     rec.id=idx>=0&&p.samples[idx].id?p.samples[idx].id:liveId(rec.id);   // #439
     if(idx>=0)p.samples[idx]=rec; else{p.samples.push(rec);p.samples.sort((a,b)=>new Date(a.date)-new Date(b.date));}
