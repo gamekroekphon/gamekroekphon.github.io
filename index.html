@@ -2613,7 +2613,7 @@ body.role-vip :is(button,a,.btn,span,div)[onclick]:is([onclick*="save" i],[oncli
 body.role-vip :is(#tab-forecast,#tab-risk,#pdc-surv,#pdc-risk,.pd-why),
 body.role-vip :is(.sn-top,.sn-link)[onclick*="'forecast'"],body.role-vip .sn-link[onclick*="'risk'"],body.role-vip .mob-sheet-item:is([data-t="forecast"],[data-t="risk"]),
 body.role-vip [onclick]:is([onclick*="jumpEntry"],[onclick*="jumpFeed"]),
-body.role-vip :is([onclick*="tab:forecast"],[onclick*="tab:risk"],[onclick*="goTabByName('forecast')"],[onclick*="goTabByName('risk')"]){display:none!important}   /* #491 VIP ไม่มีคาดการณ์: จับกุ้งเร็วๆ นี้ · คาดพาเชียล · ลิงก์คาดการณ์ในแผนที่แอป/ค้นหา */
+body.role-vip :is([onclick*="tab:forecast"],[onclick*="tab:risk"],[onclick*="goTabByName('forecast')"],[onclick*="goTabByName('risk')"]){display:none!important}   /* #491 VIP ไม่มีคาดการณ์: คาดการณ์จับกุ้งต่อไป · คาดพาเชียล · ลิงก์คาดการณ์ในแผนที่แอป/ค้นหา */
 .pdv-rel{background:var(--sf);border:1.5px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:calc(13.5px * var(--ui-scale));line-height:1.55;color:var(--tx)}
 .pdv-rel b{font-size:calc(14.5px * var(--ui-scale))}
 /* #491 VIP หน้าบ่อ/หน้าแรก ไม่ซ้ำ: ป้าย ADMIN · หัวการ์ดอาหาร/จับไม่มีตัวเลข (อยู่ในกล่องบนแล้ว) · การ์ดเปิดแล้วตัวเลขบนหัวหาย · บรรทัดซ้ำในการ์ด · ปุ่มต้นทุนทุกบ่อซ้ำกับลิงก์ในกล่องต้นทุน */
@@ -6000,7 +6000,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 630;
+const APP_BUILD = 631;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -11024,7 +11024,7 @@ function renderOv(){
 }
 // ══ #453 หน้าภาพรวมใหม่ (พี่สั่ง 6 พ.ย. 69) ══
 //    หัวต้อนรับ (ชื่อคนล็อกอิน + สถานะวันนี้ + อากาศ/น้ำขึ้น) · ตัวเลข 4 ช่อง · บ่อเรียงตามอายุ (สี = ความด่วน · แถบ กก./ไร่ เทียบเกณฑ์จับ)
-//    · ต้องทำวันนี้ (กดแล้วไปหน้าที่แก้ได้เลย) · จับกุ้งเร็วๆ นี้
+//    · ต้องทำวันนี้ (กดแล้วไปหน้าที่แก้ได้เลย) · คาดการณ์จับกุ้งต่อไป
 //    admin: ช่อง 3 = ต้นทุนสะสม (กด = ต้นทุนทุกบ่อ) · staff: ช่อง 3 = งานกรอกวันนี้ (ไม่มีเงิน)
 //    ผู้ดูแลโซน (ZONE_KEEPER) เปิดมาที่โซนตัวเอง · LAB_STAFF เห็น "ครบรอบตรวจแล็บ" (ตรวจล่าสุด ≥ 7 วัน)
 const LAB_STAFF=['โม'];
@@ -11071,7 +11071,7 @@ function ovSpark(a){
   const L=pts[pts.length-1];
   return '<svg class="ovk-sp" viewBox="0 0 96 36" aria-hidden="true"><polyline points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/><circle cx="'+L[0].toFixed(1)+'" cy="'+L[1].toFixed(1)+'" r="3.5"/></svg>';
 }
-// #492 (19 พ.ย. 69 พี่สั่ง): จับกุ้งเร็วๆ นี้/ปฏิทิน = พาเชียลครั้งแรกที่ 5 ตัน/ไร่เท่านั้น — หลังจากนั้นพาเชียลก่อนถึง 5 ตันทุกครั้ง
+// #492 (19 พ.ย. 69 พี่สั่ง): คาดการณ์จับกุ้งต่อไป/ปฏิทิน = พาเชียลครั้งแรกที่ 5 ตัน/ไร่เท่านั้น — หลังจากนั้นพาเชียลก่อนถึง 5 ตันทุกครั้ง
 function pdNoPartialYet(p){return !((p&&p.partialHarvests)||[]).some(r=>harvestRowKg(r)>0);}
 function ovNextRows(){
   const rows=[];wqfeedActivePonds().filter(ovZIn).filter(pdNoPartialYet).forEach(p=>{const info=partialHarvestInfo(p);if(info)rows.push({p,info});});
@@ -11100,7 +11100,7 @@ function renderOvKpis(list,all){
     h+=K('job','📝 งานกรอกวันนี้','<div class="ovk-js">'+ln('💧','น้ำ',wq,"goTabByName('entry')")+ln('🍚','อาหาร',fd,"goTabByName('feed')")+ln('☠️','กุ้งตาย',mt,"goTabByName('mortality')")+'</div>');
   }
   if(!admin){el.innerHTML=h;return;}   // #492 staff: ไม่มีกล่องจับ (ไม่เห็นยอดจับทั้งปี · จับเร็วๆ นี้อยู่การ์ดข้างล่าง)
-  {   // #487 VIP → #492 admin ด้วย: จับแล้วปีนี้ แทนจับครั้งถัดไป (ซ้ำกับการ์ดจับกุ้งเร็วๆ นี้)
+  {   // #487 VIP → #492 admin ด้วย: จับแล้วปีนี้ แทนจับครั้งถัดไป (ซ้ำกับการ์ดคาดการณ์จับกุ้งต่อไป)
     const yy=today().slice(0,4),hr=hsHarvestRows().filter(r=>r.date.slice(0,4)===yy),hk=hr.reduce((s,r)=>s+r.kg,0);
     h+=K('gold','🎣 จับแล้วปีนี้',V((hk/1000).toFixed(0),'ตัน'),'ปิดแล้ว '+hr.filter(r=>r.type!=='พาเชียล').length+' บ่อ',"goTabByName('harveststat')");
     el.innerHTML=h;return;
@@ -11203,21 +11203,22 @@ function ovtWait(){   // บ่อที่ยังไม่มีกุ้ง:
   const R=X.filter(m=>!wt(m)),bt=a=>a.sort(ovtNo).map(p=>'<button type="button" onclick="openPondDetail(\''+p.id+'\')">'+mpEsc(p.name)+'</button>').join(''),G=[...Object.entries(g).map(([d,a],i)=>[(i?'':'ลงกุ้ง ')+ovtDM(d),a]),['รอทำสรุป',R.filter(m=>m.cls==='cleaning').map(m=>m.p)],['ว่าง',R.filter(m=>m.cls!=='cleaning').map(m=>m.p)]].filter(x=>x[1].length);
   return G.length?'<div class="ovt-wl">'+G.map(([t,a])=>'<div><span>'+t+'</span><p>'+bt(a)+'</p></div>').join('')+'</div>':'';
 }
+// #643 (30 ธ.ค. 69 พี่สั่ง): ชื่อใหม่ + เป้าแรก 5 ตัน/ไร่ · ห้ามใส่ % (คนอ่านงงว่า % ของอะไร)
 function renderOvNext(){
   const el=document.getElementById('ov-next');if(!el)return;
   const pc=document.getElementById('ov-partial-card');if(pc&&el.contains(pc))el.after(pc);   // #492 ปฏิทินอยู่ในการ์ดนี้ — ย้ายออกก่อน innerHTML ใหม่ ไม่งั้นหาย
   const top=ovNextRows().slice(0,3);
   if(!top.length){el.style.display='none';el.innerHTML='';return;}
   el.style.display='';
-  el.innerHTML='<div class="ov3-ch"><b>จับกุ้งเร็วๆ นี้</b><span style="font-size:calc(12.5px * var(--ui-scale));font-weight:600">เกณฑ์ '+_phTarget.toLocaleString()+' กก./ไร่</span></div>'+top.map(({p,info})=>{
+  el.innerHTML='<div class="ov3-ch"><b>คาดการณ์จับกุ้งต่อไป</b><span style="font-size:calc(12.5px * var(--ui-scale));font-weight:600">เป้าแรก '+(_phTarget/1000).toLocaleString()+' ตัน/ไร่</span></div>'+top.map(({p,info})=>{
     const go=' onclick="openPondDetail(\''+p.id+'\')"';
     if(info.ready)return '<button type="button" class="ov2-h"'+go+'><span class="dd '+(info.overCeil?'hot':'now')+'"><b>'+(info.overCeil?'🚨':'🔔')+'</b>'+(info.overCeil?'เกินเพดาน':'ถึงแล้ว')+'</span>'
       +'<span><b>'+mpEsc(p.name)+'</b><small>'+Math.round(info.yr).toLocaleString()+' กก./ไร่'+(info.abw?' · '+Math.round(1000/info.abw)+' ตัว/กก.':'')+((s=>s&&s.date?' · '+atSmpTxt(s.date):'')(latestSample(p)))+'</small></span><span class="in">จับได้</span></button>';
     const d=new Date(info.date+'T00:00:00');
     return '<button type="button" class="ov2-h"'+go+'><span class="dd"><b>'+d.getDate()+'</b>'+d.toLocaleDateString('th-TH',{month:'short'})+'</span>'
-      +'<span><b>'+mpEsc(p.name)+'</b><small>คาด '+Math.round(1000/info.targetAbw)+' ตัว/กก. · ตอนนี้ '+info.pct.toFixed(0)+'%'+((s=>s&&s.date?' · <span class="nw">'+atSmpTxt(s.date).replace('ณ ','')+'</span>':'')(latestSample(p)))+'</small></span><span class="in">'+(info.days>0?'อีก '+info.days+' วัน':'วันนี้')+'</span></button>';
+      +'<span><b>'+mpEsc(p.name)+'</b><small>คาด '+Math.round(1000/info.targetAbw)+' ตัว/กก.'+((s=>s&&s.date?' · <span class="nw">'+atSmpTxt(s.date).replace('ณ ','')+'</span>':'')(latestSample(p)))+'</small></span><span class="in">'+(info.days>0?'อีก '+info.days+' วัน':'วันนี้')+'</span></button>';
   }).join('');
-  if(pc&&pc.style.display!=='none')el.appendChild(pc);   // #492 จับกุ้งเร็วๆ นี้ + ปฏิทินจับกุ้ง = การ์ดเดียว
+  if(pc&&pc.style.display!=='none')el.appendChild(pc);   // #492 คาดการณ์จับกุ้งต่อไป + ปฏิทินจับกุ้ง = การ์ดเดียว
 }
 // ── การ์ดใหม่: แดชบอร์ดสถานะบ่อทั้งหมด — รวมสถานะ/ไซส์/Biomass/อาหาร/เช็คลิสต์วันนี้/ค่าผิดปกติทุกบ่อไว้ตารางเดียว (เดิมกระจายอยู่การ์ดบ่อแยก+เช็คลิสต์แยก+รายการแจ้งเตือนแยก) เรียงบ่อที่ต้องดูก่อนไว้บนสุด
 //    บ่อที่ "ปกติครบถ้วน" (สถานะปกติ + กรอกน้ำ/อาหาร/สต็อกครบ) ยุบเป็นแถวเดียวโดยอัตโนมัติ กันบ่อเยอะแล้วเลื่อนยาว — ระยะเลื่อนขึ้นกับจำนวนบ่อที่ต้องดู ไม่ใช่จำนวนบ่อทั้งหมด ──
