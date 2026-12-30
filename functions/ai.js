@@ -23,7 +23,8 @@ const isDeepStaff = (me) => DEEP_STAFF.includes(String((me && me.displayName) ||
 const MODELS = {
   // ราคา $/ล้าน token (cached 2026-10-06) · Haiku 5.5 ราคานี้ใช้กับ prompt ≤100K
   quick: {id: "claude-haiku-5-5", maxTokens: 8000, pin: 0.10, pout: 0.50, pcw: 0.125, pcr: 0.01, label: "Haiku"},
-  deep: {id: "claude-sonnet-5-5", maxTokens: 16000, pin: 2, pout: 10, pcw: 2.5, pcr: 0.20, label: "Sonnet"},
+  // ⚠️ อย่าเปลี่ยนเป็น Sonnet 5.6: ทดสอบ 30 ธ.ค. 69 ปฏิเสธคำถามโรคกุ้งแบบค้นเว็บ 3 ใน 5 ครั้ง (หมวด bio · fallback ไม่ช่วย) · 5.5 ตอบครบ 4/4
+  deep: {id: "claude-sonnet-5-5", maxTokens: 16000, pin: 2, pout: 10, pcw: 2.5, pcr: 0.10, label: "Sonnet"},
 };
 
 const SYSTEM = `คุณคือ "ตะวัน AI" ผู้ช่วยและเพื่อนคุยของ "ตะวันฟาร์ม" ฟาร์มกุ้งขาวที่ชุมพร (บ่อ A.1–A.27 แบ่งโซน A/B) และสวนปาล์ม "ตะวันปาล์ม" ผู้ถามคือเจ้าของ/ผู้จัดการฟาร์ม (admin)
@@ -209,8 +210,8 @@ const TOOLS = [
   {name: "weather_tide", description: "อากาศ 7 วัน (ฝน ลม อุณหภูมิ คำเตือน) น้ำขึ้นน้ำลง ช่วงสูบน้ำเข้าบ่อพัก วันพระ + บ่อที่เสี่ยงใน 3 วัน",
     input_schema: obj({})},
 ].map((t) => (NOT_STRICT.includes(t.name) ? t : {...t, strict: true}));
-// ค้นเว็บ = โหมดละเอียดเท่านั้น (พี่สั่ง กันกดเล่นเสียเงิน) · $10/1,000 ครั้ง · จำกัด 3 ครั้งต่อรอบ
-const WEB_SEARCH = {type: "web_search_20260209", name: "web_search", max_uses: 3};
+// ค้นเว็บ = โหมดละเอียดเท่านั้น (พี่สั่ง กันกดเล่นเสียเงิน) · $10/1,000 ครั้ง · จำกัด 6 ครั้งต่อรอบ (เดิม 3 หมดเร็ว · พี่สั่งเพิ่ม 30 ธ.ค. 69)
+const WEB_SEARCH = {type: "web_search_20260209", name: "web_search", max_uses: 6};
 const WEB_SEARCH_USD = 0.01;   // ช่องเล็ก (ชื่อบ่อ/วันที่) ไม่ต้อง eager streaming
 const STAFF_TOOLS = TOOLS.filter((t) => !STAFF_NO_TOOLS.includes(t.name));
 
