@@ -5499,7 +5499,7 @@ body.owner-mode .ai-wrap.busy #ai-send{background:radial-gradient(circle at 35% 
     </div>
     <div class="card">
       <div class="card-t">⚖️ ค่าแรง/กก. เทียบรอบที่ปิดแล้ว</div>
-      <div class="card-sub" style="font-size:var(--fs115);color:var(--tx3);margin-bottom:10px">คำนวณจากต้นทุนแรงงานรวม (ประจำ+รายวัน จัดสรรตามจำนวนบ่อที่เลี้ยงพร้อมกันจริง) ÷ น้ำหนักที่จับได้</div>
+      <div class="card-sub" style="font-size:var(--fs115);color:var(--tx3);margin-bottom:10px">ค่าแรงที่บันทึกตอนปิดรอบ ÷ น้ำหนักที่จับได้</div>
       <div id="lb-crop-summary"></div>
     </div>
   </div>
@@ -6001,7 +6001,7 @@ const FIREBASE_CONFIG = {
 const RTDB_PATH = 'tawan_app'; // Realtime Database path
 // #532 เลขเวอร์ชันแอป — ⚠️ เพิ่มทุกครั้งที่ push (คู่กับ version.json ที่ root repo)
 //    แก้เรื่องบันทึก/รวมข้อมูล → ขึ้นเลขขั้นต่ำใน firebase_rules.json (newData b >= …) แล้ว deploy กฎ = แอปตัวเก่าบันทึกไม่ได้ ต้องโหลดตัวใหม่ก่อน
-const APP_BUILD = 632;
+const APP_BUILD = 633;
 // ═══════════════════════════════════════════════════════
 
 let db = null;
@@ -8411,7 +8411,7 @@ function pondStatusOv(p){
   // จับกุ้งแล้ว รอล้างบ่อ/เก็บบิลให้ครบก่อนกดปิดรอบ — ไม่มีกุ้งในบ่อแล้ว
   if(p.harvestDate)return'cleaning';
   if(age<=0)return'prep';
-  if(mtRedAlert(p))return'danger';   // #563 กุ้งตายตัวแดง
+  if(mtRedAlert(p)||mtSpike(p))return'danger';   // #563 กุ้งตายตัวแดง · #645 กุ้งตายสูงกว่าปกติ
   let level='ok';
   if(last){
     [['nh4',last.nh4],['no2',last.no2],['phM',last.phM],['phA',last.phA],['doM',last.doM],['doA',last.doA],
@@ -9202,17 +9202,24 @@ function hvoImpRender(){
   el.innerHTML=h+'</div>';
 }
 // ══ #474 ประวัติราคาขายตามไซส์ (พี่สั่ง 14 พ.ย. 69 "ไว้ดูเวลาขอราคาขาย") ══
-//   ข้อมูล: D.harvestLog (ชีตเดิม 2560–ก.ค. 69) ถึงวันสุดท้ายของมัน + hsHarvestRows() (รอบเลี้ยงในแอป) หลังจากนั้น — กันนับซ้ำช่วงที่ทับกัน
+//   ข้อมูล: hvSales() — ชีตเดิมถึงปี 68 + รอบเลี้ยงในแอปตั้งแต่ปี 69 (#645)
 //   ตัดราคา < 20 (ข้อมูลผิด เช่น 1.23) · เฉลี่ยถ่วงน้ำหนักตาม กก. · ช่วงไซส์ตามที่พี่ตกลง (ใช้ไปก่อน รอเก็บว่าต้องเปลี่ยนไหม)
 const HSP_B=[[0,25,'≤25'],[26,30,'26–30'],[31,35,'31–35'],[36,40,'36–40'],[41,50,'41–50'],[51,60,'51–60'],[61,70,'61–70'],[71,80,'71–80'],[81,100,'81–100'],[101,99999,'100+']];
 let _hspBand=null;
+// #645 ชีตเดิมกับรอบในแอปมีการขายปี 69 ครั้งเดียวกันซ้ำ (วันที่/กก. ต่างกันนิดหน่อย จับซ้ำด้วยคีย์ไม่ได้) → ถึงสิ้นปี 68 ใช้ชีต · ปี 69 เป็นต้นไปใช้รอบในแอป
+//    แถวในแอปที่ไม่มีชื่อแพ ยืมชื่อจากชีต (บ่อเดียวกัน ห่างไม่เกิน 4 วัน) — แสดงผลเท่านั้น ไม่แตะข้อมูล
+const HV_SHEET_END='2025-12-31';
+function hvSales(){
+  const H=(D.harvestLog||[]).filter(h=>h&&h.date),out=[];
+  H.forEach(h=>{const d=String(h.date).slice(0,10);if(d<=HV_SHEET_END)out.push({date:d,pond:h.pondName||'',type:h.type,size:+h.size||0,price:+h.price||0,kg:+h.weight||0,buyer:buyerName(h.buyer||'')});});
+  const nm=H.filter(h=>h.buyer&&String(h.date)>HV_SHEET_END);
+  hsHarvestRows().forEach(r=>{if(r.date<=HV_SHEET_END)return;
+    const m=r.buyer?null:nm.find(h=>h.pondName===r.pond&&Math.abs(dDiff(String(h.date).slice(0,10),r.date))<=4);
+    out.push({date:r.date,pond:r.pond,type:r.type,size:r.size,price:r.price,kg:r.kg,buyer:r.buyer||(m?buyerName(m.buyer):''),age:r.age});});
+  return out;
+}
 function hspPoints(){
-  const H=(D.harvestLog||[]).filter(h=>h&&h.date);
-  const cut=H.reduce((m,h)=>h.date>m?h.date:m,'');
-  const out=[];
-  H.forEach(h=>{const pr=+h.price,sz=+h.size;if(pr>=20&&sz>0)out.push({date:String(h.date).slice(0,10),pond:h.pondName||'',size:sz,price:pr,kg:+h.weight||1,buyer:buyerName(h.buyer||''),ph:h.type==='พาเชียล'});});
-  hsHarvestRows().forEach(r=>{if(r.date>cut&&r.price>=20&&r.size>0)out.push({date:r.date,pond:r.pond,size:r.size,price:r.price,kg:r.kg||1,buyer:r.buyer||'',ph:r.type==='พาเชียล'});});
-  return out.sort((a,b)=>b.date.localeCompare(a.date));
+  return hvSales().filter(r=>r.price>=20&&r.size>0).map(r=>({date:r.date,pond:r.pond,size:r.size,price:r.price,kg:r.kg||1,buyer:r.buyer,ph:r.type==='พาเชียล'})).sort((a,b)=>b.date.localeCompare(a.date));
 }
 function hspBandOf(sz){const i=HSP_B.findIndex(b=>sz>=b[0]&&sz<=b[1]);return i<0?0:i;}
 function hspSet(i){_hspBand=i;renderHsPrice();}
@@ -9827,6 +9834,7 @@ function allReasonsOv(p,last,age){
   const out=[];let _labTag='';
   const _rd=mtRedAlert(p);   // #563 ตัวแดงต้องขึ้นก่อนทุกเหตุผล (sort คงลำดับเดิมเมื่อระดับเท่ากัน)
   if(_rd)out.push({k:'mort',level:'danger',text:'กุ้งตายตัวแดง '+_rd.count.toLocaleString()+' ตัว'+(_rd.date===today()?'':' ('+fD(_rd.date)+')')+' — ตรวจ WSSV'+(mtT3Txt(p)?' · '+mtT3Txt(p):'')});
+  const _sp=_rd?null:mtSpike(p);if(_sp)out.push({k:'mort',level:'danger',text:_sp.text});   // #645
   const consider=(k,v)=>{
     if(v===null||v===undefined||v==='')return;
     const s=classifyOv(k,v);
@@ -9900,25 +9908,6 @@ function fcFeedTrend(p){
 }
 function fcRisingTrend(p,key,margin){return _fcTrend(_fcVals(p.records,key,4),margin).dir==='up'}
 // FCR เฉพาะช่วงระหว่าง 2 ครั้งสุ่มล่าสุด (ไม่ใช่ FCR สะสม) — เผยประสิทธิภาพอาหารล่าสุดที่ FCR สะสมอาจกลบไว้ (ตามหลัก "แนวโน้มสำคัญกว่าค่าสะสม")
-function fcPeriodFCR(p){
-  const samples=(p.samples||[]).filter(s=>s.date&&s.abw!=null&&s.abw!==''&&s.survivalRate!=null&&s.survivalRate!=='').slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
-  if(samples.length<2||!pRelease(p))return null;
-  const a=samples[samples.length-2],b=samples[samples.length-1];
-  // ⚠️ ต้องหักกุ้งที่พาเชียลไปแล้วก่อนแต่ละครั้งสุ่ม — ไม่งั้น biomass ทั้ง 2 ฝั่งจะสูงเกินจริง
-  //    และเพราะ abwB > abwA ส่วนที่เกินของ B จะมากกว่า → gain สูงเกิน → FCR ต่ำเกินจริง
-  //    (หลักเดียวกับ pondShrimpCount / getLatestBiomass ที่หักพาเชียลอยู่แล้ว)
-  const phBeforeA=partialTotals((p.partialHarvests||[]).filter(r=>r.date<=a.date)).count;
-  const aliveA=Math.max(0,pRelease(p)*(a.survivalRate/100)-phBeforeA);
-  const aliveB=Math.max(0,pRelease(p)*(b.survivalRate/100)-phBeforeA);
-  const bioA=a.abw*aliveA/1000;
-  const bioB=b.abw*aliveB/1000;
-  // ── ถ้ามีพาเชียลคั่นระหว่าง 2 ครั้งสุ่ม ต้องบวกน้ำหนักที่จับออกไปกลับเข้า "เนื้อที่โตขึ้น" ไม่งั้น gain ติดลบ/ต่ำเกินจริง แล้ว FCR ช่วงนั้นเพี้ยน ──
-  const phBetween=partialTotals((p.partialHarvests||[]).filter(r=>r.date>a.date&&r.date<=b.date)).kg;
-  const gain=bioB+phBetween-bioA;if(gain<=0)return null;
-  const feedSum=(p.feedLog||[]).filter(r=>r.date>a.date&&r.date<=b.date).reduce((s,r)=>s+(parseFloat(r.totalFeed)||0),0);
-  if(feedSum<=0)return null;
-  return feedSum/gain;
-}
 // ── ข้างขึ้นข้างแรม (สูตร synodic month มาตรฐาน ไม่ต้องเรียก API) ──
 function moonPhase(date){
   const synodic=29.530588853;
@@ -10023,22 +10012,14 @@ function pondRiskDisease(p,last){
     if((no2Lvl==='warn'||no2Lvl==='danger')&&doSurfaceOk)
       cands.push({level:no2Lvl,reason:'ไนไตรท์สูงแต่ DO ผิวน้ำปกติ — อาจเป็นสัญญาณว่าพื้นบ่อขาดออกซิเจน (Bottom DO) ทั้งที่ผิวน้ำดูดี ควรเพิ่มการกระจายออกซิเจนให้ถึงพื้นบ่อ'});
   }
-  const mLog=cropMortalityLog(p);
-  if(mLog.length){
-    const todayDead=mLog.filter(r=>r.date===today()).reduce((s,r)=>s+(r.count||0),0);
-    const avg7=mtAvg7(p);
-    if(todayDead>0&&avg7>0&&todayDead>=avg7*2&&todayDead>=3)
-      cands.push({level:'danger',reason:`กุ้งตายวันนี้ ${todayDead} ตัว สูงกว่าค่าเฉลี่ย 7 วัน (${avg7.toFixed(1)} ตัว) เกิน 2 เท่า`});
-  }
+  const _sp=mtSpike(p);if(_sp)cands.push({level:'danger',reason:_sp.text});
   return _fcPick(cands,'ไม่พบสัญญาณเตือนโรคล่วงหน้า');
 }
 function pondRiskFeed(p,last){
   const cands=[];
   const feedDown=fcFeedTrend(p).dir==='down';
   if(feedDown)cands.push({level:'warn',reason:'ปริมาณอาหารที่กินได้ลดลงต่อเนื่อง — ควรตรวจยอและคุณภาพน้ำ'});
-  const pFcr=fcPeriodFCR(p),cumFcr=getFCR(p);
-  if(pFcr!=null&&cumFcr!=null&&pFcr>parseFloat(cumFcr)*1.3)
-    cands.push({level:'warn',reason:`FCR ช่วงล่าสุด (${pFcr.toFixed(2)}) สูงกว่า FCR สะสม (${cumFcr}) ชัดเจน — ประสิทธิภาพอาหารเริ่มแย่ลง`});
+  // #645 ไม่เทียบ FCR ช่วงล่าสุดกับ FCR สะสม — FCR ตอนสุ่มคือค่าที่ตั้งเอง (+0.1 ต่อครั้ง) ช่วงล่าสุดจึงสูงเองทุกบ่อ ไม่ใช่ค่าที่วัดได้
   const res=_fcPick(cands,'การให้อาหารอยู่ในเกณฑ์ปกติ');
   // ── ผสานสัญญาณข้างขึ้นข้างแรม: ถ้าใกล้จันทร์เต็ม/ดับ อาหารลดเป็นพฤติกรรมปกติ ไม่ใช่สัญญาณโรค — เติมข้อความอธิบายแทนการเปลี่ยนระดับความเสี่ยง ──
   const moon=moonInfo(new Date());
@@ -10347,7 +10328,7 @@ function renderPondDetail(id){
   const pdWhy=[];
   if(reason)pdWhy.push((cls==='danger'?'🔴 ':cls==='warn'?'⚠️ ':'')+reason);
   const _rkD=pdRisks.find(r=>r.key==='disease'),_rkF=pdRisks.find(r=>r.key==='feed'),_rkFeedDup=!!(_rkD&&_rkF&&/ลดลงต่อเนื่อง/.test(_rkD.res.reason)&&/ลดลงต่อเนื่อง/.test(_rkF.res.reason));   // #492 โรค+อาหาร พูดเรื่องเดียวกัน
-  pdRisks.filter(r=>!(reason&&r.key==='stab')&&!(r.key==='econ'&&APP_ROLE!=='admin')&&!(_rkFeedDup&&r.key==='feed')).forEach(r=>pdWhy.push((r.res.level==='danger'||(_rkFeedDup&&r.key==='disease'&&_rkF.res.level==='danger')?'🔴 ':'⚠️ ')+(_rkFeedDup&&r.key==='disease'?'กินลดลงต่อเนื่อง — ตรวจยอและคุณภาพน้ำ':r.res.reason)));
+  pdRisks.filter(r=>r.res.reason!==reason&&!(reason&&r.key==='stab')&&!(r.key==='econ'&&APP_ROLE!=='admin')&&!(_rkFeedDup&&r.key==='feed')).forEach(r=>pdWhy.push((r.res.level==='danger'||(_rkFeedDup&&r.key==='disease'&&_rkF.res.level==='danger')?'🔴 ':'⚠️ ')+(_rkFeedDup&&r.key==='disease'?'กินลดลงต่อเนื่อง — ตรวจยอและคุณภาพน้ำ':r.res.reason)));
   const _rkNm={do:'DO',stab:'บ่อนิ่ง',disease:'โรค',feed:'อาหาร',econ:'เงิน'},_rkIc={ok:'✓',warn:'⚠️',danger:'🔴'};
   const pdRkChips=clsNoShrimp(cls)?'':'<div class="pd-rk">'+FC_CATS.filter(c=>!(c.key==='econ'&&APP_ROLE!=='admin')).map(c=>{let lv='ok';try{const r=c.calc(p,last);lv=(r&&r.level)||'ok';}catch(e){}return lv==='ok'?'':'<span class="'+lv+'">'+_rkNm[c.key]+' '+(_rkIc[lv]||'✓')+'</span>';}).join('')+'</div>';   // #558 เหลือเฉพาะด้านที่เตือน (ด้านที่ ✓ ไม่โชว์)   // #492 การ์ด 🚦 ย้ายมาเป็นชิปใต้เลขบ่อ   // econ = เรื่องเงิน พนักงานไม่เห็น
   // #558 ป้ายข้างชื่อบ่อ = แย่สุดระหว่างสถานะบ่อ (cls) กับคำเตือนที่โชว์ในหน้านี้ (pdWhy) — เดิมขึ้น "ปกติ" ทั้งที่มีคำเตือนอยู่ข้างล่าง · VIP ไม่เห็นคำเตือน ใช้ cls เดิม
@@ -10722,7 +10703,7 @@ function fcrStdCrops(){
     const phKg=ph.reduce((a,x)=>a+x.kg,0),phCnt=ph.reduce((a,x)=>a+x.cnt,0);
     const caughtAll=hr.caughtIncludesPartial?+hr.caught:+hr.caught+phCnt;
     const feedAll=fl.reduce((a,x)=>a+(+x.totalFeed||0),0);
-    const surv=+hr.survivalRate||null;
+    const surv=+(cropHarvestResult(c)||{}).survivalRate||null;   // #645 ตัวเดียวกับหน้าประวัติรอบ
     const rows=ss.map((x,i)=>{
       const feedTo=fl.filter(f=>f.date<x.date).reduce((a,f)=>a+(+f.totalFeed||0),0);
       const pb=ph.filter(h=>h.date<=x.date),kgB=pb.reduce((a,h)=>a+h.kg,0),cntB=pb.reduce((a,h)=>a+h.cnt,0);
@@ -11838,6 +11819,12 @@ function laborBreakdownForPond(pondId, fromDate, toDate){
     farmTotal, farmPerDay:farmTotal/days,
     perPondPerDay:total/days};
 }
+// #645 ค่าแรงของรอบที่ปิดแล้ว = ยอดที่บันทึกไว้ตอนปิดรอบ ตัวเดียวกับหน้า P&L (แบบเดียวกับ cropElecCost #513) · ไม่มียอดบันทึก → คิดจากเงินเดือน+รายวัน
+function cropLaborRec(c){const hr=cropHarvestResult(c),v=hr?hr.costLabor:null;return v!=null&&v!==''&&!isNaN(+v)?+v:null;}
+function cropLaborCost(c,pid){
+  const v=cropLaborRec(c);
+  return v!=null?v:getLaborCostForPond(pid,c.startDate,c.closeDate);
+}
 function getLaborCostForPond(pondId, fromDate, toDate){
   const b=laborBreakdownForPond(pondId,fromDate,toDate);
   return b?b.total:0;
@@ -11862,7 +11849,7 @@ function renderLaborKPI(){
   const closed=[];
   D.ponds.forEach(p=>(p.cropHistory||[]).forEach(c=>{
     const w=cropTotalKg(c);   // ตัวหารต้องเป็นน้ำหนักที่จับได้ทั้งรอบ (รวมพาเชียล) — ไม่งั้น บาท/กก. จะสูงเกินจริง
-    if(!c.closeDate||!w)return;
+    if(!c.closeDate||(!w&&!cropLaborRec(c)))return;   // #645 ทิ้งทั้งบ่อ = ไม่มี กก. แต่มีค่าแรง
     if(laborStart&&c.closeDate<laborStart)return;
     if(yearBE(parseInt(c.closeDate.split('-')[0],10))!==curYearBE)return;
     closed.push({...c,pondId:p.id,_w:w});
@@ -11871,8 +11858,8 @@ function renderLaborKPI(){
   //    (เฉลี่ยรายรอบทำให้บ่อที่จับได้ 800 กก. ถ่วงเท่าบ่อที่จับได้ 12,000 กก. ตัวเลขจะเพี้ยน) ──
   let avgPerKg=null,totLaborY=0,totKgY=0;
   closed.forEach(c=>{
-    const lc=getLaborCostForPond(c.pondId,c.startDate,c.closeDate);
-    if(lc>0&&c._w>0){totLaborY+=lc;totKgY+=c._w;}
+    const lc=cropLaborCost(c,c.pondId);
+    if(lc>0){totLaborY+=lc;totKgY+=c._w;}
   });
   if(totKgY>0)avgPerKg=totLaborY/totKgY;
   // ── ค่าแรงจ่ายจริงสะสมปีนี้ (1 ม.ค. – วันนี้) — คู่ขนานกับการ์ด "ค่าไฟรวมปีนี้" ในหน้าค่าไฟ
@@ -11951,7 +11938,7 @@ function histMonths(dates,cur){
   return{val,opts:'<option value="">ทุกเดือน</option>'+ks.map(k=>'<option value="'+k+'"'+(k===val?' selected':'')+'>'+MO_TH_SHORT[+k.slice(5,7)-1]+' '+String(+k.slice(0,4)+543).slice(2)+' ('+cnt[k]+')</option>').join('')};
 }
 function histMonthFill(sel,dates){if(!sel)return'';const r=histMonths(dates,sel.value);sel.innerHTML=r.opts;sel.value=r.val;return r.val;}
-// ── ส่วน 3: ค่าแรง/กก. เทียบรอบที่ปิดแล้ว (ใช้ getLaborCostForPond สูตรใหม่ — เงินเดือนประจำ+รายวัน จัดสรรตามบ่อ active จริง) ──
+// ── ส่วน 3: ค่าแรง/กก. เทียบรอบที่ปิดแล้ว (ยอดที่บันทึกตอนปิดรอบ = cropLaborCost #645) ──
 // ── ค่าเฉลี่ยคิดแยกเป็นรายปี (ปีไหนปีนั้น) ไม่ดึงรอบปีก่อนๆ มาถัวรวมกัน — ข้อมูลรอบเก่ายังอยู่ครบ สลับดูปีอื่นได้จาก dropdown (แพทเทิร์นเดียวกับ renderElecCropSummary) ──
 let lbCropYearSel=null; // null = ยังไม่ตั้งค่า (จะ default เป็นปีปัจจุบัน ถ้ามีข้อมูล ไม่งั้นปีล่าสุดที่มี)
 function renderLaborCropSummary(){
@@ -11960,9 +11947,9 @@ function renderLaborCropSummary(){
   const allRows=[];
   D.ponds.forEach(p=>(p.cropHistory||[]).forEach(c=>{
     const w=cropTotalKg(c);   // ตัวหารต้องเป็นน้ำหนักที่จับได้ทั้งรอบ (รวมพาเชียล) — ไม่งั้น บาท/กก. จะสูงเกินจริง
-    if(!c.closeDate||!w)return;
+    if(!c.closeDate||(!w&&!cropLaborRec(c)))return;   // #645 ทิ้งทั้งบ่อ = ไม่มี กก. แต่มีค่าแรง
     if(laborStart&&c.closeDate<laborStart)return; // ตัดรอบที่ปิดก่อนมีข้อมูลรายสัปดาห์จริง (ค่าแรง/กก. จะต่ำเกินจริงเพราะไม่มีข้อมูลพนักงานรายวันของช่วงนั้น)
-    const lc=getLaborCostForPond(p.id,c.startDate,c.closeDate);
+    const lc=cropLaborCost(c,p.id);
     const days=docAge(c.startDate,c.closeDate);
     allRows.push({name:p.name,cropNum:cropLbl(p,c),closeDate:c.closeDate,weight:w,labor:lc,perKg:lc&&w?lc/w:null,days,yearBE:yearBE(parseInt(c.closeDate.split('-')[0],10))});
   }));
@@ -11975,7 +11962,7 @@ function renderLaborCropSummary(){
   const rows=allRows.filter(r=>r.yearBE===Number(lbCropYearSel)).sort((a,b)=>new Date(b.closeDate)-new Date(a.closeDate));
   // ถ่วงน้ำหนักด้วย กก. เหมือน renderLaborKPI (สูตรเดียวกัน ตัวเลข 2 ที่ต้องตรงกัน)
   let totLabor=0,totKg=0;
-  rows.forEach(r=>{if(r.perKg!==null&&r.perKg>0&&r.weight>0){totLabor+=r.labor;totKg+=r.weight;}});
+  rows.forEach(r=>{if(r.labor>0){totLabor+=r.labor;totKg+=r.weight;}});
   const avg=totKg>0?totLabor/totKg:null;
   const yearOpts=years.map(y=>`<option value="${y}"${String(y)===lbCropYearSel?' selected':''}>ปี ${y} (${yearCounts[y]} รอบ)</option>`).join('');
   const selectorHtml=`<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
@@ -11996,7 +11983,7 @@ function renderLaborCropSummary(){
         const lbl=ratio>1.4?'สูงผิดปกติ':ratio>1.15?'สูงกว่าเฉลี่ย':'ปกติ';
         badge=`<span class="badge ${cls}">${lbl}</span>`;
       }
-      return`<tr><td>${r.name}</td><td>รอบ ${r.cropNum}</td><td>${fD(r.closeDate)}</td><td>${r.days!=null?r.days+' วัน':'-'}</td><td>${r.weight.toLocaleString()}</td><td>${Math.round(r.labor).toLocaleString()}</td><td>${r.perKg!==null?r.perKg.toFixed(2)+' บาท':'-'}</td><td>${badge}</td></tr>`;
+      return`<tr><td>${r.name}</td><td>รอบ ${r.cropNum}</td><td>${fD(r.closeDate)}</td><td>${r.days!=null?r.days+' วัน':'-'}</td><td>${r.weight?r.weight.toLocaleString():'ทิ้งทั้งบ่อ'}</td><td>${Math.round(r.labor).toLocaleString()}</td><td>${r.perKg!==null?r.perKg.toFixed(2)+' บาท':'-'}</td><td>${badge}</td></tr>`;
     }).join('')
   }</tbody></table>`;
 }
@@ -19767,14 +19754,9 @@ function renderFdHist(){
 }
 let _hvHist=null,_hvHistEp=null;
 function hvHistPick(v){_hvHist=v||null;renderHvHist();}
-//   ข้อมูล = ชีตเดิม D.harvestLog (ถึงวันสุดท้ายของมัน) + รอบในแอป hsHarvestRows() หลังจากนั้น — ชุดเดียวกับหน้าประวัติราคาขาย (#474)
+//   ข้อมูล = hvSales() ชุดเดียวกับหน้าประวัติราคาขาย (#645)
 function hvHistRows(){
-  const H=(D.harvestLog||[]).filter(h=>h&&h.date),cut=H.reduce((m,h)=>h.date>m?h.date:m,''),out=[];
-  H.forEach(h=>{const kg=+h.weight||0;if(kg>0)out.push({date:String(h.date).slice(0,10),pond:h.pondName||'',type:h.type,size:+h.size||0,price:+h.price||0,kg,buyer:buyerName(h.buyer||'')});});
-  hsHarvestRows().forEach(r=>{if(r.date>cut)out.push({date:r.date,pond:r.pond,type:r.type,size:r.size,price:r.price,kg:r.kg,buyer:r.buyer||'',age:r.age});});
-  // ชีตมีแถวซ้ำจากการซิงค์ (HVsync_ บ่อ/วัน/กก./ไซส์ เดียวกัน) → แสดงแถวเดียว เก็บแถวที่มีชื่อแพ (แสดงผลเท่านั้น ไม่แตะข้อมูล)
-  const seen={};
-  return out.sort((a,b)=>b.date.localeCompare(a.date)||(b.buyer?1:0)-(a.buyer?1:0)).filter(r=>{const k=r.pond+'|'+r.date+'|'+Math.round(r.kg)+'|'+r.size;if(seen[k])return false;seen[k]=1;return true;});
+  return hvSales().filter(r=>r.kg>0).sort((a,b)=>b.date.localeCompare(a.date));
 }
 function renderHvHist(){
   const wrap=document.getElementById('hv-hist-wrap'),ps=document.getElementById('hv-hist-pond');if(!wrap||!ps)return;
@@ -21057,6 +21039,12 @@ function mtLast7(p){
   const log=cropMortalityLog(p);
   return days.map(d=>{const rs=log.filter(r=>r.date===d);return{date:d,rec:rs.length>0,count:rs.reduce((s,r)=>s+(r.count||0),0)};});
 }
+// #645 กุ้งตายวันนี้สูงกว่าปกติ (≥3 ตัว และ ≥2 เท่าของเฉลี่ย 7 วัน) — ใช้ทั้งสีบ่อหน้าแรก หน้าบ่อ และหน้าความเสี่ยง
+function mtSpike(p){
+  if(!p||!p.startDate||p.harvestDate)return null;
+  const n=cropMortalityLog(p).filter(r=>r.date===today()).reduce((s,r)=>s+(r.count||0),0),a=mtAvg7(p);
+  return n>=3&&a>0&&n>=a*2?{n,text:'กุ้งตายวันนี้ '+n.toLocaleString()+' ตัว · เฉลี่ย 7 วัน '+a.toFixed(1)}:null;
+}
 function mtAvg7(p){const l=mtLast7(p).filter(r=>r.rec);return l.length?l.reduce((s,r)=>s+r.count,0)/l.length:0;}   // #563 หารเฉพาะวันที่กรอก — วันที่ไม่มีบันทึก = ยังไม่ได้ดู ไม่ใช่ 0
 
 // บันทึกทีเดียวทุกบ่อที่มีกุ้งวันนั้น — บ่อที่ไม่มีกุ้งตายได้ค่า 0 (พี่สั่ง)
@@ -21950,11 +21938,14 @@ function calcRisk(d,ix,p){
 // ── งานที่ต้องทำ = คำแนะนำ + ชื่อบ่อที่เข้าเงื่อนไข (#393) — จับคู่จากข้อความเหตุผลของ allReasonsOv/calcRisk ──
 const RISK_TODO=[
   {re:/ตัวแดง/,t:'🔴 กุ้งตายตัวแดง',a:'เก็บกุ้งสดตรวจ WSSV · ดูบ่อที่ใช้น้ำ T3 เดียวกัน'},
+  {re:/^กุ้งตายวันนี้/,t:'🦐 กุ้งตายสูงกว่าปกติ',a:'ดูอาการกุ้ง · เช็กค่าน้ำ'},
   {re:/แอมโมเนียพิษ/,t:'🧪 แอมโมเนียพิษ (NH4 + pH สูง)',a:'งดปูนร้อน · วัด NH4 ซ้ำ · ลดอาหาร เปลี่ยนน้ำ'},
   {re:/แอมโมเนีย(?!พิษ)/,t:'🧪 แอมโมเนียเกิน '+WQ_RULE.nh4.hiD,a:'เปลี่ยนน้ำ/ลดอาหาร · เพิ่มแบคทีเรียย่อยแอมโมเนีย'},
-  {re:/ALK/,t:'🪨 ALK ต่ำ / ใกล้เกณฑ์',a:'เติมปูน/โดโลไมต์ รักษา ALK ≥ '+WQ_RULE.alk.lo},
+  {re:/^อัลคาไลน์.*(ต่ำกว่า|ถึงเกณฑ์)|ALK/,t:'🪨 ALK ต่ำ / ใกล้เกณฑ์',a:'เติมปูน/โดโลไมต์ รักษา ALK ≥ '+WQ_RULE.alk.lo,lime:1},
   {re:/DO/,t:'🌊 DO ต่ำ / ใกล้เกณฑ์',a:'เพิ่มเครื่องตีน้ำ ช่วง 01:00–06:00'},
-  {re:/pH/,t:'⚗️ pH ต่ำ / เช้า–บ่ายต่างมาก',a:'เติมปูน ปรับ ALK ดูแพลงก์ตอน'},
+  {re:/^pH (เช้า|บ่าย) .*ต่ำกว่า/,t:'⚗️ pH ต่ำ',a:'เติมปูน ปรับ ALK',lime:1},
+  {re:/^pH (เช้า|บ่าย) .*(เกิน|สูงมาก)/,t:'⚗️ pH สูง',a:'งดปูน · ดูแพลงก์ตอน'},
+  {re:/^pH เช้า–บ่าย ต่าง/,t:'⚗️ pH เช้า–บ่ายต่างมาก',a:'ดูแพลงก์ตอน · เช็ก ALK'},
   {re:/อุณหภูมิ/,t:'🌡️ อุณหภูมิน้ำ',a:'ลดอาหาร เพิ่มระดับน้ำ'},
   {re:/ไนไตรท์/,t:'🧪 ไนไตรท์สูงมาก',a:'เพิ่มการเติมอากาศ ลดอาหาร'},
   {re:/ความเค็ม/,t:'🧂 ความเค็มสูงมาก',a:'เติมน้ำจืด'},
@@ -21962,7 +21953,7 @@ const RISK_TODO=[
   {re:/EHP|ตับ|ลำไส้|ไขมัน/,t:'🔬 ผลแล็ปตัวกุ้ง',a:'ดูรายละเอียดในหน้าผลแล็ป'},
   {re:/อายุ/,t:'📅 อายุเกินเป้า',a:'วางแผนจับ'},
 ];
-function riskNum(m){const x=String(m).match(/(?:แอมโมเนียพิษ|แอมโมเนีย|ALK|DO|pH เช้า|pH บ่าย|อุณหภูมิน้ำ|อุณหภูมิเช้า|อุณหภูมิบ่าย|ไนไตรท์|ความเค็ม) (\d+(?:\.\d+)?)/);return x?x[1]:'';}
+function riskNum(m){const x=String(m).match(/(?:กุ้งตายวันนี้|แอมโมเนียพิษ|แอมโมเนีย|อัลคาไลน์|ALK|DO เช้า|DO บ่าย|DO|pH เช้า–บ่าย ต่าง|pH เช้า|pH บ่าย|อุณหภูมิน้ำ|อุณหภูมิเช้า|อุณหภูมิบ่าย|ไนไตรท์|ความเค็ม) (\d+(?:\.\d+)?)/);return x?x[1]:'';}
 function renderRisk(d){
   const weatherDays=d.time.slice(1,4).map((_,i)=>calcWeatherRisk(d,i+1));
   const DN=d.time.slice(1,4).map(t=>new Date(t+'T00:00:00').toLocaleDateString('th-TH',{weekday:'short'}));
@@ -21990,7 +21981,7 @@ function renderRisk(d){
     const hit=rows.map(x=>{const r=x.pond.find(r=>t.re.test(r.m));return r?{x,r}:null;}).filter(Boolean);
     if(!hit.length)return;
     const red=hit.some(h=>h.r.l==='danger');
-    todo.push({red,html:'<div class="rk-todo '+(red?'':'y')+'"><b>'+t.t+'</b><span class="ps">'+hit.map(h=>{const n=riskNum(h.r.m);return mpEsc(h.x.p.name)+(n?' ('+n+')':'');}).join(' · ')+'</span><small>'+t.a+'</small></div>'});
+    todo.push({red,html:'<div class="rk-todo '+(red?'':'y')+'"><b>'+t.t+'</b><span class="ps">'+hit.map(h=>{const n=riskNum(h.r.m);return mpEsc(h.x.p.name)+(n?' ('+n+')':'')+(t.lime&&h.x.pond.some(r=>/แอมโมเนีย/.test(r.m))?' ⛔ งดปูนร้อน':'');}).join(' · ')+'</span><small>'+t.a+'</small></div>'});
   });
   if(wBad)todo.push({red:true,html:'<div class="rk-todo"><b>🌤️ อากาศ (ทุกบ่อ)</b><small>'+mpEsc(wr.filter(r=>r.l==='danger').map(r=>r.day+'. '+r.m).join(' · '))+'</small></div>'});
   todo.sort((a,b)=>b.red-a.red);
@@ -25397,7 +25388,9 @@ function renderWQHeatmap(){
     <div class="kpi-card"><div class="kpi-lbl">วิกฤต</div><div class="kpi-val" style="color:${danger?'var(--d)':'var(--tx3)'}">${danger}</div><div class="kpi-sub" style="color:var(--d)">${danger?'🚨 ต้องแก้ไขทันที':'-'}</div></div>`;
 
   // Table header
-  const pUnit={phM:'7.5–8.5',phA:'7.8–9.0',doM:'≥5 mg/L',doA:'≥6 mg/L',tM:'26–32°C',tA:'26–32°C',alk:'100–200',sal:'10–30 ppt',nh4:'<0.1',no2:'<0.5'};
+  const _rg=(k,u)=>{const r=WQ_RULE[k]||{},f=v=>k==='phM'||k==='phA'?v.toFixed(1):v,hi=r.hiD!=null?r.hiD:r.hi;   // #645 อ่านจาก WQ_RULE ที่เดียว (DO โชว์แค่ขั้นต่ำ)
+    return (r.lo!=null?(/^do/.test(k)?'≥'+f(r.lo):f(r.lo)+'–'+f(hi)):'≤'+f(hi))+(u||'');};
+  const pUnit={phM:_rg('phM'),phA:_rg('phA'),doM:_rg('doM'),doA:_rg('doA'),tM:_rg('tM','°C'),tA:_rg('tA','°C'),alk:_rg('alk'),sal:_rg('sal',' ppt'),nh4:_rg('nh4'),no2:_rg('no2')};
   const thead=document.getElementById('cmp-wq-thead');
   if(thead)thead.innerHTML=`<tr><th class="wq-pond-col">บ่อ</th>${visParams.map(p=>`<th>${p.lbl}<div style="font-size:calc(12px * var(--ui-scale));font-weight:600;margin-top:1px">${pUnit[p.key]||''}</div></th>`).join('')}</tr>`;
 
